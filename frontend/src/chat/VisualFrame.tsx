@@ -2,6 +2,7 @@ import { Maximize2, Minimize2, PenLine } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { stageStill } from '../lab/shareScene'
 import { createPortal } from 'react-dom'
+import { IconButton } from '../ui/IconButton'
 
 /** A visual that can come to the centre of the screen: double-click it, the expand button or F; Esc puts it back. */
 export function VisualFrame({ children, className = '', onDraw }: { children: ReactNode; className?: string; onDraw?: (still: string) => void }) {
@@ -16,9 +17,7 @@ export function VisualFrame({ children, className = '', onDraw }: { children: Re
     return () => removeEventListener('keydown', key)
   }, [focused])
   const toggle = (
-    <button type="button" className="icon-btn visual-expand" aria-label={focused ? 'Put the visual back' : 'Bring the visual to the centre'} title={focused ? 'Back (Esc)' : 'Centre (double-click)'} onClick={() => setFocused((v) => !v)}>
-      {focused ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
-    </button>
+    <IconButton icon={focused ? Minimize2 : Maximize2} className="visual-expand" label={focused ? 'Put the visual back' : 'Bring the visual to the centre'} title={focused ? 'Back (Esc)' : 'Centre (double-click)'} onClick={() => setFocused((v) => !v)} />
   )
   const body = (
     <div ref={frame} className={`visual-frame ${className}${focused ? ' focused' : ''}`}
@@ -26,7 +25,7 @@ export function VisualFrame({ children, className = '', onDraw }: { children: Re
       onKeyDown={(e) => { if (e.key === 'f' && !(e.target as HTMLElement).closest('input, textarea')) setFocused(true) }}>
       <div className="visual-tools">
         {drawError && <span className="hint" role="alert">{drawError}</span>}
-        {onDraw && <button type="button" className="icon-btn" aria-label="Draw on it and ask" title="Draw on it, then ask about what you marked" onClick={draw}><PenLine size={16} aria-hidden="true" /></button>}
+        {onDraw && <IconButton icon={PenLine} label="Draw on it and ask" title="Draw on it, then ask about what you marked" onClick={draw} />}
         {toggle}
       </div>
       {children}

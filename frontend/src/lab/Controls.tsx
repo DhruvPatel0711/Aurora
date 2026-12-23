@@ -4,6 +4,7 @@ import type { Scene } from '../engine/schema/types.generated'
 import { formatValue } from '../engine/format/format'
 import { useRunnerState, useVariable } from './hooks'
 import { Slider } from '../ui/Slider'
+import { Button } from '../ui/Button'
 
 type Control = NonNullable<NonNullable<Scene['overlays']>['controls']>[number]
 
@@ -17,14 +18,15 @@ export function Controls({ controls, scene, runner }: { controls: Control[]; sce
       {actions.length > 0 && (
         <div className="actions" role="group" aria-label="Simulation">
           {actions.map((c) => (
-            <button
+            <Button
               key={c.id}
-              type="button"
+              size="sm"
+              variant={c.action === 'start' ? 'primary' : 'outline'}
               disabled={(c.action === 'start' && state.running) || (c.action === 'pause' && !state.running)}
               onClick={() => ({ start: () => runner.start(), pause: () => runner.pause(), step: () => runner.step(), reset: () => runner.reset() })[c.action!]()}
             >
               {c.label}
-            </button>
+            </Button>
           ))}
           <label className="speed">
             Speed

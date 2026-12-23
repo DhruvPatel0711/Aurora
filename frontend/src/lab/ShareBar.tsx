@@ -2,6 +2,7 @@ import { Download, Image as ImageIcon, Share2 } from 'lucide-react'
 import { useState, type RefObject } from 'react'
 import type { Scene } from '../engine/schema/types.generated'
 import { downloadSharePage, downloadStagePicture } from './shareScene'
+import { Button } from '../ui/Button'
 
 /** Ways to take a scene with you: a page anyone can open offline, or a picture of what is on screen. */
 export function ShareBar({ scene, within }: { scene: Scene; within: RefObject<HTMLElement | null> }) {
@@ -10,9 +11,9 @@ export function ShareBar({ scene, within }: { scene: Scene; within: RefObject<HT
   const run = (job: () => Promise<void>) => { setError(null); job().catch((e) => setError(e instanceof Error ? e.message : String(e))) }
   return (
     <div className="share-bar" role="group" aria-label="Share this visual">
-      <button type="button" className="chip-btn" onClick={() => run(() => downloadSharePage(scene))} title="One file that opens in any browser, offline"><Share2 size={14} aria-hidden="true" /> Share as a web page</button>
-      <button type="button" className="chip-btn" onClick={() => run(() => downloadStagePicture(within.current ?? document, 'png', name))}><ImageIcon size={14} aria-hidden="true" /> Save picture</button>
-      <button type="button" className="chip-btn" onClick={() => run(() => downloadStagePicture(within.current ?? document, 'svg', name))}><Download size={14} aria-hidden="true" /> SVG</button>
+      <Button size="sm" onClick={() => run(() => downloadSharePage(scene))} title="One file that opens in any browser, offline"><Share2 size={14} aria-hidden="true" /> Share as a web page</Button>
+      <Button size="sm" onClick={() => run(() => downloadStagePicture(within.current ?? document, 'png', name))}><ImageIcon size={14} aria-hidden="true" /> Save picture</Button>
+      <Button size="sm" onClick={() => run(() => downloadStagePicture(within.current ?? document, 'svg', name))}><Download size={14} aria-hidden="true" /> SVG</Button>
       {error && <span className="hint warn" role="alert">{error}</span>}
     </div>
   )

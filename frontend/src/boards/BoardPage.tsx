@@ -20,6 +20,8 @@ import { useBoardChat } from './useBoardChat'
 import { CommandBar } from './CommandBar'
 import { SelectionAsk } from '../ui/SelectionAsk'
 import { toast } from '../ui/Toast'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 
 const nodeTypes = { block: BlockView }
 
@@ -262,19 +264,19 @@ function Board({ id }: { id: string }) {
           <Segmented label="View" value="board" onChange={() => { location.hash = `#/c/${info.conversation_id}` }}
             options={[{ id: 'chat', label: 'Chat', icon: MessageSquare }, { id: 'board', label: 'Board', icon: LayoutGrid }]} />
           <span className="board-status muted" role="status">{error ?? (useBoard.getState().dirty ? 'Saving…' : 'Saved')}</span>
-          <button type="button" className="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!past.length || chat.busy} onClick={undo}><Undo2 size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="History" aria-pressed={history} title="Restore points" onClick={() => setHistory((v) => !v)}><History size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="Export as a web page" title="The whole board as one file that opens offline" onClick={() => void exportBoard(info.id, info.title).catch((e) => useBoard.getState().setError(String(e.message ?? e)))}><Download size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="Outline" aria-pressed={outline} title="Outline: every block in reading order" onClick={() => setOutline((v) => !v)}><ListTree size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="Show everything" title="Show everything (Shift+1)" onClick={() => void flow.fitView({ padding: '8%', duration: 300 })}><Maximize size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!future.length} onClick={redo}><Redo2 size={16} aria-hidden="true" /></button>
+          <IconButton icon={Undo2} label="Undo" title="Undo (Ctrl+Z)" disabled={!past.length || chat.busy} onClick={undo} />
+          <IconButton icon={History} label="History" aria-pressed={history} title="Restore points" onClick={() => setHistory((v) => !v)} />
+          <IconButton icon={Download} label="Export as a web page" title="The whole board as one file that opens offline" onClick={() => void exportBoard(info.id, info.title).catch((e) => useBoard.getState().setError(String(e.message ?? e)))} />
+          <IconButton icon={ListTree} label="Outline" aria-pressed={outline} title="Outline: every block in reading order" onClick={() => setOutline((v) => !v)} />
+          <IconButton icon={Maximize} label="Show everything" title="Show everything (Shift+1)" onClick={() => void flow.fitView({ padding: '8%', duration: 300 })} />
+          <IconButton icon={Redo2} label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!future.length} onClick={redo} />
         </Panel>
         <Panel position="bottom-center" className="board-add" aria-label="Add to the board">
-          <button type="button" className="chip-btn ask" onClick={() => setAsking(true)} title="Ask the tutor (/ or Ctrl+K)"><Sparkles size={14} aria-hidden="true" /> Ask</button>
-          <button type="button" className="chip-btn" onClick={() => place('note', { text: '' })}><StickyNote size={14} aria-hidden="true" /> Note</button>
-          <button type="button" className="chip-btn" onClick={() => fileInput.current?.click()} title="Pictures, documents, slides, spreadsheets, audio, video (or drop them on the board)"><Upload size={14} aria-hidden="true" /> Import</button>
-          <button type="button" className="chip-btn" onClick={() => setPicker('scene')}><Clapperboard size={14} aria-hidden="true" /> Visual</button>
-          <button type="button" className="chip-btn" onClick={addFrame} title="Frame around the selected blocks"><Frame size={14} aria-hidden="true" /> Frame</button>
+          <Button size="sm" className="ask" onClick={() => setAsking(true)} title="Ask the tutor (/ or Ctrl+K)"><Sparkles size={14} aria-hidden="true" /> Ask</Button>
+          <Button size="sm" onClick={() => place('note', { text: '' })}><StickyNote size={14} aria-hidden="true" /> Note</Button>
+          <Button size="sm" onClick={() => fileInput.current?.click()} title="Pictures, documents, slides, spreadsheets, audio, video (or drop them on the board)"><Upload size={14} aria-hidden="true" /> Import</Button>
+          <Button size="sm" onClick={() => setPicker('scene')}><Clapperboard size={14} aria-hidden="true" /> Visual</Button>
+          <Button size="sm" onClick={addFrame} title="Frame around the selected blocks"><Frame size={14} aria-hidden="true" /> Frame</Button>
           <input ref={fileInput} type="file" hidden multiple aria-label="Import files"
             onChange={(e) => {
               const files = [...(e.target.files ?? [])]
@@ -289,7 +291,7 @@ function Board({ id }: { id: string }) {
                 <li key={i.key} className={`import ${i.state}`}>
                   <span className="import-name">{i.name}</span>
                   <span className="import-state" role={i.state === 'failed' ? 'alert' : 'status'}>{i.state === 'uploading' ? 'Uploading…' : i.state === 'reading' ? 'Reading…' : i.state === 'ready' ? 'Added' : `Could not read it. ${i.detail ?? ''}`}</span>
-                  {(i.state === 'ready' || i.state === 'failed') && <button type="button" className="icon-btn" aria-label={`Dismiss ${i.name}`} onClick={() => imports.dismiss(i.key)}><X size={12} aria-hidden="true" /></button>}
+                  {(i.state === 'ready' || i.state === 'failed') && <IconButton icon={X} size={12} label={`Dismiss ${i.name}`} onClick={() => imports.dismiss(i.key)} />}
                 </li>
               ))}
             </ul>
@@ -327,7 +329,7 @@ function Board({ id }: { id: string }) {
       {history && <HistoryPanel boardId={info.id} onClose={() => setHistory(false)} />}
       {outline && (
         <nav className="board-outline" aria-label="Outline">
-          <header><h2>Outline</h2><button type="button" className="icon-btn" aria-label="Close outline" onClick={() => setOutline(false)}><X size={16} aria-hidden="true" /></button></header>
+          <header><h2>Outline</h2><IconButton icon={X} label="Close outline" onClick={() => setOutline(false)} /></header>
           <ol>
             {readingOrder(doc).map(({ block, depth }) => (
               <li key={block.id} style={{ paddingLeft: depth * 14 }}>
@@ -345,7 +347,7 @@ function Board({ id }: { id: string }) {
         if (!edge) return null
         return (
           <div className="board-picker edge-editor" role="dialog" aria-label="What this connector means">
-            <header><h2>What this connector means</h2><button type="button" className="icon-btn" aria-label="Close" onClick={() => setEdgeEdit(null)}><X size={16} aria-hidden="true" /></button></header>
+            <header><h2>What this connector means</h2><IconButton icon={X} label="Close" onClick={() => setEdgeEdit(null)} /></header>
             <ul>
               {EDGE_LABELS.map((l) => (
                 <li key={l}><button type="button" aria-pressed={edge.label === l} onClick={() => { const s = useBoard.getState(); s.commit({ ...s.doc, edges: s.doc.edges.map((e) => (e.id === edge.id ? { ...e, label: l } : e)) }); setEdgeEdit(null) }}>{l}</button></li>
@@ -361,7 +363,7 @@ function Board({ id }: { id: string }) {
       {picker === 'material' && <MaterialPicker onClose={() => setPicker(null)} onPick={(d) => { setPicker(null); place('material', { document_id: d.id, title: d.title }) }} />}
       {focused && focused.type === 'scene' && (
         <div className="board-focus" role="dialog" aria-label="Scene, full screen" onKeyDown={(e) => e.key === 'Escape' && setFocus(null)}>
-          <button type="button" className="icon-btn board-focus-close" aria-label="Close full screen" autoFocus onClick={() => setFocus(null)}><X size={18} aria-hidden="true" /></button>
+          <IconButton icon={X} size={18} className="board-focus-close" label="Close full screen" autoFocus onClick={() => setFocus(null)} />
           <SceneBody scene={focused.data.scene as Scene} resumeKey={`board:${focused.id}`} />
         </div>
       )}
@@ -400,13 +402,13 @@ function HistoryPanel({ boardId, onClose }: { boardId: string; onClose: () => vo
   }
   return (
     <div className="board-picker board-history" role="dialog" aria-label="Restore points">
-      <header><h2>Restore points</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} aria-hidden="true" /></button></header>
-      <button type="button" className="btn primary" onClick={savePoint}>Save a restore point now</button>
+      <header><h2>Restore points</h2><IconButton icon={X} label="Close" onClick={onClose} /></header>
+      <Button variant="primary" onClick={savePoint}>Save a restore point now</Button>
       <ul>
         {points?.map((p) => (
           <li key={p.id}>
             <span>{REASON[p.reason] ?? p.reason}<br /><span className="muted">{new Date(p.created_at.endsWith('Z') ? p.created_at : `${p.created_at}Z`).toLocaleString()} · {p.blocks} blocks</span></span>
-            <button type="button" className="chip-btn" onClick={() => void restore(p)}>Restore</button>
+            <Button size="sm" onClick={() => void restore(p)}>Restore</Button>
           </li>
         ))}
         {points?.length === 0 && <li className="muted">No restore points yet. One is made before the tutor changes your blocks and every ten minutes of work.</li>}
@@ -423,7 +425,7 @@ function Picker({ title, onClose, children }: { title: string; onClose: () => vo
   }, [onClose])
   return (
     <div className="board-picker" role="dialog" aria-label={title}>
-      <header><h2>{title}</h2><button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} aria-hidden="true" /></button></header>
+      <header><h2>{title}</h2><IconButton icon={X} label="Close" onClick={onClose} /></header>
       {children}
     </div>
   )

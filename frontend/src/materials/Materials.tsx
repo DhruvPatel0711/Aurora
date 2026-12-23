@@ -2,6 +2,8 @@ import { FileText, Library, Link as LinkIcon, Trash2, UploadCloud, X } from 'luc
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { attachDocument, deleteDocument, detachDocument, fetchChatDocuments, fetchDocuments, uploadToChat, type DocumentInfo } from '../chat/socket'
 import { deleteWithUndo } from '../ui/Toast'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 
 const ACCEPT = '.pdf,.docx,.pptx,.txt,.md,.html,.htm'
 
@@ -72,7 +74,7 @@ export function Materials({ conversationId, ensure, onClose, onCount }: { conver
           <h2>Materials for this chat</h2>
           <p className="muted small-note">Only these are searched when you ask. Other chats cannot see them.</p>
         </div>
-        <button type="button" className="icon-btn" aria-label="Close materials" onClick={onClose}><X size={16} aria-hidden="true" /></button>
+        <IconButton icon={X} label="Close materials" onClick={onClose} />
       </header>
       <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = '' }} />
       <button type="button" className="drop" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
@@ -113,7 +115,7 @@ export function Materials({ conversationId, ensure, onClose, onCount }: { conver
               <li key={d.id}>
                 <FileText size={14} aria-hidden="true" />
                 <span className="doc-title" title={d.source}>{d.title}</span>
-                <button type="button" className="chip-btn" onClick={() => void run('Adding…', (id) => attachDocument(id, d.id))}>Add</button>
+                <Button size="sm" onClick={() => void run('Adding…', (id) => attachDocument(id, d.id))}>Add</Button>
                 <button type="button" className="remove" aria-label={`Delete ${d.title} for good`} title="Delete for good"
                   onClick={() => deleteWithUndo(`"${d.title}" deleted from every chat`, () => setLibrary((all) => all.filter((x) => x.id !== d.id)), () => void refresh(), () => deleteDocument(d.id))}>
                   <Trash2 size={13} aria-hidden="true" />

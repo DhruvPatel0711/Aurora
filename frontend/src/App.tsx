@@ -24,6 +24,7 @@ import { chatIdFrom } from './shell/chats'
 import { SelectionAsk, withQuote } from './ui/SelectionAsk'
 import { ErrorNote } from './ui/ErrorNote'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { Button } from './ui/Button'
 
 function LessonShare({ scene }: { scene: NonNullable<ChatMessage['lesson']> }) {
   const holder = useRef<HTMLElement | null>(null)
@@ -143,7 +144,7 @@ export default function App() {
               {m.lesson && (split && m === shown ? (
                 <p className="visual-elsewhere muted">This visual is open {layout === 'left' ? 'on the left' : 'on the right'}.</p>
               ) : split ? (
-                <button type="button" className="chip-btn" onClick={() => setPicked(m.id)}>Open this visual {layout === 'left' ? 'on the left' : 'on the right'}</button>
+                <Button size="sm" onClick={() => setPicked(m.id)}>Open this visual {layout === 'left' ? 'on the left' : 'on the right'}</Button>
               ) : visual(m))}
               {m.cards && m.cards.length > 0 && (
                 <Cards cards={m.cards} conversationId={chat.activeId} busy={chat.streaming} onAsk={chat.send} onChange={(c) => chat.updateCard(m.id, c)} />

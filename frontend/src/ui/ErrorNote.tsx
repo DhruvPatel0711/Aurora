@@ -1,4 +1,5 @@
 import { AlertCircle, RotateCcw } from 'lucide-react'
+import { Button } from '../ui/Button'
 
 /** A plain sentence for what went wrong; the raw message stays folded underneath. */
 export function friendly(message: string): string {
@@ -24,7 +25,7 @@ export function ErrorNote({ message, onRetry, plain: given }: { message: string;
         <p>{plain}</p>
         {plain !== message && <details><summary>Details</summary><code>{message}</code></details>}
       </div>
-      {onRetry && <button type="button" className="chip-btn" onClick={onRetry}><RotateCcw size={13} aria-hidden="true" /> Retry</button>}
+      {onRetry && <Button size="sm" onClick={onRetry}><RotateCcw size={13} aria-hidden="true" /> Retry</Button>}
     </div>
   )
 }

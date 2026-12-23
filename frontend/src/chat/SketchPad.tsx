@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Segmented } from '../ui/Segmented'
 import type { Attached } from './images'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 
 type Tool = 'pen' | 'arrow' | 'circle'
 type Pt = [number, number]
@@ -105,10 +107,10 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
               <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={['Second colour', 'First colour', 'Black'][i]} style={{ background: c }} onClick={() => setColor(c)} />
             ))}
           </div>
-          <button type="button" className="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))}><Undo2 size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-btn" aria-label="Clear" title="Clear the marks" disabled={!strokes.length} onClick={() => setStrokes([])}><Eraser size={16} aria-hidden="true" /></button>
+          <IconButton icon={Undo2} label="Undo" title="Undo (Ctrl+Z)" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))} />
+          <IconButton icon={Eraser} label="Clear" title="Clear the marks" disabled={!strokes.length} onClick={() => setStrokes([])} />
           <span className="composer-gap" />
-          <button type="button" className="icon-btn" aria-label="Close without attaching" onClick={onCancel}><X size={16} aria-hidden="true" /></button>
+          <IconButton icon={X} label="Close without attaching" onClick={onCancel} />
         </div>
         <canvas ref={canvas} width={size[0]} height={size[1]} className="sketch-canvas" aria-label={background ? 'The picture: draw on it' : 'A blank page: draw on it'}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); live.current = { tool, color, points: [at(e)] }; paint() }}
@@ -116,8 +118,8 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
           onPointerUp={() => { const s = live.current; live.current = null; if (s && s.points.length > 1) setStrokes((all) => [...all, s]) }} />
         <div className="sketch-foot">
           <span className="hint">{strokes.length ? `Marked: ${describeMarks(strokes)}` : 'Circle or point at what you mean, then attach it to your question.'}</span>
-          <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-          <button type="button" className="btn primary" disabled={!background && !strokes.length} onClick={done}>Attach</button>
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" disabled={!background && !strokes.length} onClick={done}>Attach</Button>
         </div>
       </div>
     </div>,

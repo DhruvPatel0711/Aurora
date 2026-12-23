@@ -7,6 +7,7 @@ import { Markdown } from './Markdown'
 import { checkAnswer, downloadDocument, gradeSet, gradeShort, recordAnswer, type Card, type Grade, type Problem, type QuizItem } from './socket'
 import { friendly } from '../ui/ErrorNote'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
+import { Button } from '../ui/Button'
 
 type Of<K extends Card['kind']> = Extract<Card, { kind: K }>
 type Props<K extends Card['kind']> = { card: Of<K>; onChange: (c: Card) => void; onAsk: (text: string) => void; conversationId: string | null; busy: boolean }
@@ -113,7 +114,7 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
           <textarea aria-label={`Your answer to question ${i + 1}`} rows={2} value={q.text ?? ''} disabled={!!q.grade || grading} placeholder="Answer in a sentence or two" onChange={(e) => set(i, { text: e.target.value })} />
           {!q.grade && (
             <div className="quiz-submit">
-              <button type="button" className="btn primary" disabled={grading || !q.text?.trim()} aria-busy={grading} onClick={() => void check(i)}>{grading ? 'Checking…' : 'Check'}</button>
+              <Button variant="primary" disabled={grading || !q.text?.trim()} aria-busy={grading} onClick={() => void check(i)}>{grading ? 'Checking…' : 'Check'}</Button>
               {failed && <span className="hint warn" role="alert">{failed}</span>}
             </div>
           )}
@@ -128,16 +129,16 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
           {explain.has(i) && why(q) && (
             <div className="quiz-explain">
               <p>{why(q)}</p>
-              <button type="button" className="link-button" disabled={busy} onClick={() => more(q)}>Tell me more</button>
+              <Button variant="link" size="sm" disabled={busy} onClick={() => more(q)}>Tell me more</Button>
             </div>
           )}
           {!all && (
             <div className="quiz-next">
-              {why(q) && !explain.has(i) && <button type="button" className="btn explain" onClick={() => setExplain((s) => new Set(s).add(i))}>Explain this</button>}
-              {i < qs.length - 1 && <button type="button" className="btn primary" onClick={() => go(i + 1)}>Next question <ChevronRight size={16} aria-hidden="true" /></button>}
+              {why(q) && !explain.has(i) && <Button className="explain-this" onClick={() => setExplain((s) => new Set(s).add(i))}>Explain this</Button>}
+              {i < qs.length - 1 && <Button variant="primary" onClick={() => go(i + 1)}>Next question <ChevronRight size={16} aria-hidden="true" /></Button>}
             </div>
           )}
-          {all && why(q) && !explain.has(i) && <button type="button" className="link-button" onClick={() => setExplain((s) => new Set(s).add(i))}>Explain this</button>}
+          {all && why(q) && !explain.has(i) && <Button variant="link" size="sm" onClick={() => setExplain((s) => new Set(s).add(i))}>Explain this</Button>}
         </div>
       )}
     </>
@@ -146,7 +147,7 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
   return (
     <section className="card quiz quiz-set" aria-label="Quiz">
       <p className="card-kicker"><HelpCircle size={14} aria-hidden="true" /> Quiz · {card.topic} <span className="muted">· {done ? `${right} of ${qs.length} right` : `${answered} of ${qs.length} answered`}</span>
-        <button type="button" className="link-button quiz-all" aria-pressed={all} onClick={toggleAll}>{all ? 'One at a time' : 'Show all questions'}</button>
+        <Button variant="link" size="sm" className="quiz-all" aria-pressed={all} onClick={toggleAll}>{all ? 'One at a time' : 'Show all questions'}</Button>
       </p>
       <ol className="quiz-progress" aria-label="Questions">
         {qs.map((q, i) => (
@@ -160,14 +161,14 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
       ) : (
         <div className="quiz-step" key={at} data-dir={dir}>
           {question(qs[at], at)}
-          {at > 0 && !isAnswered(qs[at]) && <button type="button" className="link-button quiz-back" onClick={() => go(at - 1)}>Back</button>}
+          {at > 0 && !isAnswered(qs[at]) && <Button variant="link" size="sm" className="quiz-back" onClick={() => go(at - 1)}>Back</Button>}
         </div>
       )}
       {done && (
         <div className="card-actions quiz-end">
           <p className="quiz-score"><strong><Count to={right} /> of {qs.length}</strong> right</p>
-          {missed.length > 0 && <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk(`Explain the quiz questions I missed:\n${missed.map((m) => `- ${m}`).join('\n')}`)}>Explain what I missed</button>}
-          <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk(`Quiz me on ${card.topic} again, a little harder.`)}>Another quiz</button>
+          {missed.length > 0 && <Button size="sm" disabled={busy} onClick={() => onAsk(`Explain the quiz questions I missed:\n${missed.map((m) => `- ${m}`).join('\n')}`)}>Explain what I missed</Button>}
+          <Button size="sm" disabled={busy} onClick={() => onAsk(`Quiz me on ${card.topic} again, a little harder.`)}>Another quiz</Button>
         </div>
       )}
     </section>
@@ -222,7 +223,7 @@ function QuizCard({ card, onChange, onAsk, conversationId, busy }: Omit<Props<'q
       ) : (
         <div className="answer-row">
           <textarea aria-label="Your answer" rows={3} value={text} disabled={!!card.grade} placeholder="Answer in a few sentences" onChange={(e) => setText(e.target.value)} />
-          {!card.grade && <button type="button" className="btn primary" disabled={!text.trim() || grading} aria-busy={grading} onClick={() => void grade()}>{grading ? 'Checking…' : 'Check answer'}</button>}
+          {!card.grade && <Button variant="primary" disabled={!text.trim() || grading} aria-busy={grading} onClick={() => void grade()}>{grading ? 'Checking…' : 'Check answer'}</Button>}
           {failed && <p className="hint warn" role="alert">Could not grade that just now. Try again.</p>}
         </div>
       )}
@@ -237,8 +238,8 @@ function QuizCard({ card, onChange, onAsk, conversationId, busy }: Omit<Props<'q
             </>
           )}
           <div className="card-actions">
-            <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk(`Explain more about this question: ${card.question}`)}>Explain more</button>
-            <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk(`Quiz me on ${card.topic} again with a harder question.`)}>Another question</button>
+            <Button size="sm" disabled={busy} onClick={() => onAsk(`Explain more about this question: ${card.question}`)}>Explain more</Button>
+            <Button size="sm" disabled={busy} onClick={() => onAsk(`Quiz me on ${card.topic} again with a harder question.`)}>Another question</Button>
           </div>
         </div>
       )}
@@ -252,10 +253,10 @@ function ChoicesCard({ card, onChange, onAsk, busy }: Props<'choices'>) {
       <p className="card-q">{card.question}</p>
       <div className="card-actions">
         {card.options.map((o, i) => (
-          <button key={o} type="button" className={`chip-btn${card.picked === i ? ' on' : ''}`} disabled={busy || card.picked !== undefined} aria-pressed={card.picked === i}
+          <Button key={o} size="sm" disabled={busy || card.picked !== undefined} aria-pressed={card.picked === i}
             onClick={() => { onChange({ ...card, picked: i }); onAsk(o) }}>
             {o}
-          </button>
+          </Button>
         ))}
       </div>
     </section>
@@ -275,7 +276,7 @@ function PracticeCard({ card, onChange, onAsk, busy }: Props<'practice'>) {
       </ol>
       {done === card.problems.length && (
         <div className="card-actions">
-          <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk(`Give me harder practice on ${card.topic}.`)}>Harder set</button>
+          <Button size="sm" disabled={busy} onClick={() => onAsk(`Give me harder practice on ${card.topic}.`)}>Harder set</Button>
         </div>
       )}
     </section>
@@ -300,9 +301,9 @@ function ProblemRow({ problem: p, index, onChange }: { problem: Problem; index: 
       <div className="answer-inline">
         <input aria-label={`Answer to problem ${index + 1}`} value={text} disabled={p.correct} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) void check() }} />
-        <button type="button" className="btn primary" disabled={!text.trim() || busy || p.correct} aria-busy={busy} onClick={() => void check()}>Check</button>
-        <button type="button" className="chip-btn" disabled={shown >= p.hints.length || p.correct} onClick={() => onChange({ hintsShown: shown + 1 })}>Hint</button>
-        <button type="button" className="chip-btn" disabled={p.revealed} onClick={() => onChange({ revealed: true })}>Show solution</button>
+        <Button variant="primary" disabled={!text.trim() || busy || p.correct} aria-busy={busy} onClick={() => void check()}>Check</Button>
+        <Button size="sm" disabled={shown >= p.hints.length || p.correct} onClick={() => onChange({ hintsShown: shown + 1 })}>Hint</Button>
+        <Button size="sm" disabled={p.revealed} onClick={() => onChange({ revealed: true })}>Show solution</Button>
       </div>
       {p.hints.slice(0, shown).map((h) => <p key={h} className="hint"><Lightbulb size={13} aria-hidden="true" /> {h}</p>)}
       {p.given !== undefined && (
@@ -397,7 +398,7 @@ function DocumentCard({ card }: { card: Of<'document'> }) {
           <select aria-label="File type" value={fmt} onChange={(e) => setFmt(e.target.value as typeof fmt)}>
             {choices.map((c) => <option key={c} value={c}>{FORMAT_NAMES[c]}</option>)}
           </select>
-          <button type="button" className="btn primary" onClick={() => void get()}><Download size={15} aria-hidden="true" /> Download</button>
+          <Button variant="primary" onClick={() => void get()}><Download size={15} aria-hidden="true" /> Download</Button>
         </div>
       </header>
       {failed && <p className="hint warn" role="alert">Could not make the file. Try again.</p>}
@@ -424,7 +425,7 @@ function FileCard({ card }: { card: Of<'file'> }) {
     <section className="card file" aria-label={`File: ${card.name}`}>
       <FileText size={20} aria-hidden="true" />
       <div className="file-info"><strong>{card.name}</strong><span className="muted">{size(card.size)}</span></div>
-      <a className="btn primary" href={`/api/files/${card.file_id}/${encodeURIComponent(card.name)}`} download={card.name}><Download size={15} aria-hidden="true" /> Download</a>
+      <a className="au-btn primary" href={`/api/files/${card.file_id}/${encodeURIComponent(card.name)}`} download={card.name}><Download size={15} aria-hidden="true" /> Download</a>
     </section>
   )
 }

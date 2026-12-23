@@ -2,6 +2,7 @@ import { createEmptyCard, FSRS, Rating, type Card as FsrsCard, type Grade } from
 import { useEffect, useMemo, useState } from 'react'
 import { Markdown } from '../chat/Markdown'
 import { ErrorNote } from '../ui/ErrorNote'
+import { Button } from '../ui/Button'
 
 type Due = { id: string; board_id: string; board_title: string; front: string; back: string; topic: string; state: Record<string, unknown> | null; due: string }
 
@@ -79,16 +80,16 @@ export function ReviewDeck() {
           </div>
           <div className="review-front"><Markdown text={card.front} /></div>
           {!shown ? (
-            <button type="button" className="btn primary" onClick={() => setShown(true)}>Show answer <kbd>Space</kbd></button>
+            <Button variant="primary" onClick={() => setShown(true)}>Show answer <kbd>Space</kbd></Button>
           ) : (
             <>
               <div className="review-back"><Markdown text={card.back} /></div>
               <p className="muted review-ask">How well did you remember it?</p>
               <div className="review-grades" role="group" aria-label="Rate your recall">
                 {options.map((o) => (
-                  <button key={o.label} type="button" className={`btn grade-${o.label.toLowerCase()}${o.grade === Rating.Good ? ' primary' : ''}`} onClick={() => void rate(o)}>
+                  <Button key={o.label} variant={o.grade === Rating.Good ? 'primary' : 'outline'} className={`grade-${o.label.toLowerCase()}`} onClick={() => void rate(o)}>
                     {o.label} <span className="muted">{inWords(now, o.next.card.due)}</span> <kbd>{o.key}</kbd>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </>
@@ -117,8 +118,8 @@ export function ReviewOffer() {
         <>
           <p>You have <strong>{due}</strong> question{due === 1 ? '' : 's'} due from earlier quizzes. A quick review first? It takes about {Math.max(1, Math.round(due / 3))} minute{due < 6 ? '' : 's'}.</p>
           <div className="card-actions">
-            <button type="button" className="btn primary" onClick={() => answer(true)}>Yes, review</button>
-            <button type="button" className="btn" onClick={() => answer(false)}>Not now</button>
+            <Button variant="primary" onClick={() => answer(true)}>Yes, review</Button>
+            <Button onClick={() => answer(false)}>Not now</Button>
           </div>
         </>
       ) : <ReviewDeck />}

@@ -16,13 +16,10 @@ button:disabled { cursor: not-allowed; }
 svg { flex: none; }
 :focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink-2); font: 0.75rem/1.4 var(--font-ui); white-space: nowrap; }
-.au-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .au-soft { color: var(--muted); }
 .au-grow { flex: 1; min-width: 0; }
 .au-none { padding: var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
 .au-card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: var(--space-4); }
-.au-spin { animation: au-spin 800ms linear infinite; }
-@keyframes au-spin { to { transform: rotate(1turn); } }
 
 /* scroll bars: every box gets the secondary one; the page and .au-scroll get the primary one.
    They stay the browser's own, so wheel, keys, dragging and touch need no script. */
@@ -39,27 +36,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
   html, .au-scroll { scrollbar-width: auto; scrollbar-color: var(--accent) var(--track); }
 }
 
-/* buttons */
-.au-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--ink); white-space: nowrap; transition: transform 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease); }
-.au-btn.sm { min-height: 30px; padding: 0 10px; font-size: 0.875rem; }
-.au-btn.lg { min-height: 44px; padding: 0 20px; }
-.au-btn.primary { background: var(--accent); color: var(--on-accent); }
-.au-btn.outline { background: var(--surface); border-color: var(--line); }
-.au-btn.soft { background: var(--raised); }
-.au-btn.danger { background: var(--critical); color: var(--on-accent); }
-.au-btn.danger-outline { background: var(--surface); border-color: color-mix(in srgb, var(--critical) 45%, transparent); color: var(--critical); }
-.au-btn.link { padding: 0 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.au-btn:disabled { background: var(--raised); border-color: transparent; color: var(--muted); }
-.au-btn.au-round, .au-icon.au-round { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: var(--radius-md); flex: none; }
-.au-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink-2); flex: none; transition: transform 120ms var(--ease), background-color 120ms var(--ease); }
-.au-icon[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }
-.au-btn:active:not(:disabled), .au-icon:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) {
-  .au-btn.outline:hover:not(:disabled), .au-btn.ghost:hover, .au-btn.danger-outline:hover, .au-icon:hover { background: var(--raised); }
-  .au-btn.soft:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, var(--raised)); }
-  .au-btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 14%, var(--accent)); }
-  .au-btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 14%, var(--critical)); }
-}
 /* two icons in one place: one fades out while the other fades in */
 .au-swap { display: grid; place-items: center; }
 .au-swap > * { grid-area: 1 / 1; transition: opacity 160ms var(--ease); }
@@ -657,7 +633,6 @@ main > section { margin-top: var(--space-7); }
 /* reduced motion: things still fade, nothing moves */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color, visibility, display, overlay !important; }
-  .au-spin { animation-duration: 2.4s; }
   .au-ghosts > div { animation: none; }
   .au-lean, .au-detail div { transform: none; }
   .au-fan span { transform: none !important; }

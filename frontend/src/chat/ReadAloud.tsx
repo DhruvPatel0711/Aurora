@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { spokenText } from './spoken'
+import { Button } from '../ui/Button'
 
 const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 
@@ -16,8 +17,8 @@ export function ReadAloud({ text }: { text: string }) {
     speechSynthesis.speak(u)
   }
   return (
-    <button type="button" className="link-button" onClick={toggle} aria-pressed={speaking}>
+    <Button variant="link" size="sm" onClick={toggle} aria-pressed={speaking}>
       {speaking ? 'Stop reading' : 'Read aloud'}
-    </button>
+    </Button>
   )
 }

@@ -1,6 +1,7 @@
 import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/newsreader'
 import '../src/design/tokens.css'
+import '../src/ui/components.css'
 import './showcase.css'
 import { Archive, Atom, BookOpen, ChevronDown, Dna, Folder, Copy, Download, FileText, FolderInput, Gauge, LayoutGrid, Library, Link2, Monitor, Moon, Network, PencilLine, Plus, Search, Sigma, Sun, Tag, Trash2, UserPlus, FlaskConical } from 'lucide-react'
 import { StrictMode, useCallback, useEffect, useState, type ReactNode } from 'react'
@@ -111,7 +112,7 @@ function ButtonsDemo() {
     </div>
   )
 }
-const PillsDemo = () => <div className="stack"><div className="row"><Button pill variant="primary">Start lesson</Button><Button pill variant="soft">Practise</Button><Button pill>Share</Button><Button pill variant="ghost">Skip</Button></div><div className="row"><Button pill size="sm" variant="primary">Small</Button><Button pill size="lg" variant="primary" icon={Plus}>Large</Button><Button pill disabled>Disabled</Button></div></div>
+const PillsDemo = () => <div className="stack"><div className="row"><Button className="pill" variant="primary">Start lesson</Button><Button className="pill" variant="soft">Practise</Button><Button className="pill">Share</Button><Button className="pill" variant="ghost">Skip</Button></div><div className="row"><Button className="pill" size="sm" variant="primary">Small</Button><Button className="pill" size="lg" variant="primary" icon={Plus}>Large</Button><Button className="pill" disabled>Disabled</Button></div></div>
 function StrongDemo() {
   const [v, setV] = useState<'day' | 'week' | 'month' | 'all'>('week')
   return <div className="stack"><Segmented strong wide label="Progress over" options={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }, { id: 'all', label: 'All' }]} value={v} onChange={setV} /><p className="au-soft">{{ day: '2 lessons today', week: '9 lessons this week', month: '31 lessons this month', all: '148 lessons so far' }[v]}</p></div>

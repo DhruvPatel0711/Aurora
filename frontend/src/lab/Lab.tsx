@@ -4,6 +4,7 @@ import { validateScene, type ValidationIssue } from '../engine/validate/validate
 import { LAB_SCENES, type LabSceneName } from './scenes'
 import { SceneBody } from './SceneBody'
 import { ShareBar } from './ShareBar'
+import { Button } from '../ui/Button'
 
 /** The visual lab: a scene file drives everything on this page. */
 export function Lab({ name = 'queueing' }: { name?: LabSceneName }) {
@@ -65,10 +66,10 @@ export function Lab({ name = 'queueing' }: { name?: LabSceneName }) {
         </p>
         <textarea value={source} onChange={(e) => setSource(e.target.value)} spellCheck={false} rows={18} aria-label="Scene JSON" />
         <div className="editor-actions">
-          <button type="button" onClick={apply}>Check and apply</button>
-          <button type="button" className="secondary" onClick={() => { setSource(STARTING_SOURCE); setIssues([]); setApplied('none') }}>
+          <Button size="sm" variant="primary" onClick={apply}>Check and apply</Button>
+          <Button size="sm" onClick={() => { setSource(STARTING_SOURCE); setIssues([]); setApplied('none') }}>
             Restore original
-          </button>
+          </Button>
           {applied === 'ok' && <span className="ok-note">Applied.</span>}
           {applied === 'rejected' && <span className="warn-note">Rejected: fix the errors below.</span>}
         </div>

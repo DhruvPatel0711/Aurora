@@ -1,6 +1,7 @@
 import { ArrowUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { withQuote } from '../ui/SelectionAsk'
+import { IconButton } from '../ui/IconButton'
 
 /** The one place to ask: a bar over the board. Selected blocks are what the question is about. */
 export const COMMANDS = [
@@ -55,7 +56,7 @@ export function CommandBar({ onAsk, onClose, selected, busy, quote, onDropQuote,
             if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
           }} />
         <button type="submit" className="send" aria-label={busy ? 'Waiting for the answer' : 'Ask'} disabled={(busy && !slash) || (!text.trim() && !quote)}><ArrowUp size={18} aria-hidden="true" /></button>
-        <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}><X size={16} aria-hidden="true" /></button>
+        <IconButton icon={X} label="Close" onClick={onClose} />
       </form>
       {slash && !command && (
         <ul className="command-list" aria-label="Commands">

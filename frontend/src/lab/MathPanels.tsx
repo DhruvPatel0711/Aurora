@@ -7,6 +7,7 @@ import { formatValue } from '../engine/format/format'
 import type { VariableStore } from '../engine/variables/store'
 import { NumberField } from './Controls'
 import { useStoreVersion, useVariable } from './hooks'
+import { Button } from '../ui/Button'
 
 type Overlays = NonNullable<Scene['overlays']>
 
@@ -104,7 +105,7 @@ function PointControl({ control, store }: { control: NonNullable<Overlays['contr
       <div className="coords">
         {field('x', xId, xDef, x)}
         {field('y', yId, yDef, y)}
-        <button type="button" className="btn" onClick={apply}>Set point</button>
+        <Button onClick={apply}>Set point</Button>
       </div>
       {refused && <p className="hint warn" role="alert">{refused}</p>}
     </div>

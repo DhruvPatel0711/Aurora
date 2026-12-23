@@ -10,6 +10,7 @@ import type { Scene } from '../../engine/schema/types.generated'
 import { LAB_SCENES } from '../../lab/scenes'
 import { SceneBody } from '../../lab/SceneBody'
 import { stageStill } from '../../lab/shareScene'
+import { Button } from '../../ui/Button'
 
 const LIVE_ZOOM = 0.55 // below this a scene is too small to use, so a picture stands in
 const stills = new Map<string, string>()
@@ -71,7 +72,7 @@ export function Spike() {
       <div className="spike-bar">
         <a href="#/" className="back">← Back</a>
         <span>M0 spike · {mode === 'live' ? 'all scenes live' : 'only visible scenes live, pictures when zoomed out'}</span>
-        <button type="button" className="chip-btn" onClick={() => setMode(mode === 'live' ? 'smart' : 'live')}>Switch to {mode === 'live' ? 'smart' : 'all live'}</button>
+        <Button size="sm" onClick={() => setMode(mode === 'live' ? 'smart' : 'live')}>Switch to {mode === 'live' ? 'smart' : 'all live'}</Button>
       </div>
       <ReactFlow
         key={mode}

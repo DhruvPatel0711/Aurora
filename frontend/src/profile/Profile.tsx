@@ -6,6 +6,8 @@ import { ErrorNote } from '../ui/ErrorNote'
 import { Slider } from '../ui/Slider'
 import { PALETTES, usePalette, useTheme, type Theme } from '../ui/theme'
 import { getProfile, saveProfile, type Profile as Data } from './api'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 
 const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data'] as const
 type Tab = (typeof TABS)[number]
@@ -135,7 +137,7 @@ export function Profile() {
                   <ul className="notes">
                     {p.about.map((n) => (
                       <li key={n}><span>{n}</span>
-                        <button type="button" className="icon-btn" aria-label={`Forget: ${n}`} title="Forget this" onClick={() => saveProfile({ about: p.about.filter((x) => x !== n) }).then(setP).catch((e) => setError(String(e)))}><X size={14} aria-hidden="true" /></button>
+                        <IconButton icon={X} size={14} label={`Forget: ${n}`} title="Forget this" onClick={() => saveProfile({ about: p.about.filter((x) => x !== n) }).then(setP).catch((e) => setError(String(e)))} />
                       </li>
                     ))}
                   </ul>
@@ -151,7 +153,7 @@ export function Profile() {
       {(dirty || saved) && (tab === 'Profile' || tab === 'Learning') && (
         <div className="save-bar">
           {saved ? <span className="ok-note" role="status"><Check size={14} aria-hidden="true" /> Saved. The tutor uses this from your next message.</span> : <span className="muted">Unsaved changes</span>}
-          {dirty && <button type="button" className="btn primary" onClick={save}>Save</button>}
+          {dirty && <Button variant="primary" onClick={save}>Save</Button>}
         </div>
       )}
     </main>
@@ -213,7 +215,7 @@ function Voice() {
         </Row>
       )}
       <Row label="Try it">
-        <button type="button" className="btn" disabled={playing} aria-busy={playing} onClick={() => void test()}><Play size={14} aria-hidden="true" /> {playing ? 'Playing…' : 'Play a sample'}</button>
+        <Button disabled={playing} aria-busy={playing} onClick={() => void test()}><Play size={14} aria-hidden="true" /> {playing ? 'Playing…' : 'Play a sample'}</Button>
       </Row>
     </>
   )
@@ -265,7 +267,7 @@ function Devices() {
       </Row>
       <Row label="Backups" help="A copy of everything, made once a day while the app runs; the newest seven are kept.">
         <p>{bk?.last ? `Last backup: ${new Date(bk.last).toLocaleString()} (${bk.count} kept)` : 'No daily backup yet.'}</p>
-        <button type="button" className="btn" disabled={busy} aria-busy={busy} onClick={() => void backUp()}><HardDriveDownload size={14} aria-hidden="true" /> {busy ? 'Backing up…' : 'Back up now'}</button>
+        <Button disabled={busy} aria-busy={busy} onClick={() => void backUp()}><HardDriveDownload size={14} aria-hidden="true" /> {busy ? 'Backing up…' : 'Back up now'}</Button>
       </Row>
     </>
   )

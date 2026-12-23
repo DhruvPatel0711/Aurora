@@ -2,6 +2,7 @@ import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTheme, type Theme } from '../ui/theme'
 import { chatHref, chatIdFrom, groupChats, useChats } from './chats'
+import { IconButton } from '../ui/IconButton'
 
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'Match my computer', icon: Monitor },
@@ -68,17 +69,13 @@ export function Nav() {
   const wide = !collapsed || open
   return (
     <>
-      <button type="button" className="nav-open icon-btn" aria-label="Open the menu" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(true)}>
-        <Menu size={18} aria-hidden="true" />
-      </button>
+      <IconButton icon={Menu} size={18} className="nav-open" label="Open the menu" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(true)} />
       {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
       <nav id="nav" className={`nav${wide ? '' : ' rail'}${open ? ' open' : ''}`} aria-label="Main" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false) }}>
         <div className="nav-head">
           <a className="nav-brand" href="#/" title="Aurora"><span className="logo" aria-hidden="true"><AuroraMark /></span>{wide && <strong>Aurora</strong>}</a>
-          <button type="button" className="icon-btn nav-fold" aria-label={collapsed ? 'Expand the menu' : 'Collapse the menu'} title={collapsed ? 'Expand' : 'Collapse'} onClick={() => setCollapsed((c) => !c)}>
-            {collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
-          </button>
-          <button type="button" className="icon-btn nav-close" aria-label="Close the menu" onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></button>
+          <IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} className="nav-fold" label={collapsed ? 'Expand the menu' : 'Collapse the menu'} title={collapsed ? 'Expand' : 'Collapse'} onClick={() => setCollapsed((c) => !c)} />
+          <IconButton icon={X} size={18} className="nav-close" label="Close the menu" onClick={() => setOpen(false)} />
         </div>
         <a className="nav-new" href="#/" title="New chat" aria-current={hash === '' || hash === '#/' ? 'page' : undefined}>
           <Plus size={16} aria-hidden="true" />{wide && <span>New chat</span>}
@@ -112,7 +109,7 @@ export function Nav() {
                           {c.id === answering || c.answering ? <span className="spinner" role="status" aria-label="Answering" />
                             : c.unread && !(onChat && c.id === active) && <span className="nav-new-answer" role="img" aria-label="New answer" />}
                         </a>
-                        <button id={`pin-${c.id}`} type="button" className="icon-btn nav-pin" aria-label={`Pin ${c.title}`} title={c.pinned ? 'Unpin' : 'Pin to the top'} aria-pressed={!!c.pinned} onClick={() => togglePin(c.id, !c.pinned)}><Pin size={14} aria-hidden="true" /></button>
+                        <IconButton icon={Pin} size={14} id={`pin-${c.id}`} className="nav-pin" label={`Pin ${c.title}`} title={c.pinned ? 'Unpin' : 'Pin to the top'} aria-pressed={!!c.pinned} onClick={() => togglePin(c.id, !c.pinned)} />
                       </li>
                     ))}
                   </ul>
@@ -127,13 +124,11 @@ export function Nav() {
           {wide ? (
             <div className="theme" role="group" aria-label="Colours">
               {THEMES.map(({ id, label, icon: Icon }) => (
-                <button key={id} type="button" className="icon-btn" aria-label={label} title={label} aria-pressed={theme === id} onClick={() => setTheme(id)}><Icon size={15} aria-hidden="true" /></button>
+                <IconButton icon={Icon} size={15} key={id} label={label} title={label} aria-pressed={theme === id} onClick={() => setTheme(id)} />
               ))}
             </div>
           ) : (
-            <button type="button" className="icon-btn" aria-label="Change colours" title="Colours" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-              {theme === 'dark' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
-            </button>
+            <IconButton icon={theme === 'dark' ? Moon : Sun} size={15} label="Change colours" title="Colours" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
           )}
         </div>
       </nav>

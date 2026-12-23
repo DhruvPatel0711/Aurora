@@ -4,6 +4,7 @@ import { useVoice } from '../lab/voice'
 import { IconButton } from '../ui/IconButton'
 import { rateAnswer, REASONS, type Feedback } from './socket'
 import { spokenText } from './spoken'
+import { Button } from '../ui/Button'
 
 const NONE: Feedback = { vote: null, reasons: [] }
 
@@ -50,12 +51,12 @@ export function MessageActions({ id, feedback, text, canShow, onShow, onAsk, bus
       <IconButton icon={ThumbsUp} label="Good answer" pressed={rating.vote === 'up'} onClick={() => vote('up')} />
       <IconButton icon={ThumbsDown} label="Bad answer" pressed={rating.vote === 'down'} onClick={() => vote('down')} />
       <IconButton icon={RefreshCw} label="Answer again differently" onClick={() => !busy && onAsk(`Answer that again, differently: a fresh explanation with a new example.${wrong && ` What was wrong with it: ${wrong}.`}`)} />
-      <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk('Explain that more simply, as if I were new to it.')}>Simpler</button>
-      <button type="button" className="chip-btn" disabled={busy} onClick={() => onAsk('Go deeper on that: the details and the why behind it.')}>Go deeper</button>
+      <Button size="sm" disabled={busy} onClick={() => onAsk('Explain that more simply, as if I were new to it.')}>Simpler</Button>
+      <Button size="sm" disabled={busy} onClick={() => onAsk('Go deeper on that: the details and the why behind it.')}>Go deeper</Button>
       {canShow && (
-        <button type="button" className="chip-btn" disabled={busy} onClick={onShow}>
+        <Button size="sm" disabled={busy} onClick={onShow}>
           <Sparkles size={14} aria-hidden="true" /> Show as a visual
-        </button>
+        </Button>
       )}
       <span className="rate-said muted" role="status">{said}</span>
     </div>
@@ -64,10 +65,10 @@ export function MessageActions({ id, feedback, text, canShow, onShow, onAsk, bus
         <div className="rate-head"><strong>What went wrong?</strong><IconButton icon={X} label="Close" onClick={close} /></div>
         <div className="card-actions">
           {REASONS.map((r) => (
-            <button key={r.id} type="button" className="chip-btn" aria-pressed={why.includes(r.id)} onClick={() => setWhy(why.includes(r.id) ? why.filter((x) => x !== r.id) : [...why, r.id])}>{r.label}</button>
+            <Button size="sm" key={r.id} aria-pressed={why.includes(r.id)} onClick={() => setWhy(why.includes(r.id) ? why.filter((x) => x !== r.id) : [...why, r.id])}>{r.label}</Button>
           ))}
         </div>
-        <button type="button" className="btn primary" disabled={!why.length} onClick={() => { rate({ vote: 'down', reasons: why }, 'Thanks. The next answers will use this.'); close() }}>Send</button>
+        <Button variant="primary" disabled={!why.length} onClick={() => { rate({ vote: 'down', reasons: why }, 'Thanks. The next answers will use this.'); close() }}>Send</Button>
       </div>
     )}
     </>

@@ -2,6 +2,7 @@ import type { Scene } from '../engine/schema/types.generated'
 import type { VariableStore } from '../engine/variables/store'
 import { describeElement } from './describe'
 import { useStoreVersion } from './hooks'
+import { Button } from '../ui/Button'
 
 export function Inspector({ scene, store, selected, onClose }: { scene: Scene; store: VariableStore; selected: string | null; onClose: () => void }) {
   useStoreVersion(store)
@@ -13,7 +14,7 @@ export function Inspector({ scene, store, selected, onClose }: { scene: Scene; s
     <section className="inspector" aria-label={`About ${el.label}`}>
       <div className="inspector-head">
         <h3>{el.label}</h3>
-        <button type="button" className="secondary" onClick={onClose}>Close</button>
+        <Button size="sm" onClick={onClose}>Close</Button>
       </div>
       <ul>
         {describeElement(scene, store, el).map((l) => (

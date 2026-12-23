@@ -1,31 +1,12 @@
-import { Check, ChevronDown, LoaderCircle, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { cx, vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 
-export const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ')
-const vars = (v: Record<string, string | number>) => v as CSSProperties
-
-export const Spinner = ({ size = 14 }: { size?: number }) => <LoaderCircle className="au-spin" size={size} aria-hidden="true" />
-
-/* ---------- buttons ---------- */
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'outline' | 'soft' | 'ghost' | 'danger' | 'danger-outline' | 'link'
-  size?: 'sm' | 'md' | 'lg'
-  icon?: LucideIcon
-  loading?: boolean
-  pill?: boolean
-}
-export function Button({ variant = 'outline', size = 'md', icon: Icon, loading, pill, className, children, disabled, ...rest }: ButtonProps) {
-  return (
-    <button type="button" className={cx('au-btn', variant, size, pill && 'pill', className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
-      {loading ? <Spinner /> : Icon && <Icon size={size === 'lg' ? 18 : 16} aria-hidden="true" />}
-      {children}
-    </button>
-  )
-}
-export function IconButton({ label, icon: Icon, size = 16, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; icon: LucideIcon; size?: number }) {
-  return <button type="button" className={cx('au-icon', className)} aria-label={label} title={label} {...rest}><Icon size={size} aria-hidden="true" /></button>
-}
+// Chosen components live in src/ui; this file shows them and keeps the ones that were not picked.
+export { cx } from '../src/ui/cx'
+export { Button, Spinner } from '../src/ui/Button'
+export { IconButton } from '../src/ui/IconButton'
 
 /* ---------- segmented control and tabs: equal columns, one thumb that slides ---------- */
 export type Choice<T extends string> = { id: T; label: string; icon?: LucideIcon; disabled?: boolean }

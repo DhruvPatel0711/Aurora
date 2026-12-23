@@ -4,6 +4,7 @@ import { ALGORITHMS, NAMES, parseValues, randomValues } from '../engine/algorith
 import { GRAPH_NAMES } from '../engine/algorithms/graph'
 import type { Scene } from '../engine/schema/types.generated'
 import type { TracePlayer, TraceState } from '../engine/trace/trace'
+import { Button } from '../ui/Button'
 
 type Overlays = NonNullable<Scene['overlays']>
 
@@ -148,8 +149,8 @@ export function TraceNote({ player, state }: { player: TracePlayer; state: Trace
       {state.asking && p && (
         <div className="predict" role="group" aria-label="Prediction">
           <p>Predict: {p.question}</p>
-          {p.options.map((o, i) => (
-            <button key={o.id} type="button" className={i === 0 ? '' : 'secondary'} onClick={() => player.answer(o.id)}>{o.label}</button>
+          {p.options.map((o) => (
+            <Button key={o.id} size="sm" onClick={() => player.answer(o.id)}>{o.label}</Button>
           ))}
         </div>
       )}
@@ -185,10 +186,10 @@ export function TraceControls({ player, state, scene }: { player: TracePlayer; s
   return (
     <div className="controls">
       <div className="actions" role="group" aria-label="Steps">
-        <button type="button" onClick={() => player.back()} disabled={state.atStart}>← Back</button>
-        <button type="button" className="primary" onClick={() => player.next()} disabled={state.atEnd || state.asking}>Step →</button>
-        <button type="button" onClick={() => (state.running ? player.pause() : player.start())} disabled={state.atEnd}>{state.running ? 'Pause' : 'Run'}</button>
-        <button type="button" className="secondary" onClick={() => player.reset()}>Reset</button>
+        <Button size="sm" onClick={() => player.back()} disabled={state.atStart}>← Back</Button>
+        <Button size="sm" variant="primary" onClick={() => player.next()} disabled={state.atEnd || state.asking}>Step →</Button>
+        <Button size="sm" onClick={() => (state.running ? player.pause() : player.start())} disabled={state.atEnd}>{state.running ? 'Pause' : 'Run'}</Button>
+        <Button size="sm" onClick={() => player.reset()}>Reset</Button>
         <label className="speed">Speed
           <select value={state.speed} onChange={(e) => player.setSpeed(Number(e.target.value))}>
             {[0.5, 1, 2, 4].map((s) => <option key={s} value={s}>{s}×</option>)}
@@ -209,8 +210,8 @@ export function TraceControls({ player, state, scene }: { player: TracePlayer; s
           <label htmlFor="sort-values">List to sort</label>
           <input id="sort-values" type="text" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && apply()} aria-invalid={error !== null} aria-describedby="sort-values-hint" />
           <div className="editor-actions">
-            <button type="button" onClick={apply}>Use this list</button>
-            <button type="button" className="secondary" onClick={() => { const v = randomValues(seed + 1, state.spec.values?.length ?? 7); setSeed(seed + 1); setText(v.join(', ')); setError(null); player.reconfigure({ values: v }) }}>Shuffle</button>
+            <Button size="sm" onClick={apply}>Use this list</Button>
+            <Button size="sm" onClick={() => { const v = randomValues(seed + 1, state.spec.values?.length ?? 7); setSeed(seed + 1); setText(v.join(', ')); setError(null); player.reconfigure({ values: v }) }}>Shuffle</Button>
           </div>
           <p id="sort-values-hint" className={error ? 'hint warn' : 'hint'}>{error ?? 'Whole numbers from 1 to 99, 2 to 16 of them.'}</p>
         </div>
