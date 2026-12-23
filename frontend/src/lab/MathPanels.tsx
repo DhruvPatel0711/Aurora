@@ -5,7 +5,9 @@ import { compileCurve, fillTemplate, tableRows } from '../engine/math/curve'
 import type { Scene } from '../engine/schema/types.generated'
 import { formatValue } from '../engine/format/format'
 import type { VariableStore } from '../engine/variables/store'
-import { NumberField } from './Controls'
+import { NumberInput } from './Controls'
+import { NumberBox } from '../ui/NumberField'
+import { Slider } from '../ui/Slider'
 import { useStoreVersion, useVariable } from './hooks'
 import { Button } from '../ui/Button'
 
@@ -91,13 +93,13 @@ function PointControl({ control, store }: { control: NonNullable<Overlays['contr
     if (!bad) setText({})
   }
   const field = (axis: 'x' | 'y', id: string, def: typeof xDef, value: unknown) => (
-    <label className="coord">
-      <span>{axis}</span>
-      <input type="number" aria-label={`${control.label}, ${axis}`} min={def.constraints?.min} max={def.constraints?.max} step={def.constraints?.step ?? 'any'}
+    <span className="coord">
+      <span aria-hidden="true">{axis}</span>
+      <NumberBox label={`${control.label}, ${axis}`} aria-label={`${control.label}, ${axis}`} onNudge={(n) => setText((t) => ({ ...t, [axis]: String(n) }))} min={def.constraints?.min} max={def.constraints?.max} step={def.constraints?.step ?? 'any'}
         value={text[axis] ?? (typeof value === 'number' ? String(Number(value.toFixed(4))) : '')}
         onChange={(e) => setText((t) => ({ ...t, [axis]: e.target.value }))}
         onKeyDown={(e) => { if (e.key === 'Enter') apply() }} data-id={id} />
-    </label>
+    </span>
   )
   return (
     <div className="control point-control" role="group" aria-label={control.label}>
@@ -134,17 +136,16 @@ function StoreControl({ control, store }: { control: NonNullable<Overlays['contr
           {control.options?.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
         </select>
       ) : control.kind === 'slider' ? (
-        <input
+        <Slider
           id={control.id}
-          type="range"
           min={def.constraints?.min}
           max={def.constraints?.max}
           step={def.constraints?.step ?? 'any'}
-          value={typeof value === 'number' ? value : ''}
+          value={typeof value === 'number' ? value : (def.constraints?.min ?? 0)}
           onChange={(e) => change(e.target.value)}
         />
       ) : (
-        <NumberField id={control.id} min={def.constraints?.min} max={def.constraints?.max} step={def.constraints?.step} value={value} disabled={false} onCommit={change} />
+        <NumberInput id={control.id} label={control.label} def={def} value={value} onCommit={change} />
       )}
       {(refused ?? def.description) && <p className={refused ? 'hint warn' : 'hint'}>{refused ?? def.description}</p>}
     </div>

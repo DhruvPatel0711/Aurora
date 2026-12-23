@@ -48,7 +48,7 @@ test('the explorer has no automatic accessibility violations', async () => {
 
 test('typing a number is not fought key by key: 10000 passes through 1, 10, 100 and lands as typed', () => {
   render(<Lab name="sip" />)
-  const monthly = screen.getByLabelText(/Monthly investment/)
+  const monthly = screen.getByRole('spinbutton', { name: /Monthly investment/ })
   for (const typed of ['', '1', '10', '100', '1000', '10000']) fireEvent.change(monthly, { target: { value: typed } })
   fireEvent.blur(monthly)
   expect(monthly).toHaveValue(10000)

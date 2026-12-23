@@ -70,3 +70,63 @@
   .au-thumb { transition: none; }
   .au-tabpanel { transform: none; transition-property: opacity; }
 }
+
+/* fields */
+.au-input::placeholder { color: var(--muted); opacity: 1; }
+.au-field { display: grid; gap: 6px; }
+.au-field > label, .au-label, .au-field-row { font-size: 0.875rem; color: var(--ink-2); }
+.au-field-row { display: flex; justify-content: space-between; gap: var(--space-3); }
+.au-field-row output { color: var(--ink); }
+.au-input, .au-select { width: 100%; color: var(--ink); font: inherit; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.au-number { display: grid; grid-template-columns: 44px 1fr 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.au-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+.au-number input { width: 100%; min-width: 0; color: var(--ink); font: inherit; appearance: textfield; -moz-appearance: textfield; min-height: 40px; border: 0; background: none; text-align: center; outline: none; }
+.au-number input::-webkit-inner-spin-button { appearance: none; margin: 0; } /* the buttons beside it do this */
+.au-number button { display: grid; place-items: center; padding: 0; border: 0; color: var(--ink); cursor: pointer; user-select: none; touch-action: manipulation; border-radius: 7px; background: none; transition: background-color 120ms var(--ease); }
+.au-number button:active:not(:disabled) { background: var(--raised); }
+.au-number:has(input:disabled) { background: var(--raised); }
+.au-number input:disabled { color: var(--muted); cursor: not-allowed; }
+.au-number button:disabled { background: none; color: var(--axis); cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .au-number button:hover:not(:disabled) { background: var(--raised); } }
+
+/* slider: --at is the value from 0 to 1 */
+.au-track { --h: 20px; position: relative; height: 28px; display: grid; align-items: center; }
+.au-track input { width: 100%; height: 28px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.au-track input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / calc(var(--h) / 2 + var(--at) * (100% - var(--h))) 100% no-repeat, var(--track); }
+.au-track input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
+.au-track input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.au-track input::-webkit-slider-thumb { appearance: none; width: var(--h); height: var(--h); margin-top: -8px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); transition: transform 120ms var(--ease); }
+.au-track input::-moz-range-thumb { width: 10px; height: 10px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); }
+.au-track input:active::-webkit-slider-thumb { transform: scale(1.12); }
+.au-marks { position: absolute; inset: 0 calc(var(--h) / 2); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.au-marks i { width: 2px; height: 10px; margin: 0 -1px; background: var(--axis); }
+.au-marks i[data-on] { background: var(--accent); }
+.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px 8px; border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; z-index: 1; opacity: 0; transform: translate(-50%, 4px) scale(0.95); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
+.au-track input:is(:active, :focus-visible) ~ .au-bubble { opacity: 1; transform: translate(-50%, 0); }
+.au-track input:disabled { cursor: not-allowed; }
+.au-track:has(input:disabled) { --accent: var(--muted); }
+
+/* a small whole number, and digits that roll */
+.au-rolling { position: relative; line-height: 1.2; }
+.au-rolling > [aria-hidden] { display: inline-flex; }
+.au-digit { display: inline-block; height: 1.2em; overflow: hidden; }
+.au-digit > span { display: grid; transform: translateY(calc(var(--d) * -1.2em)); transition: transform 280ms var(--ease); }
+.au-digit i { height: 1.2em; font-style: normal; }
+.au-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.au-stepper button { display: grid; place-items: center; padding: 0; color: var(--ink); cursor: pointer; user-select: none; touch-action: manipulation; width: 40px; height: 40px; border: 0; border-radius: 7px; background: none; -webkit-touch-callout: none; transition: background-color 120ms var(--ease); }
+.au-stepper button:is([aria-disabled], :disabled) { background: none; color: var(--muted); cursor: not-allowed; }
+.au-stepper button:active:not(:disabled) { background: var(--raised); }
+.au-stepper output { padding: var(--space-1); border-radius: var(--radius-sm); min-width: 2.5ch; text-align: center; }
+@media (hover: hover) and (pointer: fine) { .au-stepper button:hover:not(:disabled, [aria-disabled]) { background: var(--raised); } }
+.au-stepper output[aria-disabled] { color: var(--muted); }
+
+@media (pointer: coarse) {
+  .au-input, .au-number input { min-height: 44px; font-size: 1rem; }
+  .au-number button, .au-stepper button { min-width: 44px; min-height: 44px; }
+  .au-track, .au-track input { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-digit > span, .au-track input::-webkit-slider-thumb { transition: none; }
+  .au-track input:active::-webkit-slider-thumb { transform: none; }
+  .au-bubble { transform: translate(-50%, 0); transition-property: opacity; }
+}

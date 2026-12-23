@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { SimulationRunner } from '../engine/simulation/runner'
-import type { Scene } from '../engine/schema/types.generated'
+import type { Scene, Variable } from '../engine/schema/types.generated'
 import { formatValue } from '../engine/format/format'
 import { useRunnerState, useVariable } from './hooks'
+import { NumberField, QuantityStepper } from '../ui/NumberField'
 import { Slider } from '../ui/Slider'
 import { Button } from '../ui/Button'
 
@@ -87,36 +88,12 @@ function ScenarioSelect({ control, scene, runner }: { control: Control; scene: S
   )
 }
 
-/**
- * A typed number that is not fought while being typed: the half-written number stays as typed and
- * only reaches the calculation once it is within range (typing 10000 passes through 1, 10, 100,
- * which a minimum of 500 would otherwise snap up at every key). Leaving the field, or Enter,
- * commits what is there, and the store clamps it.
- */
-export function NumberField({ id, min, max, step, value, disabled, onCommit }: { id: string; min?: number; max?: number; step?: number; value: unknown; disabled: boolean; onCommit: (raw: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null) // null: show the stored value
-  const fits = (n: number) => (min === undefined || n >= min) && (max === undefined || n <= max)
-  return (
-    <input
-      id={id}
-      type="number"
-      min={min}
-      max={max}
-      step={step}
-      value={draft ?? (typeof value === 'number' ? value : '')}
-      disabled={disabled}
-      onChange={(e) => {
-        const typed = e.target.value
-        setDraft(typed)
-        if (typed !== '' && Number.isFinite(Number(typed)) && fits(Number(typed))) onCommit(typed)
-      }}
-      onBlur={() => {
-        if (draft !== null && draft !== '') onCommit(draft)
-        setDraft(null)
-      }}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-    />
-  )
+/** A box to type in, or a stepper when there are only a few whole numbers to choose from. */
+export function NumberInput({ def, value, onCommit, ...rest }: { id: string; label: string; def: Variable; value: unknown; disabled?: boolean; onCommit: (raw: string) => void }) {
+  const { min, max, step = 1 } = def.constraints ?? {}
+  if (def.type === 'integer' && step === 1 && min !== undefined && max !== undefined && max - min <= 20 && typeof value === 'number')
+    return <QuantityStepper {...rest} min={min} max={max} value={value} onChange={(n) => onCommit(String(n))} />
+  return <NumberField {...rest} min={min} max={max} step={def.constraints?.step} value={value} onCommit={onCommit} />
 }
 
 function ValueControl({ control, runner }: { control: Control; runner: SimulationRunner }) {
@@ -156,7 +133,7 @@ function ValueControl({ control, runner }: { control: Control; runner: Simulatio
         />
       )}
       {control.kind === 'number' && (
-        <NumberField id={control.id} min={def.constraints?.min} max={def.constraints?.max} step={def.constraints?.step} value={value} disabled={locked} onCommit={change} />
+        <NumberInput id={control.id} label={control.label} def={def} value={value} disabled={locked} onCommit={change} />
       )}
       {control.kind === 'choice' && (
         <select id={control.id} value={String(value)} disabled={locked} onChange={(e) => change(e.target.value)}>

@@ -42,38 +42,11 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-swap > :last-child, .au-swap[data-on] > :first-child { opacity: 0; }
 .au-swap[data-on] > :last-child { opacity: 1; }
 
-/* fields */
-.au-field { display: grid; gap: 6px; }
-.au-field > label, .au-label, .au-field-row { font-size: 0.875rem; color: var(--ink-2); }
-.au-field-row { display: flex; justify-content: space-between; gap: var(--space-3); }
-.au-field-row output { color: var(--ink); }
-.au-input, .au-select { width: 100%; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.au-input::placeholder, .au-composer textarea::placeholder, .au-command-top input::placeholder, .search input::placeholder { color: var(--muted); opacity: 1; }
+/* fields that are not in the app yet */
+.au-composer textarea::placeholder, .au-command-top input::placeholder, .search input::placeholder { color: var(--muted); opacity: 1; }
 .au-select { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; }
 .au-select svg { color: var(--muted); transition: transform 160ms var(--ease); }
 .au-select[aria-expanded='true'] svg { transform: rotate(180deg); }
-.au-number { display: grid; grid-template-columns: 44px 1fr 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.au-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-.au-number input { min-width: 0; min-height: 40px; border: 0; background: none; text-align: center; outline: none; }
-.au-number button { display: grid; place-items: center; border: 0; border-radius: 7px; background: none; transition: background-color 120ms var(--ease); }
-.au-number button:active:not(:disabled) { background: var(--raised); }
-.au-number button:disabled { color: var(--axis); cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .au-number button:hover:not(:disabled) { background: var(--raised); } }
-
-/* slider: --at is the value from 0 to 1 */
-.au-track { --h: 20px; position: relative; height: 28px; display: grid; align-items: center; }
-.au-track input { width: 100%; height: 28px; margin: 0; appearance: none; background: none; cursor: pointer; }
-.au-track input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / calc(var(--h) / 2 + var(--at) * (100% - var(--h))) 100% no-repeat, var(--track); }
-.au-track input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
-.au-track input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
-.au-track input::-webkit-slider-thumb { appearance: none; width: var(--h); height: var(--h); margin-top: -8px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); transition: transform 120ms var(--ease); }
-.au-track input::-moz-range-thumb { width: 10px; height: 10px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); }
-.au-track input:active::-webkit-slider-thumb { transform: scale(1.12); }
-.au-marks { position: absolute; inset: 0 calc(var(--h) / 2); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
-.au-marks i { width: 2px; height: 10px; margin: 0 -1px; background: var(--axis); }
-.au-marks i[data-on] { background: var(--accent); }
-.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px 8px; border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; pointer-events: none; opacity: 0; transform: translate(-50%, 4px) scale(0.95); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
-.au-track input:is(:active, :focus-visible) ~ .au-bubble { opacity: 1; transform: translate(-50%, 0); }
 
 /* popups and lists: one highlight (::before) moves to the active row */
 .au-anchor { position: relative; }
@@ -262,12 +235,7 @@ fieldset:disabled .au-option { cursor: default; }
 .au-metric-head { display: flex; align-items: center; gap: var(--space-2); }
 .au-metric-head h3 { flex: 1; min-width: 0; font-weight: 400; color: var(--ink-2); }
 .au-metric-value { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-.au-rolling { position: relative; line-height: 1.2; }
 .au-metric-value .au-rolling { font-size: 2rem; }
-.au-rolling > [aria-hidden] { display: inline-flex; }
-.au-digit { display: inline-block; height: 1.2em; overflow: hidden; }
-.au-digit > span { display: grid; transform: translateY(calc(var(--d) * -1.2em)); transition: transform 280ms var(--ease); }
-.au-digit i { height: 1.2em; font-style: normal; }
 .au-spark { position: relative; height: 96px; touch-action: pan-y; }
 .au-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .au-spark .area { fill: var(--accent-2-soft); }
@@ -379,12 +347,6 @@ fieldset:disabled .au-option { cursor: default; }
 .au-vslider input::-moz-range-thumb { width: 20px; height: 20px; border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); }
 .au-vslider input:active::-webkit-slider-thumb { transform: scale(1.12); }
 
-.au-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
-.au-stepper button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 7px; background: none; -webkit-touch-callout: none; transition: background-color 120ms var(--ease); }
-.au-stepper button[aria-disabled] { color: var(--muted); cursor: not-allowed; }
-.au-stepper button:active { background: var(--raised); }
-.au-stepper output { min-width: 2.5ch; text-align: center; }
-@media (hover: hover) and (pointer: fine) { .au-stepper button:hover { background: var(--raised); } }
 
 .tick-first .au-row { flex-direction: row-reverse; }
 .tick-first .au-row:not([aria-selected='true']) { padding-left: 35px; }

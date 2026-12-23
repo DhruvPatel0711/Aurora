@@ -1,11 +1,20 @@
 import type { InputHTMLAttributes } from 'react'
+import { cx, vars } from './cx'
 
-/** The app's slider: a native range input (keyboard and screen readers work as usual), drawn in
- *  the app's colours with the filled part of the track showing the value. */
-export function Slider({ className, style, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+/** A native range input (keyboard and screen readers work as usual), with the value above the handle
+ *  while it moves, and a mark for each step when there are few. `aria-valuetext` is also what the bubble says. */
+export function Slider({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const min = Number(props.min ?? 0)
   const max = Number(props.max ?? 100)
   const value = Number(props.value ?? min)
-  const fill = max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0
-  return <input type="range" className={`slider${className ? ` ${className}` : ''}`} style={{ ...style, ['--fill' as string]: `${fill}%` }} {...props} />
+  const at = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
+  const steps = (max - min) / Number(props.step ?? 1) // NaN for step="any"
+  const marks = steps >= 1 && steps <= 12 ? Math.round(steps) : 0
+  return (
+    <span className={cx('au-track', className)} style={vars({ '--at': at })}>
+      {marks > 0 && <span className="au-marks" aria-hidden="true">{Array.from({ length: marks + 1 }, (_, i) => <i key={i} data-on={i / marks <= at + 1e-9 || undefined} />)}</span>}
+      <input type="range" {...props} />
+      <span className="au-bubble" aria-hidden="true">{props['aria-valuetext'] ?? Number(value.toFixed(4))}</span>
+    </span>
+  )
 }

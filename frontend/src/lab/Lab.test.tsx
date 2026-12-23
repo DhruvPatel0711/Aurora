@@ -41,7 +41,7 @@ test('the replay scrubber goes back in time', () => {
 
 test('capacity is locked while running, with the reason, and free again when paused', () => {
   render(<Lab />)
-  const capacity = screen.getByLabelText(/Line capacity/)
+  const capacity = screen.getByRole('button', { name: 'More: Line capacity' })
   expect(capacity).toBeEnabled()
   fireEvent.click(screen.getByRole('button', { name: 'Start' }))
   expect(capacity).toBeDisabled()

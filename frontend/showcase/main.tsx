@@ -149,7 +149,7 @@ function StepperDemo() {
 function SliderDemo() {
   const [a, setA] = useState(3)
   const [b, setB] = useState(62)
-  return <div className="stack"><Slider label="Servers" min={0} max={5} value={a} onChange={setA} marks /><Slider label="Load" min={0} max={100} value={b} onChange={setB} format={(n) => `${n}%`} /></div>
+  return <div className="stack"><Slider label="Servers" min={0} max={5} value={a} onChange={setA} /><Slider label="Load" min={0} max={100} value={b} onChange={setB} format={(n) => `${n}%`} /></div>
 }
 function NumberDemo() {
   const [n, setN] = useState(5000)

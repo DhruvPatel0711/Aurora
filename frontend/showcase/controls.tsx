@@ -1,4 +1,6 @@
-import { Check, ChevronDown, Minus, Plus } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
+import { NumberField as AppNumberField } from '../src/ui/NumberField'
+import { Slider as AppSlider } from '../src/ui/Slider'
 import { cx, vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
@@ -11,21 +13,17 @@ export { IconButton } from '../src/ui/IconButton'
 export { Segmented, type Choice } from '../src/ui/Segmented'
 export { Tabs } from '../src/ui/Tabs'
 
-/* ---------- slider: a native range, with step marks and the value above the handle ---------- */
-export function Slider({ label, min, max, step = 1, value, onChange, marks, format = String }: { label: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void; marks?: boolean; format?: (n: number) => string }) {
+/* the app's slider and number field, with the label row a demo needs */
+export function Slider({ label, min, max, step = 1, value, onChange, format = String }: { label: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void; format?: (n: number) => string }) {
   const id = useId()
-  const steps = Math.round((max - min) / step)
-  return (
-    <div className="au-slider" style={vars({ '--at': (value - min) / (max - min) })}>
-      <div className="au-field-row"><label htmlFor={id}>{label}</label><output htmlFor={id}>{format(value)}</output></div>
-      <div className="au-track">
-        {marks && <span className="au-marks" aria-hidden="true">{Array.from({ length: steps + 1 }, (_, i) => <i key={i} data-on={i <= (value - min) / step || undefined} />)}</span>}
-        <input id={id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
-        <span className="au-bubble" aria-hidden="true">{format(value)}</span>
-      </div>
-    </div>
-  )
+  return <div><div className="au-field-row"><label htmlFor={id}>{label}</label><output htmlFor={id}>{format(value)}</output></div><AppSlider id={id} min={min} max={max} step={step} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} /></div>
 }
+export function NumberField({ hint, onChange, min, max, ...rest }: { label: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void; hint?: string }) {
+  const id = useId()
+  return <div className="au-field"><label htmlFor={id}>{rest.label}</label><AppNumberField id={id} min={min} max={max} aria-describedby={hint ? `${id}-hint` : undefined} onCommit={(raw) => onChange(Math.min(max, Math.max(min, Number(raw))))} {...rest} />{hint && <small id={`${id}-hint`}>{hint}</small>}</div>
+}
+export { QuantityStepper } from '../src/ui/NumberField'
+export { Rolling } from '../src/ui/Rolling'
 
 /** Bottom to top, with a larger handle. */
 export function VerticalSlider({ label, min, max, step = 1, value, onChange, format = String }: { label: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void; format?: (n: number) => string }) {
@@ -35,75 +33,6 @@ export function VerticalSlider({ label, min, max, step = 1, value, onChange, for
       <output htmlFor={id}>{format(value)}</output>
       <input id={id} type="range" aria-orientation="vertical" min={min} max={max} step={step} value={value} aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
       <label htmlFor={id}>{label}</label>
-    </div>
-  )
-}
-
-/* ---------- number field: what is typed stays as typed, and is held to the limits on leaving ---------- */
-export function NumberField({ label, min = -Infinity, max = Infinity, step = 1, value, onChange, hint }: { label: string; min?: number; max?: number; step?: number; value: number; onChange: (n: number) => void; hint?: string }) {
-  const id = useId()
-  const [draft, setDraft] = useState<string | null>(null)
-  const clamp = (n: number) => Math.min(max, Math.max(min, n))
-  const nudge = (by: number) => { setDraft(null); onChange(clamp(Number((value + by).toFixed(6)))) }
-  const commit = () => {
-    const n = Number(draft)
-    if (draft !== null && draft.trim() !== '' && Number.isFinite(n)) onChange(clamp(n))
-    setDraft(null)
-  }
-  return (
-    <div className="au-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="au-number">
-        <button type="button" aria-label={`Less: ${label}`} disabled={value <= min} onClick={() => nudge(-step)}><Minus size={16} aria-hidden="true" /></button>
-        <input
-          id={id} inputMode="decimal" autoComplete="off" role="spinbutton" aria-valuenow={value} aria-valuemin={Number.isFinite(min) ? min : undefined} aria-valuemax={Number.isFinite(max) ? max : undefined}
-          aria-describedby={hint ? `${id}-hint` : undefined} value={draft ?? String(value)} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commit()
-            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge(e.key === 'ArrowUp' ? step : -step) }
-          }}
-        />
-        <button type="button" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => nudge(step)}><Plus size={16} aria-hidden="true" /></button>
-      </div>
-      {hint && <small id={`${id}-hint`}>{hint}</small>}
-    </div>
-  )
-}
-
-/* ---------- digits that roll to their next value ---------- */
-export function Rolling({ text }: { text: string }) {
-  return (
-    <span className="au-rolling"><span className="au-sr">{text}</span>
-      <span aria-hidden="true">{[...text].map((c, i) => (/[0-9]/.test(c) ? <span key={text.length - i} className="au-digit" style={vars({ '--d': c })}><span>{[...'0123456789'].map((d) => <i key={d}>{d}</i>)}</span></span> : <span key={text.length - i}>{c}</span>))}</span>
-    </span>
-  )
-}
-
-/* ---------- quantity stepper: hold to repeat, shakes at the limit ---------- */
-export function QuantityStepper({ label, min, max, value, onChange }: { label: string; min: number; max: number; value: number; onChange: (n: number) => void }) {
-  const box = useRef<HTMLDivElement>(null)
-  const now = useRef(value)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => { now.current = value }, [value])
-  const stop = () => clearTimeout(timer.current)
-  useEffect(() => stop, [])
-  const step = (by: number) => {
-    const next = now.current + by
-    if (next >= min && next <= max) { now.current = next; onChange(next); return true }
-    stop()
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.current?.animate({ transform: ['none', 'translateX(-5px)', 'translateX(4px)', 'translateX(-2px)', 'none'] }, { duration: 260, easing: 'ease-out' })
-    return false
-  }
-  const hold = (by: number, wait: number) => { timer.current = setTimeout(() => { if (step(by)) hold(by, 80) }, wait) }
-  // aria-disabled, not disabled: a press at the limit must still reach us to shake
-  const button = (by: number, word: string, off: boolean) => (
-    <button type="button" aria-label={`${word}: ${label}`} aria-disabled={off || undefined} onPointerDown={(e) => { if (e.button === 0) { stop(); if (step(by)) hold(by, 400) } }} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onBlur={stop} onClick={(e) => { if (e.detail === 0) step(by) }}>
-      {by < 0 ? <Minus size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-    </button>
-  )
-  return (
-    <div ref={box} className="au-stepper" role="group" aria-label={label}>
-      {button(-1, 'Less', value <= min)}<output><Rolling text={String(value)} /></output>{button(1, 'More', value >= max)}
     </div>
   )
 }
