@@ -78,7 +78,8 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 375]) {
 
   if (width === 1280) test(`board, ${theme}: command bar, menu, dialogs, drawers, note formatting and undo`, async ({ page }, info) => {
     test.skip(!(await backendUp(page)), 'needs the backend')
-    const b = await (await page.request.post('/api/boards', { data: { title: `E2E overlays ${theme}` } })).json()
+    for (const old of await (await page.request.get('/api/boards')).json()) if (old.title === `Overlay check ${theme}`) await page.request.delete(`/api/boards/${old.id}`) // left by a run that stopped half way
+    const b = await (await page.request.post('/api/boards', { data: { title: `Overlay check ${theme}` } })).json()
     const lab = JSON.parse(readFileSync('src/fixtures/scenes/dns-lesson.json', 'utf8'))
     await page.request.put(`/api/boards/${b.id}`, { data: { version: b.version, doc: { blocks: [
       { id: 'n1', type: 'note', x: 0, y: 0, w: 360, h: 160, data: { text: 'Leaves are green' } },
@@ -127,6 +128,7 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 375]) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('button', { name: 'Outline' }).click()
+    await expect(bar).toHaveCount(0) // a press elsewhere put it away, though the word is still selected
     const outline = page.getByRole('dialog', { name: 'Outline' })
     await check(page, outline, 'outline', info)
     await page.getByRole('button', { name: 'History' }).click() // the board stays in use; one drawer at a time
@@ -141,11 +143,15 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 375]) {
     await expect(sure).toBeHidden()
     await history.getByRole('button', { name: 'Close' }).click()
 
+    await page.getByRole('button', { name: 'Show everything' }).click() // its button was outside the window
+    await page.waitForTimeout(500)
     await page.getByRole('group', { name: /^Visual/ }).getByRole('button', { name: 'Open full screen' }).click()
     const full = page.getByRole('dialog', { name: 'Scene, full screen' })
     await check(page, full, 'focus', info)
+    await page.keyboard.press('Delete') // the block behind it stays
     await page.keyboard.press('Escape')
     await expect(full).toBeHidden()
+    await expect(page.getByRole('group', { name: /^Visual/ })).toHaveCount(1)
 
     // pointing at the toast holds it
     await note.locator('.block-drag').click()

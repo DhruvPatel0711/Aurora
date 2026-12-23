@@ -25,22 +25,33 @@ function readSelection(find: (el: HTMLElement) => HTMLElement | null): Selected 
   return { text: text.slice(0, MAX_QUOTE), rect, host }
 }
 
-/** Follows the selection once the pointer or the key is up; scrolling or the wheel puts it away. */
+/** Follows the selection once the pointer or the key that made it is up. A press elsewhere, scrolling or the wheel
+ *  puts it away, although the words stay selected: the page may move under it. */
 export function useSelected(find: (el: HTMLElement) => HTMLElement | null): [Selected | null, () => void] {
   const [found, setFound] = useState<Selected | null>(null)
   useEffect(() => {
     const check = () => window.setTimeout(() => setFound(readSelection(find)), 0)
+    const ours = (t: EventTarget | null) => t instanceof HTMLElement && !!find(t)
+    let began = false
+    const down = (e: PointerEvent) => {
+      began = ours(e.target)
+      if (!(e.target as Element).closest?.('.au-tools-popover')) setFound(null)
+    }
+    const up = (e: PointerEvent) => { if (began || ours(e.target)) check() }
+    const key = (e: KeyboardEvent) => { if (e.shiftKey || e.key === 'Shift' || ((e.ctrlKey || e.metaKey) && e.key === 'a')) check() }
     const clear = () => { if (!window.getSelection()?.toString().trim()) setFound(null) }
     const away = () => setFound(null)
     const scrolled = (e: Event) => setFound((f) => (f && (e.target as Node).contains(f.host) ? null : f)) // something else scrolling leaves the words where they are
-    document.addEventListener('pointerup', check)
-    document.addEventListener('keyup', check)
+    document.addEventListener('pointerdown', down, true)
+    document.addEventListener('pointerup', up)
+    document.addEventListener('keyup', key)
     document.addEventListener('selectionchange', clear)
     window.addEventListener('scroll', scrolled, true)
     window.addEventListener('wheel', away, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('pointerup', check)
-      document.removeEventListener('keyup', check)
+      document.removeEventListener('pointerdown', down, true)
+      document.removeEventListener('pointerup', up)
+      document.removeEventListener('keyup', key)
       document.removeEventListener('selectionchange', clear)
       window.removeEventListener('scroll', scrolled, true)
       window.removeEventListener('wheel', away, true)

@@ -218,7 +218,7 @@ test('select text in an answer, one click puts it in the prompt, and it is sent 
     return null
   })
   expect(empty).not.toBeNull()
-  await page.waitForTimeout(300) // let the last glide finish, or the drag starts mid-animation
+  await page.waitForTimeout(500) // the arrow key above glides the board for 400 ms
   const v0 = await view()
   await page.mouse.move(empty!.x, empty!.y)
   await page.mouse.down()

@@ -1,5 +1,5 @@
 import { Search, type LucideIcon } from 'lucide-react'
-import { Fragment, useId, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Dialog } from './Dialog'
 import { useList } from './popup'
 
@@ -19,6 +19,8 @@ export function CommandBar({ open, onClose, label, placeholder, query, onQuery, 
   const id = useId()
   const list = useList(open, commands.length, (i) => onRun(commands[i]))
   const { go } = list
+  const [was, setWas] = useState(open)
+  if (open !== was) { setWas(open); if (open) go(0) } // it stays in the page, so start at the top each time
   const active = commands.length ? `${id}-${commands[list.active].id}` : undefined
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || e.key === 'Home' || e.key === 'End') return

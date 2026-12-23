@@ -73,7 +73,7 @@ export function Toaster() {
   // moved to another place in the page, a toast hears no "pointer left" or "blur": let go of it
   useEffect(() => { for (const id of holds.keys()) { hold(id, 'pointer', false); hold(id, 'focus', false) } }, [host])
   return createPortal(
-    <div className="au-toast-spot">
+    <div className="au-toast-spot" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="au-toast" role="status" data-open={t.open || undefined} inert={!t.open}
           onPointerEnter={() => hold(t.id, 'pointer', true)} onPointerLeave={() => hold(t.id, 'pointer', false)}

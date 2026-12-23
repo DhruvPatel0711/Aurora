@@ -261,6 +261,8 @@ test('a scene can be saved as a picture and shared as one offline web page that 
   await expect(offline.getByRole('toolbar', { name: 'Lesson controls' })).toBeVisible()
   await offline.getByRole('button', { name: 'Next', exact: true }).click()
   await expect(offline.getByText(/Step 2 of/)).toBeVisible()
+  await choose(offline, 'Speed', '2×')
+  await expect(offline.getByRole('combobox', { name: /^Speed/ })).toHaveAccessibleName('Speed 2×')
   expect(requests.filter((u) => !u.startsWith('file:') && !u.startsWith('data:'))).toEqual([])
   expect(errors).toEqual([])
 })

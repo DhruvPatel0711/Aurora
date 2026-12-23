@@ -60,7 +60,7 @@ function Board({ id }: { id: string }) {
   const [side, setSide] = useState<'history' | 'outline' | null>(null)
   const [edgeEdit, setEdgeEdit] = useState<string | null>(null)
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
-  const [quote, setQuote] = useState<{ text: string; block: string | null } | null>(null)
+  const [quote, setQuote] = useState<{ text: string; block: string | null; question?: string } | null>(null)
   useAutosave()
   const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const glideTo = useCallback((blockId: string) => {
@@ -192,7 +192,7 @@ function Board({ id }: { id: string }) {
   /** Words selected on the board: with a question they are asked at once, otherwise the bar opens with the quote. */
   const askAbout = async (text: string, block: string | null, question?: string) => {
     if (question && !chat.busy && (await askTutor(withQuote(text, question), block))) return
-    setQuote({ text, block })
+    setQuote({ text, block, question })
     setAsking('press')
   }
   useEffect(() => {
@@ -264,7 +264,7 @@ function Board({ id }: { id: string }) {
         onMoveEnd={(_, v) => quiet({ ...useBoard.getState().doc, view: { x: Math.round(v.x), y: Math.round(v.y), zoom: Number(v.zoom.toFixed(3)) } })}
         minZoom={0.1}
         maxZoom={2}
-        deleteKeyCode={['Delete', 'Backspace']}
+        deleteKeyCode={focus ? null : ['Delete', 'Backspace']} // not from behind the full-screen view
         panOnDrag
         panOnScroll
         zoomOnScroll={false}
@@ -323,6 +323,7 @@ function Board({ id }: { id: string }) {
         selected={nodes.filter((n) => n.selected).length}
         onClose={() => { setAsking(null); setQuote(null) }}
         quote={quote?.text ?? null}
+          question={quote?.question}
         onCommand={(cmd, arg) => {
           if (cmd === 'note') place('note', { text: arg })
           else if (cmd === 'frame') addFrame()

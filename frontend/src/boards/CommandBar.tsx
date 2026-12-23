@@ -15,18 +15,18 @@ export const COMMANDS: { name: string; label: string; hint: string; icon: Lucide
 
 type Props = {
   open: boolean; instant?: boolean
-  onAsk: (q: string) => Promise<boolean>; onClose: () => void; selected: number; busy: boolean; quote?: string | null; onDropQuote?: () => void
+  onAsk: (q: string) => Promise<boolean>; onClose: () => void; selected: number; busy: boolean; quote?: string | null; question?: string; onDropQuote?: () => void
   onCommand?: (name: string, arg: string) => void
   findBlocks?: (text: string) => { id: string; title: string; type: string }[]
   onJump?: (id: string) => void
 }
 /** The one place to ask, over the board: selected blocks are what the question is about. The question is always the
  *  first row, so Enter asks; "/" or an arrow key reaches the commands. */
-export function CommandBar({ open, instant, onAsk, onClose, selected, busy, quote, onDropQuote, onCommand, findBlocks, onJump }: Props) {
-  const [text, setText] = useState('')
+export function CommandBar({ open, instant, onAsk, onClose, selected, busy, quote, question, onDropQuote, onCommand, findBlocks, onJump }: Props) {
+  const [text, setText] = useState(question ?? '')
   const [failed, setFailed] = useState(false)
   const [was, setWas] = useState(open)
-  if (open !== was) { setWas(open); if (open) { setText(''); setFailed(false) } }
+  if (open !== was) { setWas(open); if (open) { setText(question ?? ''); setFailed(false) } }
 
   const slash = !quote && text.startsWith('/') ? /^\/(\w*)(\s?)(.*)$/s.exec(text) : null
   const typed = slash?.[1] === 'scene' ? 'visual' : slash?.[1] // /scene still works
@@ -43,7 +43,7 @@ export function CommandBar({ open, instant, onAsk, onClose, selected, busy, quot
     const q = text.trim().toLowerCase()
     rows = [
       { id: 'ask', label: busy ? 'Waiting for the answer' : q ? `Ask: ${text.trim()}` : quote ? 'Ask about the quote' : 'Ask the tutor', hint: about, group: 'Ask', icon: MessageCircleQuestion },
-      ...COMMANDS.filter((c) => c.label.toLowerCase().includes(q)).map(row),
+      ...(quote ? [] : COMMANDS).filter((c) => c.label.toLowerCase().includes(q)).map(row),
     ]
   }
 
