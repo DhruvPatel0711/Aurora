@@ -1,6 +1,7 @@
 /* Design tokens: the only place raw colours, radii and spacing are chosen.
    Documented in ../../DESIGN.md. Black, white and greys, plus a palette of two colours (below). */
 :root {
+  --on-swatch: #fefefe; /* the tick on a colour, the same in both themes */
   /* surfaces and text: true greys, no tint */
   --bg: #f5f5f4;
   --panel: #efefee;

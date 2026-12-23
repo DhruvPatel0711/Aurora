@@ -123,7 +123,7 @@ export default function App() {
           {!chat.connected && <span className="muted conn" role="status">Reconnecting…</span>}
           {boardError && <span className="error" role="alert">{boardError}</span>}
         </div>
-        <div className="messages" aria-live="polite">
+        <div className="messages au-scroll" aria-live="polite">
           {chat.messages.length === 0 && <><ReviewOffer /><Starters disabled={chat.streaming} onPick={chat.send} /></>}
           {chat.messages.map((m) => (
             <article key={m.id} className={`msg ${m.role}`}>
@@ -194,7 +194,7 @@ export default function App() {
             if (rest.length) void imports.add(rest).catch((e) => setPictureError(e instanceof Error ? e.message : String(e)))
           }} />
       </main>
-      {split && shown && <aside className="visual-pane" aria-label="Visual">{shown.lesson && <LessonShare scene={shown.lesson} />}{visual(shown)}</aside>}
+      {split && shown && <aside className="visual-pane au-scroll" aria-label="Visual">{shown.lesson && <LessonShare scene={shown.lesson} />}{visual(shown)}</aside>}
       {sketch && (
         <SketchPad background={sketch.background} onCancel={() => setSketch(null)}
           onDone={(pic, marks) => {

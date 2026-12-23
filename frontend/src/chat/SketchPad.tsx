@@ -1,3 +1,4 @@
+import { Swatches } from '../ui/Swatches'
 import { ArrowUpRight, Circle, Eraser, PenLine, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -102,11 +103,7 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
         <div className="sketch-tools">
           <Segmented label="Tool" value={tool} onChange={setTool}
             options={[{ id: 'circle', label: 'Circle', icon: Circle }, { id: 'arrow', label: 'Arrow', icon: ArrowUpRight }, { id: 'pen', label: 'Pen', icon: PenLine }]} />
-          <div className="sketch-colors" role="radiogroup" aria-label="Colour">
-            {colors.map((c, i) => (
-              <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={['Second colour', 'First colour', 'Black'][i]} style={{ background: c }} onClick={() => setColor(c)} />
-            ))}
-          </div>
+          <Swatches label="Colour" value={color} onChange={setColor} options={colors.map((c, i) => ({ id: c, label: ['Second colour', 'First colour', 'Black'][i], colours: [c] }))} />
           <IconButton icon={Undo2} label="Undo" title="Undo (Ctrl+Z)" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))} />
           <IconButton icon={Eraser} label="Clear" title="Clear the marks" disabled={!strokes.length} onClick={() => setStrokes([])} />
           <span className="composer-gap" />

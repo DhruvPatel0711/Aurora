@@ -1,4 +1,5 @@
-/* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred) · shape: app screen · floor: 0 FAIL */
+/* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred) · shape: app screen · floor: 0 FAIL
+ * waive: 62 (.au-bubble repeats a value that is already in text; CSS alone shows it while the slider moves) */
 /* The shared controls and popups (au-*). The app (src/index.css) and the showcase both load this file.
    Colours come from src/design/tokens.css. Page rules and resets do not belong here. */
 .au-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -43,7 +44,7 @@
 .au-seg { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), 1fr); max-width: 100%; padding: 3px; border-radius: var(--radius-md); background: var(--raised); isolation: isolate; }
 .au-seg.wide { display: grid; width: 100%; }
 .au-thumb { position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); transform: translateX(calc(var(--i) * 100%)); border-radius: 5px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-soft), 0 1px 3px var(--shade-4); transition: transform 200ms var(--ease); }
-.au-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; min-width: 36px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer; user-select: none; touch-action: manipulation; }
+.au-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; min-width: 36px; padding: 0 var(--space-3); border: 0; border-radius: 5px; background: none; color: var(--ink-2); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer; user-select: none; touch-action: manipulation; }
 .au-seg button:is([aria-checked='true'], [aria-selected='true']) { color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .au-seg button:hover:not(:disabled) { color: var(--ink); } }
 .au-tabs { display: grid; justify-items: start; gap: var(--space-3); }
@@ -53,17 +54,17 @@
 .au-seg.strong .au-thumb { background: var(--ink); box-shadow: none; }
 .au-seg.strong button[aria-checked='true'] { color: var(--bg); }
 .au-tabs.vertical { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.au-tabs.vertical .au-seg { grid-template-columns: 1fr; grid-template-rows: repeat(var(--n), 1fr); }
-.au-tabs.vertical .au-seg button { justify-content: flex-start; min-height: 34px; }
-.au-tabs.vertical .au-thumb { inset: 3px 3px auto; width: auto; height: calc((100% - 6px) / var(--n)); transform: translateY(calc(var(--i) * 100%)); }
+.au-tabs.vertical > .au-tabs-bar > .au-seg { grid-template-columns: 1fr; grid-template-rows: repeat(var(--n), 1fr); }
+.au-tabs.vertical > .au-tabs-bar > .au-seg button { justify-content: flex-start; min-height: 34px; }
+.au-tabs.vertical > .au-tabs-bar > .au-seg .au-thumb { inset: 3px 3px auto; width: auto; height: calc((100% - 6px) / var(--n)); transform: translateY(calc(var(--i) * 100%)); }
 .au-seg button:disabled { background: none; color: var(--muted); cursor: not-allowed; }
 .au-seg button:active:not(:disabled) { color: var(--ink); }
 @media (max-width: 760px) { /* the side tabs go across, and scroll when they do not fit */
   .au-tabs.vertical { grid-template-columns: minmax(0, 1fr); }
-  .au-tabs.vertical .au-tabs-bar { overflow-x: auto; overscroll-behavior-x: contain; }
-  .au-tabs.vertical .au-seg { grid-template: auto / repeat(var(--n), 1fr); width: max-content; min-width: 100%; max-width: none; }
-  .au-tabs.vertical .au-seg button { justify-content: center; }
-  .au-tabs.vertical .au-thumb { inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); height: auto; transform: translateX(calc(var(--i) * 100%)); }
+  .au-tabs.vertical > .au-tabs-bar { overflow-x: auto; overscroll-behavior-x: contain; }
+  .au-tabs.vertical > .au-tabs-bar > .au-seg { grid-template: auto / repeat(var(--n), 1fr); width: max-content; min-width: 100%; max-width: none; }
+  .au-tabs.vertical > .au-tabs-bar > .au-seg button { justify-content: center; }
+  .au-tabs.vertical > .au-tabs-bar > .au-seg .au-thumb { inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); height: auto; transform: translateX(calc(var(--i) * 100%)); }
 }
 @media (pointer: coarse) { .au-seg button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) {
@@ -95,14 +96,14 @@
 .au-track input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / calc(var(--h) / 2 + var(--at) * (100% - var(--h))) 100% no-repeat, var(--track); }
 .au-track input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
 .au-track input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
-.au-track input::-webkit-slider-thumb { appearance: none; width: var(--h); height: var(--h); margin-top: -8px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); transition: transform 120ms var(--ease); }
+.au-track input::-webkit-slider-thumb { appearance: none; width: var(--h); height: var(--h); margin-top: calc(-1 * var(--space-2)); border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); transition: transform 120ms var(--ease); }
 .au-track input::-moz-range-thumb { width: 10px; height: 10px; border: 5px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--line), 0 1px 4px var(--shade-5); }
 .au-track input:active::-webkit-slider-thumb { transform: scale(1.12); }
 .au-marks { position: absolute; inset: 0 calc(var(--h) / 2); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .au-marks i { width: 2px; height: 10px; margin: 0 -1px; background: var(--axis); }
 .au-marks i[data-on] { background: var(--accent); }
-.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px 8px; border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; z-index: 1; opacity: 0; transform: translate(-50%, 4px) scale(0.95); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
-.au-track input:is(:active, :focus-visible) ~ .au-bubble { opacity: 1; transform: translate(-50%, 0); }
+.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; z-index: 1; transform: translate(-50%, 0); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
+.au-track input:not(:active, :focus-visible) ~ .au-bubble { opacity: 0; transform: translate(-50%, 4px) scale(0.95); }
 .au-track input:disabled { cursor: not-allowed; }
 .au-track:has(input:disabled) { --accent: var(--muted); }
 
@@ -128,23 +129,23 @@
 @media (prefers-reduced-motion: reduce) {
   .au-digit > span, .au-track input::-webkit-slider-thumb { transition: none; }
   .au-track input:active::-webkit-slider-thumb { transform: none; }
-  .au-bubble { transform: translate(-50%, 0); transition-property: opacity; }
+  .au-track input:not(:active, :focus-visible) ~ .au-bubble { transform: translate(-50%, 0); }
 }
 
 /* popups and lists: one highlight (::before) moves to the active row */
 .au-anchor { position: relative; }
 .au-pop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: none; width: max-content; min-width: 200px; max-width: min(320px, 80vw); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow); opacity: 0; transform: scale(0.96) translateY(-4px); transform-origin: top left; transition: opacity 120ms var(--ease), transform 120ms var(--ease), display 120ms allow-discrete; }
-.au-pop[popover] { position: fixed; inset: auto; z-index: auto; margin: 0; padding: 4px; color: var(--ink); font: 400 0.9375rem/1.5 var(--font-ui); text-align: left; transition: opacity 120ms var(--ease), transform 120ms var(--ease), display 120ms allow-discrete, overlay 120ms allow-discrete; }
+.au-pop[popover] { position: fixed; inset: auto; z-index: auto; margin: 0; padding: var(--space-1); color: var(--ink); font: 400 0.9375rem/1.5 var(--font-ui); text-align: left; transition: opacity 120ms var(--ease), transform 120ms var(--ease), display 120ms allow-discrete, overlay 120ms allow-discrete; }
 .au-pop.up { top: auto; bottom: calc(100% + 6px); transform-origin: bottom left; }
 .au-pop.full { width: 100%; max-width: none; }
 .au-pop[data-up] { transform: scale(0.96) translateY(4px); }
 .au-pop[data-open] { display: block; opacity: 1; transform: none; transition-duration: 180ms; }
 @starting-style { .au-pop[data-open] { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-.au-list { position: relative; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; outline: none; }
+.au-list { position: relative; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1); outline: none; }
 .au-pop.au-list:not([popover]) { position: absolute; }
 .au-list::before { content: ''; position: absolute; top: 0; left: 4px; right: 4px; height: var(--glide-h, 0); transform: translateY(var(--glide-y, 0)); border-radius: var(--radius-md); background: var(--raised); transition: transform 120ms var(--ease); }
 .au-list[data-keys]::before { transition: none; }
-.au-list-head { position: relative; padding: 8px 10px 4px; font-size: 0.8125rem; color: var(--muted); }
+.au-list-head { position: relative; padding: var(--space-2) 10px var(--space-1); font-size: 0.8125rem; color: var(--muted); }
 .au-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-md); cursor: pointer; user-select: none; }
 .au-row > svg { color: var(--ink-2); }
 .au-row[aria-disabled] { color: var(--muted); cursor: not-allowed; }
@@ -166,4 +167,52 @@
 @media (prefers-reduced-motion: reduce) {
   .au-pop, .au-pop[data-open], .au-pop[data-up] { transform: none; transition-property: opacity, display, overlay; }
   .au-list::before, .au-select svg { transition: none; }
+}
+
+/* switch, checkbox, swatches */
+.au-switch, .au-check { display: flex; color: var(--ink); user-select: none; touch-action: manipulation; gap: var(--space-3); cursor: pointer; }
+.au-switch { justify-content: space-between; align-items: center; min-height: 40px; }
+.au-switch small, .au-check small { display: block; font-size: 0.8125rem; color: var(--muted); }
+:is(.au-switch, .au-check):has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+.au-switch input { appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--stroke); cursor: inherit; transition: background-color 180ms var(--ease); }
+.au-switch input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 20px; border-radius: 10px; background: var(--bg); box-shadow: 0 1px 3px var(--shade-5); transition: transform 180ms var(--ease); }
+.au-switch input:checked { background: var(--ink); }
+.au-switch.accent input:checked { background: var(--accent); }
+.au-switch input:checked::before { transform: translateX(14px); }
+.au-switch input:disabled { opacity: 0.5; cursor: not-allowed; }
+.au-check { padding: 6px 0; }
+.au-box { position: relative; width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.au-box input { appearance: none; display: block; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--stroke); border-radius: 5px; background: var(--surface); cursor: inherit; transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
+.au-box input:is(:checked, :indeterminate) { background: var(--accent); border-color: var(--accent); }
+.au-box svg { position: absolute; inset: 2px; fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.au-box path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 180ms var(--ease), opacity 60ms linear; }
+.au-box input:checked:not(:indeterminate) ~ svg .tick, .au-box input:indeterminate ~ svg .dash { stroke-dashoffset: 0; opacity: 1; }
+.au-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.au-swatches label { position: relative; display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; color: var(--on-swatch); }
+.au-swatches input { appearance: none; position: absolute; inset: 0; margin: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: border-color 120ms var(--ease); }
+.au-swatches input::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%); }
+.au-swatches input:checked { border-color: var(--ink); }
+.au-swatches svg { position: relative; pointer-events: none; opacity: 0; transition: opacity 120ms var(--ease); }
+.au-swatches input:checked ~ svg { opacity: 1; }
+.au-check.strike .au-check-text { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px no-repeat; transition: background-size 280ms var(--ease), color 200ms var(--ease); }
+.au-check.strike:has(:checked) .au-check-text { background-size: 100% 1px; color: var(--muted); }
+@media (pointer: coarse) {
+  .au-switch, .au-check { min-height: 44px; align-items: center; }
+  .au-swatches label { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .au-switch input::before, .au-box path, .au-check.strike .au-check-text { transition: none; } }
+
+/* scroll bars: every box gets the secondary one; the page and .au-scroll get the primary one.
+   They stay the browser's own, so wheel, keys, dragging and touch need no script. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 32px; min-width: 32px; border: 3px solid transparent; border-radius: 5px; background: var(--stroke) padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--ink-2); }
+:is(html, .au-scroll)::-webkit-scrollbar { width: 16px; height: 16px; }
+:is(html, .au-scroll)::-webkit-scrollbar-track { border: 4px solid transparent; border-radius: 8px; background: var(--track) padding-box; }
+:is(html, .au-scroll)::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 4px solid transparent; border-radius: 8px; background: var(--accent) padding-box; }
+:is(html, .au-scroll)::-webkit-scrollbar-thumb:hover, :is(html, .au-scroll)::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: color-mix(in srgb, var(--ink) 14%, var(--accent)); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--stroke) transparent; }
+  html, .au-scroll { scrollbar-width: auto; scrollbar-color: var(--accent) var(--track); }
 }

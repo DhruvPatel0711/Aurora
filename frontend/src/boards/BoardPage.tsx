@@ -362,7 +362,7 @@ function Board({ id }: { id: string }) {
       {picker === 'scene' && <ScenePicker onClose={() => setPicker(null)} onPick={(scene) => { setPicker(null); place('scene', { scene }) }} />}
       {picker === 'material' && <MaterialPicker onClose={() => setPicker(null)} onPick={(d) => { setPicker(null); place('material', { document_id: d.id, title: d.title }) }} />}
       {focused && focused.type === 'scene' && (
-        <div className="board-focus" role="dialog" aria-label="Scene, full screen" onKeyDown={(e) => e.key === 'Escape' && setFocus(null)}>
+        <div className="board-focus au-scroll" role="dialog" aria-label="Scene, full screen" onKeyDown={(e) => e.key === 'Escape' && setFocus(null)}>
           <IconButton icon={X} size={18} className="board-focus-close" label="Close full screen" autoFocus onClick={() => setFocus(null)} />
           <SceneBody scene={focused.data.scene as Scene} resumeKey={`board:${focused.id}`} />
         </div>

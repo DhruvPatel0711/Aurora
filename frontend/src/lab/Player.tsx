@@ -1,6 +1,7 @@
 // The lesson player: a stage you can turn and zoom, a timeline of scenes, video-style controls,
 // and an explanation beside it. Everything here is generic: it reads the scene's steps, their
 // kinds, callouts and numbers, never a particular lesson.
+import { Switch } from '../ui/Switch'
 import { Select } from '../ui/Select'
 import {
   AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Captions, Flag, Lightbulb, ListChecks, Maximize, Minimize, Pause, Play,
@@ -187,11 +188,7 @@ export function ControlBar({
       <Button variant="primary" className="au-round" aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'} aria-pressed={playing} onClick={playback.toggle}>
         {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
       </Button>
-      <label className="switch" title="Narrate each scene and move on by itself">
-        <input type="checkbox" role="switch" checked={guided} onChange={(e) => playback.setGuided(e.target.checked)} />
-        <span className="track" aria-hidden="true"><span /></span>
-        <span className="switch-text">Guided mode</span>
-      </label>
+      <Switch accent label="Guided mode" title="Narrate each scene and move on by itself" checked={guided} onChange={playback.setGuided} />
       <span className="spacer" />
       {voice.supported && (
         <IconButton icon={muted ? VolumeX : Volume2} label={muted ? 'Narration voice off' : 'Narration voice on'} title="Narration voice (M)" aria-pressed={!muted} onClick={() => playback.setMuted(!muted)} />

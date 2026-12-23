@@ -4,6 +4,7 @@
 // stage, full screen, materials, profile, themes, phone layout, and an accessibility sweep.
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from './choose'
 
 const axeSource = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
 
@@ -69,7 +70,7 @@ test('the player: guided mode reads on its own, pause stops it, speed and captio
   await page.goto('/#/lab/dns')
   const voice = page.getByRole('button', { name: /Narration voice/ })
   if (await voice.count()) if ((await voice.getAttribute('aria-pressed')) === 'true') await voice.click() // silent: timed by reading
-  await page.getByLabel('Speed').selectOption('2')
+  await choose(page, 'Speed', '2×')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.explain .step-count')).toContainText('Step 2 of 6', { timeout: 20_000 })
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
@@ -121,14 +122,14 @@ test('full screen takes the whole stage with its controls, and leaves again', as
 
 test('interactive scenes: sliders move the equation and roots; a sort runs to the end; a prediction is scored', async ({ page }) => {
   await page.goto('/#/lab/quadratic')
-  await page.getByLabel(/^c/).first().fill('5') // x² − 2x + 5 has no real roots
+  await page.getByRole('spinbutton', { name: 'c', exact: true }).fill('5') // x² − 2x + 5 has no real roots
   await expect(page.getByLabel('Root 1: —')).toBeVisible()
 
   await page.goto('/#/lab/sorting')
-  await page.getByLabel('Speed').selectOption('4')
+  await choose(page, 'Speed', '4×')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
   await expect(page.getByRole('group', { name: /List now: 1, 2, 3, 5, 7, 8, 9/ })).toBeVisible({ timeout: 30_000 })
-  await page.getByLabel('Algorithm').selectOption('merge')
+  await choose(page, 'Algorithm', /Merge/)
   await expect(page.getByRole('region', { name: 'Call stack' })).toBeVisible()
 
   await page.goto('/#/lab/dijkstra')
@@ -140,8 +141,8 @@ test('interactive scenes: sliders move the equation and roots; a sort runs to th
 
 test('the queue lab runs a real simulation: overload fills the line and saturates the server', async ({ page }) => {
   await page.goto('/#/lab')
-  await page.getByLabel('Scenario').selectOption({ label: 'Overload' })
-  await page.getByLabel('Speed').selectOption('10')
+  await choose(page, 'Scenario', 'Overload')
+  await choose(page, 'Speed', '10×')
   await page.getByRole('button', { name: 'Start', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: /Saturated|Busy/ }).first()).toBeVisible({ timeout: 30_000 })
 })
@@ -272,11 +273,12 @@ test('the library lists materials with the chats using them, and the voice picke
   const status = await (await page.request.get('/api/tts/status')).json()
   await page.goto('/#/lab/dns')
   if (status.available) {
-    const pick = page.getByLabel('Voice')
+    const pick = page.getByRole('combobox', { name: /^Voice/ })
     await expect(pick).toBeVisible()
-    expect(await pick.locator('option').allTextContents()).toContain('Browser voice')
+    await pick.click()
+    await expect(page.getByRole('option', { name: 'Browser voice' })).toBeVisible()
   } else {
-    await expect(page.getByLabel('Voice')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: /^Voice/ })).toHaveCount(0)
   }
 })
 

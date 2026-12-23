@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { choose } from './choose'
 
 const clock = (page: Page) => page.locator('.clock')
 
@@ -11,7 +12,7 @@ test('load, pick a scenario, run, reset and replay gives the same numbers', asyn
   await page.goto('/#/lab')
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
 
-  await page.getByLabel('Scenario').selectOption({ label: 'Overload' })
+  await choose(page, 'Scenario', 'Overload')
   await stepTimes(page, 120)
   const first = await page.getByLabel(/^Turned away:/).getAttribute('aria-label')
   expect(first).not.toBe('Turned away: 0')

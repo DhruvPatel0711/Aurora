@@ -20,7 +20,7 @@ export function VisualFrame({ children, className = '', onDraw }: { children: Re
     <IconButton icon={focused ? Minimize2 : Maximize2} className="visual-expand" label={focused ? 'Put the visual back' : 'Bring the visual to the centre'} title={focused ? 'Back (Esc)' : 'Centre (double-click)'} onClick={() => setFocused((v) => !v)} />
   )
   const body = (
-    <div ref={frame} className={`visual-frame ${className}${focused ? ' focused' : ''}`}
+    <div ref={frame} className={`visual-frame ${className}${focused ? ' focused au-scroll' : ''}`}
       onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button, input, select, textarea, a')) setFocused((v) => !v) }}
       onKeyDown={(e) => { if (e.key === 'f' && !(e.target as HTMLElement).closest('input, textarea')) setFocused(true) }}>
       <div className="visual-tools">

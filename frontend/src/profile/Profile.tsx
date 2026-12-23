@@ -1,3 +1,5 @@
+import { Swatches } from '../ui/Swatches'
+import { Switch } from '../ui/Switch'
 import { Select } from '../ui/Select'
 import { Segmented, type Choice } from '../ui/Segmented'
 import { Tabs } from '../ui/Tabs'
@@ -158,18 +160,12 @@ export function Profile() {
 function Appearance() {
   const [palette, setPalette] = usePalette()
   const [theme, setTheme] = useTheme()
+  const chosen = PALETTES.find((p) => p.id === palette) ?? PALETTES[0]
   return (
     <>
       <Row label="Colours" help="Black and white with two colours: one for actions, one for highlights.">
-        <div className="swatches" role="radiogroup" aria-label="Colours">
-          {PALETTES.map((p) => (
-            <button key={p.id} type="button" role="radio" aria-checked={palette === p.id} className="palette-option" data-swatch={p.id} onClick={() => setPalette(p.id)}>
-              <span className="swatch-dots" aria-hidden="true"><i /><i /></span>
-              <span>{p.label}</span>
-              <span className="hint">{p.colours}</span>
-            </button>
-          ))}
-        </div>
+        <Swatches label="Colours" value={palette} onChange={(id) => setPalette(id as typeof palette)} options={PALETTES.map((p) => ({ id: p.id, label: p.label, colours: ['var(--sw-1)', 'var(--sw-2)'] }))} />
+        <p className="hint">{chosen.label}: {chosen.colours}</p>
       </Row>
       <Row label="Light or dark">
         <Segmented label="Light or dark" options={THEMES} value={theme} onChange={setTheme} />
@@ -239,11 +235,7 @@ function Devices() {
     <>
       {error && <ErrorNote message={error} plain={error} />}
       <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi use the tutor. Anyone on that Wi-Fi could, so turn it off on networks you do not trust.">
-        <label className="toggle">
-          <input type="checkbox" role="switch" checked={!!dev?.lan} disabled={!dev} onChange={(e) => void toggle(e.target.checked)} />
-          <span aria-hidden="true" />
-          {dev?.lan ? 'On' : 'Off'}
-        </label>
+        <Switch accent label="Phones and tablets can connect" checked={!!dev?.lan} disabled={!dev} onChange={(on) => void toggle(on)} />
         {dev?.lan && url && (
           <div className="phone-link">
             <img src={`/api/devices/qr.svg?url=${encodeURIComponent(url)}`} width={132} height={132} alt={`QR code for ${url}`} />

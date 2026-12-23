@@ -1,3 +1,4 @@
+import { Switch } from '../ui/Switch'
 import { Select } from '../ui/Select'
 import { useState } from 'react'
 import type { SimulationRunner } from '../engine/simulation/runner'
@@ -95,7 +96,7 @@ function ValueControl({ control, runner }: { control: Control; runner: Simulatio
   const [refused, setRefused] = useState<string | null>(null)
   if (!def) return null
   const locked = def.mutable === 'paused' && state.running
-  const shown = typeof value === 'boolean' ? value : formatValue(value, def.type === 'integer' ? 'integer' : 'decimal', def.constraints?.step && def.constraints.step < 1 ? 1 : 0)
+  const shown = typeof value === 'boolean' ? (value ? 'on' : 'off') : formatValue(value, def.type === 'integer' ? 'integer' : 'decimal', def.constraints?.step && def.constraints.step < 1 ? 1 : 0)
   const change = (raw: unknown) => {
     const result = runner.setInput(id, raw)
     setRefused(result.ok ? null : result.message)
@@ -104,13 +105,12 @@ function ValueControl({ control, runner }: { control: Control; runner: Simulatio
 
   return (
     <div className="control">
-      <label htmlFor={control.id}>
-        {control.label}
-        <span className="control-value">
-          {typeof shown === 'boolean' ? (shown ? 'on' : 'off') : shown}
-          {def.unit ? ` ${def.unit}` : ''}
-        </span>
-      </label>
+      {control.kind !== 'toggle' && (
+        <label htmlFor={control.id}>
+          {control.label}
+          <span className="control-value">{shown}{def.unit ? ` ${def.unit}` : ''}</span>
+        </label>
+      )}
       {control.kind === 'slider' && (
         <Slider
           id={control.id}
@@ -129,7 +129,7 @@ function ValueControl({ control, runner }: { control: Control; runner: Simulatio
         <Select id={control.id} hideLabel label={control.label} value={String(value)} disabled={locked} onChange={change} options={(control.options ?? []).map((o) => ({ id: String(o.value), label: o.label }))} />
       )}
       {control.kind === 'toggle' && (
-        <input id={control.id} type="checkbox" checked={value === true} disabled={locked} onChange={(e) => change(e.target.checked)} />
+        <Switch accent label={control.label} checked={value === true} disabled={locked} onChange={change} />
       )}
       {hint && <p className={refused || locked ? 'hint warn' : 'hint'}>{hint}</p>}
     </div>

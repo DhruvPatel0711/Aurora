@@ -32,7 +32,7 @@ export function Lab({ name = 'queueing' }: { name?: LabSceneName }) {
   }
 
   return (
-    <main className="lab" ref={mainRef}>
+    <main className="lab au-scroll" ref={mainRef}>
       <header>
         <div className="lab-nav">
           

@@ -1,6 +1,6 @@
 /* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred) · shape: app screen · floor: 0 FAIL */
 /* Components (au-*) first, the page around them last. Colours come from src/design/tokens.css. */
-:root { --on-swatch: #fefefe; /* the tick on a colour, the same in both themes */ --hue-strip: linear-gradient(90deg, red, yellow, lime, aqua, blue, magenta, red); }
+:root { --hue-strip: linear-gradient(90deg, red, yellow, lime, aqua, blue, magenta, red); }
 * { box-sizing: border-box; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; scroll-padding-top: 76px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font-ui); font-variant-numeric: tabular-nums; }
@@ -21,21 +21,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-none { padding: var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
 .au-card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: var(--space-4); }
 
-/* scroll bars: every box gets the secondary one; the page and .au-scroll get the primary one.
-   They stay the browser's own, so wheel, keys, dragging and touch need no script. */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { min-height: 32px; min-width: 32px; border: 3px solid transparent; border-radius: 5px; background: var(--stroke) padding-box; }
-::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--ink-2); }
-:is(html, .au-scroll)::-webkit-scrollbar { width: 16px; height: 16px; }
-:is(html, .au-scroll)::-webkit-scrollbar-track { border: 4px solid transparent; border-radius: 8px; background: var(--track) padding-box; }
-:is(html, .au-scroll)::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 4px solid transparent; border-radius: 8px; background: var(--accent) padding-box; }
-:is(html, .au-scroll)::-webkit-scrollbar-thumb:hover, :is(html, .au-scroll)::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: color-mix(in srgb, var(--ink) 14%, var(--accent)); }
-@supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: thin; scrollbar-color: var(--stroke) transparent; }
-  html, .au-scroll { scrollbar-width: auto; scrollbar-color: var(--accent) var(--track); }
-}
-
 /* two icons in one place: one fades out while the other fades in */
 .au-swap { display: grid; place-items: center; }
 .au-swap > * { grid-area: 1 / 1; transition: opacity 160ms var(--ease); }
@@ -44,32 +29,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 
 /* fields that are not in the app yet */
 .au-composer textarea::placeholder, .au-command-top input::placeholder, .search input::placeholder { color: var(--muted); opacity: 1; }
-
-/* switch, checkbox, swatches */
-.au-switch, .au-check { display: flex; gap: var(--space-3); cursor: pointer; }
-.au-switch { justify-content: space-between; align-items: center; min-height: 40px; }
-.au-switch small, .au-check small { display: block; }
-:is(.au-switch, .au-check):has(input:disabled) { color: var(--muted); cursor: not-allowed; }
-.au-switch input { appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: var(--stroke); cursor: inherit; transition: background-color 180ms var(--ease); }
-.au-switch input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 20px; border-radius: 10px; background: var(--bg); box-shadow: 0 1px 3px var(--shade-5); transition: transform 180ms var(--ease); }
-.au-switch input:checked { background: var(--ink); }
-.au-switch.accent input:checked { background: var(--accent); }
-.au-switch input:checked::before { transform: translateX(14px); }
-.au-switch input:disabled { opacity: 0.5; cursor: not-allowed; }
-.au-check { padding: 6px 0; }
-.au-box { position: relative; width: 20px; height: 20px; margin-top: 1px; flex: none; }
-.au-box input { appearance: none; display: block; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--stroke); border-radius: 5px; background: var(--surface); cursor: inherit; transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
-.au-box input:is(:checked, :indeterminate) { background: var(--accent); border-color: var(--accent); }
-.au-box svg { position: absolute; inset: 2px; fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.au-box path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 180ms var(--ease), opacity 60ms linear; }
-.au-box input:checked:not(:indeterminate) ~ svg .tick, .au-box input:indeterminate ~ svg .dash { stroke-dashoffset: 0; opacity: 1; }
-.au-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.au-swatches label { position: relative; display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; color: var(--on-swatch); }
-.au-swatches input { appearance: none; position: absolute; inset: 0; margin: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: border-color 120ms var(--ease); }
-.au-swatches input::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%); }
-.au-swatches input:checked { border-color: var(--ink); }
-.au-swatches svg { position: relative; pointer-events: none; opacity: 0; transition: opacity 120ms var(--ease); }
-.au-swatches input:checked ~ svg { opacity: 1; }
 
 /* dialogs */
 .au-dialog { padding: 0; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); max-width: none; max-height: none; opacity: 0; transform: scale(0.97); transition: opacity 140ms var(--ease), transform 140ms var(--ease), display 140ms allow-discrete, overlay 140ms allow-discrete; }
@@ -326,8 +285,6 @@ fieldset:disabled .au-option { cursor: default; }
 
 .compact { min-width: 150px; }
 .compact .au-row { min-height: 32px; padding-block: 4px; }
-.strike .au-check-text { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px no-repeat; transition: background-size 280ms var(--ease), color 200ms var(--ease); }
-.strike:has(:checked) .au-check-text { background-size: 100% 1px; color: var(--muted); }
 
 .au-colour { display: grid; gap: var(--space-3); }
 .au-colour-now { height: 64px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--c); }

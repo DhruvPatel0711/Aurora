@@ -17,7 +17,7 @@ export function SavedScene({ id }: { id: string }) {
     }).catch((e) => setError(String(e.message ?? e)))
   }, [id])
   return (
-    <main className="lab" ref={main}>
+    <main className="lab au-scroll" ref={main}>
       <header>
         <a href="#/gallery" className="back">← All scenes</a>
         {scene && <h1>{scene.metadata.title}</h1>}

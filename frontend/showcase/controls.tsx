@@ -1,7 +1,7 @@
-import { Check } from 'lucide-react'
 import { NumberField as AppNumberField } from '../src/ui/NumberField'
 import { Slider as AppSlider } from '../src/ui/Slider'
-import { cx, vars } from '../src/ui/cx'
+import { Swatches } from '../src/ui/Swatches'
+import { vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -51,41 +51,9 @@ export function useFocusNext(at: number) {
   }, [at])
   return (el: HTMLElement | null) => { box.current = el }
 }
-/* ---------- switch, checkbox, swatches: native inputs, drawn ---------- */
-export function Switch({ label, hint, checked, onChange, disabled, accent }: { label: string; hint?: string; checked: boolean; onChange?: (on: boolean) => void; disabled?: boolean; accent?: boolean }) {
-  return (
-    <label className={cx('au-switch', accent && 'accent')}>
-      <span>{label}{hint && <small>{hint}</small>}</span>
-      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
-    </label>
-  )
-}
-export function Checkbox({ label, hint, checked, mixed = false, onChange, disabled, strike }: { label: string; hint?: string; checked: boolean; mixed?: boolean; onChange: (on: boolean) => void; disabled?: boolean; strike?: boolean }) {
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => { ref.current!.indeterminate = mixed }, [mixed])
-  return (
-    <label className={cx('au-check', strike && 'strike')}>
-      <span className="au-box">
-        <input ref={ref} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path className="tick" d="M4 8.4 6.8 11 12 5.4" pathLength={1} /><path className="dash" d="M4.5 8h7" pathLength={1} /></svg>
-      </span>
-      <span><span className="au-check-text">{label}</span>{hint && <small>{hint}</small>}</span>
-    </label>
-  )
-}
-export function Swatches({ label, options, value, onChange }: { label: string; options: { id: string; label: string; colours: string[] }[]; value: string; onChange: (id: string) => void }) {
-  const name = useId()
-  return (
-    <div className="au-swatches" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <label key={o.id} title={o.label} style={vars({ '--c1': o.colours[0], '--c2': o.colours[1] ?? o.colours[0] })}>
-          <input type="radio" name={name} value={o.id} checked={o.id === value} aria-label={o.label} onChange={() => onChange(o.id)} />
-          <Check size={14} strokeWidth={3} aria-hidden="true" />
-        </label>
-      ))}
-    </div>
-  )
-}
+export { Switch } from '../src/ui/Switch'
+export { Checkbox } from '../src/ui/Checkbox'
+export { Swatches } from '../src/ui/Swatches'
 
 /* ---------- any colour: a hue strip, ready colours and the code ---------- */
 export function ColourPicker({ label, value, onChange, presets }: { label: string; value: string; onChange: (hex: string) => void; presets: { id: string; label: string; colours: string[] }[] }) {

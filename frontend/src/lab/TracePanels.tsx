@@ -1,4 +1,5 @@
 // Panels that show a trace model. Each one reads the current frame; none of them runs an algorithm.
+import { Checkbox } from '../ui/Checkbox'
 import { Select } from '../ui/Select'
 import { useState } from 'react'
 import { ALGORITHMS, NAMES, parseValues, randomValues } from '../engine/algorithms/sort'
@@ -213,7 +214,7 @@ export function TraceControls({ player, state, scene }: { player: TracePlayer; s
         </div>
       )}
       {hasPrediction && (
-        <label className="check"><input type="checkbox" checked={state.predicting} onChange={(e) => player.setPredicting(e.target.checked)} /> {sort ? 'Predict before each comparison' : 'Predict which node comes next'}</label>
+        <Checkbox label={sort ? 'Predict before each comparison' : 'Predict which node comes next'} checked={state.predicting} onChange={(on) => player.setPredicting(on)} />
       )}
     </div>
   )
