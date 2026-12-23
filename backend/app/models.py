@@ -19,7 +19,10 @@ class Conversation(Base):
     title: Mapped[str] = mapped_column(String(200))
     langgraph_thread_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+    # Set by hand with each answer: pinning a chat or reading it must not move it to "Today".
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    pinned: Mapped[bool] = mapped_column(default=False, server_default="false")
+    seen_at: Mapped[datetime] = mapped_column(server_default=func.now())  # last read by the learner
     reflected_count: Mapped[int] = mapped_column(
         default=0, server_default="0"
     )  # messages the memory keeper has read
@@ -51,6 +54,8 @@ class Message(Base):
     cards: Mapped[Any | None] = mapped_column(
         JSONB
     )  # interactive cards (quiz, practice, maths, document)
+    # the learner's rating: {"vote": "up" | "down", "reasons": [...]}
+    feedback: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")

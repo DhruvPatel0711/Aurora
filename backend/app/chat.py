@@ -3,11 +3,13 @@
 import re
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, update
+from starlette.websockets import WebSocketState
 
 from app import board_context
 from app.agent.runner import run_turn
@@ -26,10 +28,18 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 HISTORY_MESSAGES = 30  # shortcut: last N messages only; summarise older history in M6
 
 
+# Chats with an answer being written. shortcut: kept in this process, move to the database if the
+# app ever runs more than one worker.
+answering: set[uuid.UUID] = set()
+
+
 class ConversationOut(BaseModel):
     id: uuid.UUID
     title: str
     updated_at: datetime
+    pinned: bool
+    unread: bool  # an answer came after the learner last opened the chat
+    answering: bool  # the tutor is writing in it right now
 
 
 class MessageOut(BaseModel):
@@ -44,6 +54,7 @@ class MessageOut(BaseModel):
     lesson: dict | None
     images: list[dict] | None
     cards: list[dict] | None
+    feedback: dict | None
     created_at: datetime
 
 
@@ -70,12 +81,69 @@ async def list_conversations():
         # A chat made only so materials could be added is hidden until it has a message or a file.
         has_message = exists().where(Message.conversation_id == Conversation.id)
         has_file = exists().where(ConversationDocument.conversation_id == Conversation.id)
-        rows = await db.scalars(
-            select(Conversation)
+        unread = exists().where(
+            Message.conversation_id == Conversation.id,
+            Message.role == "assistant",
+            Message.created_at > Conversation.seen_at,
+        )
+        rows = await db.execute(
+            select(Conversation, unread)
             .where(has_message | has_file)
             .order_by(Conversation.updated_at.desc())
         )
-        return list(rows)
+        return [
+            ConversationOut(
+                id=c.id,
+                title=c.title,
+                updated_at=c.updated_at,
+                pinned=c.pinned,
+                unread=new,
+                answering=c.id in answering,
+            )
+            for c, new in rows
+        ]
+
+
+async def _change(model, item_id: uuid.UUID, **values) -> None:
+    async with Session() as db:
+        found = await db.scalar(
+            update(model).where(model.id == item_id).values(**values).returning(model.id)
+        )
+        if found is None:
+            raise HTTPException(404, "not found")
+        await db.commit()
+
+
+class PinIn(BaseModel):
+    pinned: bool
+
+
+@router.put("/api/conversations/{conversation_id}/pin", status_code=204)
+async def pin_conversation(conversation_id: uuid.UUID, body: PinIn):
+    await _change(Conversation, conversation_id, pinned=body.pinned)
+
+
+@router.put("/api/conversations/{conversation_id}/seen", status_code=204)
+async def mark_seen(conversation_id: uuid.UUID):
+    await _change(Conversation, conversation_id, seen_at=func.now())
+
+
+class FeedbackIn(BaseModel):
+    vote: Literal["up", "down"] | None  # None takes the rating back
+    reasons: list[Literal["inaccurate", "too_long", "too_hard", "off_topic", "other"]] = Field(
+        default=[], max_length=5
+    )
+
+
+@router.put("/api/messages/{message_id}/feedback", status_code=204)
+async def rate_answer(message_id: uuid.UUID, body: FeedbackIn):
+    """Keep the learner's rating of an answer; the Tutor reads the newest ones (memory.py)."""
+    async with Session() as db:
+        message = await db.get(Message, message_id)
+        if message is None or message.role != "assistant":
+            raise HTTPException(404, "no answer with that id")
+        message.feedback = body.model_dump() if body.vote else None
+        await db.commit()
 
 
 @router.get("/api/conversations/{conversation_id}/messages", response_model=list[MessageOut])
@@ -131,6 +199,8 @@ async def chat_socket(ws: WebSocket):
                 await ws.send_json({"type": "board_context", "seen": board["seen"]})
             conversation_id = uuid.UUID(board["conversation_id"]) if board else msg.conversation_id
             await _answer(ws, conversation_id, content, images, board, msg.documents)
+            if ws.application_state != WebSocketState.CONNECTED:
+                return  # the page closed while the answer was being written
     except WebSocketDisconnect:
         pass
 
@@ -151,6 +221,14 @@ async def _board_for_turn(
         "context": context,
         "seen": seen,
     }
+
+
+async def _tell(ws: WebSocket, event: dict) -> None:
+    """Send to the page. A page that was closed must not stop the answer: it is saved for later."""
+    try:
+        await ws.send_json(event)
+    except (WebSocketDisconnect, RuntimeError):
+        pass
 
 
 async def _answer(
@@ -185,7 +263,29 @@ async def _answer(
             )
         )[::-1]
         conv_id = conv.id
-    await ws.send_json({"type": "conversation", "id": str(conv_id)})
+    answering.add(conv_id)
+    try:
+        done = await _write_answer(ws, conv_id, content, rows, images, board, picked)
+    finally:
+        answering.discard(conv_id)
+    await _tell(ws, done)
+
+
+async def _write_answer(
+    ws: WebSocket,
+    conv_id: uuid.UUID,
+    content: str,
+    rows: list[Message],
+    images: list[dict] | None,
+    board: dict | None,
+    picked: list[uuid.UUID],
+) -> dict:
+    """Run the turn and save the answer; returns the last event for the page."""
+
+    async def emit(event: dict) -> None:
+        await _tell(ws, event)
+
+    await emit({"type": "conversation", "id": str(conv_id)})
 
     # Earlier messages, without the one just saved: they only seed a thread with no checkpoint.
     history: list[BaseMessage] = [
@@ -197,17 +297,15 @@ async def _answer(
             conv_id,
             content,
             history,
-            ws.send_json,
+            emit,
             images or [],
             board,
             focus=picked,
         )
     except Exception as e:  # noqa: BLE001 - report to the learner, keep the socket open
-        await ws.send_json({"type": "error", "message": f"The tutor could not answer: {e}"})
-        return
+        return {"type": "error", "message": f"The tutor could not answer: {e}"}
     if not result.text.strip():
-        await ws.send_json({"type": "error", "message": "The tutor gave no answer. Try again."})
-        return
+        return {"type": "error", "message": "The tutor gave no answer. Try again."}
 
     async with Session() as db:
         reply = Message(
@@ -227,16 +325,16 @@ async def _answer(
         conv = await db.get(Conversation, conv_id)
         if conv:
             conv.updated_at = func.now()
+            if board and ws.application_state == WebSocketState.CONNECTED:
+                conv.seen_at = func.now()  # read on the board, so not new in the chat list
         await db.commit()
-    await ws.send_json(
-        {
-            "type": "message_done",
-            "message_id": str(reply.id),
-            "provider": reply.provider,
-            "model": reply.model,
-            "fallback_used": reply.fallback_used,
-        }
-    )
+    return {
+        "type": "message_done",
+        "message_id": str(reply.id),
+        "provider": reply.provider,
+        "model": reply.model,
+        "fallback_used": reply.fallback_used,
+    }
 
 
 class LessonIn(BaseModel):

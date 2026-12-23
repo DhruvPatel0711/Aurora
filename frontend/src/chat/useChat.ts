@@ -1,5 +1,6 @@
 import { reflectOn } from '../profile/api'
 import { chatHref, useChats } from '../shell/chats'
+import { toast } from '../ui/Toast'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Scene } from '../engine/schema/types.generated'
 import {
@@ -31,6 +32,8 @@ export function useChat() {
   const pendingLesson = useRef<Scene | null>(null)
   const pendingCards = useRef<Card[]>([])
   const ws = useRef<WebSocket | null>(null)
+  // the answer being written; `left` once the learner opened another chat meanwhile
+  const turn = useRef<{ id: string | null; left: boolean } | null>(null)
   const activeRef = useRef<string | null>(null)
   useEffect(() => {
     activeRef.current = activeId
@@ -45,9 +48,45 @@ export function useChat() {
 
   const refreshList = useChats((s) => s.refresh)
 
+  /** Show a chat as the server has it now. */
+  const load = useCallback(async (id: string) => {
+    const saved = await fetchMessages(id)
+    if (activeRef.current !== id) return null // another chat was opened meanwhile
+    setMessages(saved)
+    useChats.getState().seen(id)
+    return saved
+  }, [])
+
+  /** The turn is over for this page: finished, failed, or cut off (then the server goes on alone). */
+  const endTurn = useCallback((cutOff = false) => {
+    const t = turn.current
+    turn.current = null
+    setStreaming(false)
+    setStatus(null)
+    pendingSources.current = null
+    pendingLesson.current = null
+    pendingCards.current = []
+    pendingActivity.current = []
+    if (t) useChats.getState().letGo(t.id, cutOff)
+  }, [])
+
   const onEvent = useCallback(
     (e: ServerEvent) => {
+      const t = turn.current
+      if (t?.left) {
+        // these words belong to a chat that is not on screen, or that was reopened halfway
+        if (e.type === 'conversation') { t.id = e.id; useChats.getState().setAnswering(e.id); refreshList() }
+        else if (e.type === 'status' || e.type === 'activity') setStatus(e.text)
+        else if (e.type === 'message_done' || e.type === 'error') {
+          endTurn()
+          if (activeRef.current === t.id && t.id) void load(t.id).catch(() => {})
+          refreshList()
+          if (e.type === 'error') toast('The tutor could not answer in the chat you left. Ask again there.')
+        }
+        return
+      }
       if (e.type === 'conversation') {
+        if (t) t.id = e.id
         useChats.getState().setAnswering(e.id)
         activeRef.current = e.id // set now, so the address change below does not reopen the chat
         setActiveId(e.id)
@@ -112,26 +151,15 @@ export function useChat() {
               : x,
           ),
         )
-        setStreaming(false)
-        useChats.getState().setAnswering(null)
-        setStatus(null)
-        pendingSources.current = null
-        pendingLesson.current = null
-        pendingCards.current = []
-        pendingActivity.current = []
+        endTurn()
+        if (activeRef.current) useChats.getState().seen(activeRef.current)
         refreshList()
       } else if (e.type === 'error') {
         setError(e.message)
-        setStreaming(false)
-        useChats.getState().setAnswering(null)
-        setStatus(null)
-        pendingSources.current = null
-        pendingActivity.current = []
-        pendingLesson.current = null
-        pendingCards.current = []
+        endTurn()
       }
     },
-    [refreshList],
+    [refreshList, endTurn, load],
   )
 
   useEffect(() => {
@@ -139,10 +167,12 @@ export function useChat() {
     let retry: number | undefined
     const connect = () => {
       const sock = openSocket(onEvent, () => {
+        if (closed) return
         setConnected(false)
-        if (!closed) retry = window.setTimeout(connect, 1500)
+        if (turn.current) { endTurn(true); setMessages((m) => m.filter((x) => x.id !== 'streaming')) }
+        retry = window.setTimeout(connect, 1500)
       })
-      sock.onopen = () => setConnected(true)
+      sock.onopen = () => { setConnected(true); refreshList() }
       ws.current = sock
     }
     connect()
@@ -151,8 +181,23 @@ export function useChat() {
       closed = true
       window.clearTimeout(retry)
       ws.current?.close()
+      if (turn.current) endTurn(true)
     }
-  }, [onEvent, refreshList])
+  }, [onEvent, refreshList, endTurn])
+
+  // An answer this page does not hear (asked before a reload, from another page, or cut off): the
+  // navbar keeps the list fresh, so wait for it there and then show what was saved.
+  const elsewhere = !streaming && !!activeId && conversations.some((c) => c.id === activeId && c.answering)
+  const waited = useRef<string | null>(null)
+  useEffect(() => {
+    if (elsewhere) { waited.current = activeId; return }
+    const id = waited.current
+    waited.current = null
+    if (!id || id !== activeRef.current || turn.current) return
+    void load(id).then((saved) => {
+      if (saved?.at(-1)?.role === 'user') setError('The tutor could not answer that. Try again.')
+    }).catch(() => {})
+  }, [elsewhere, activeId, load])
 
   const send = useCallback((content: string, images: { mime: string; data: string }[] = [], documents: string[] = []) => {
     if (!ws.current || ws.current.readyState !== WebSocket.OPEN) {
@@ -161,6 +206,7 @@ export function useChat() {
     }
     setError(null)
     setStreaming(true)
+    turn.current = { id: activeRef.current, left: false }
     useChats.getState().setAnswering(activeRef.current)
     setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'user', content, images: images.length ? images : null }])
     ws.current.send(
@@ -172,11 +218,13 @@ export function useChat() {
     // leaving a conversation: let the memory keeper read it (it skips anything already read)
     if (activeRef.current === id && id !== null) return // already open (a new chat just got its id)
     if (activeRef.current && activeRef.current !== id) reflectOn(activeRef.current)
+    if (turn.current) turn.current.left = true
     activeRef.current = id
     setActiveId(id)
     setError(null)
-    setMessages(id ? await fetchMessages(id) : [])
-  }, [])
+    if (id) await load(id)
+    else setMessages([])
+  }, [load])
 
   /** The conversation to attach materials to; the first upload in a new chat creates it. */
   const ensureConversation = useCallback(async () => {
@@ -202,5 +250,7 @@ export function useChat() {
     )
   }, [])
 
-  return { ensureConversation, updateCard, conversations, activeId, messages, streaming, connected, error, status, pointer, detour, send, open }
+  const answering = useChats((s) => s.answering)
+  const here = elsewhere || (streaming && answering === activeId) // the answer belongs to the chat on screen
+  return { ensureConversation, updateCard, conversations, activeId, messages, streaming: streaming || elsewhere, here, connected, error, status: here ? status : null, pointer, detour, send, open }
 }

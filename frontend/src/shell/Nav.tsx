@@ -1,4 +1,4 @@
-import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun, UserRound, X } from 'lucide-react'
+import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, Plus, Sun, UserRound, X } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTheme, type Theme } from '../ui/theme'
 import { chatHref, chatIdFrom, groupChats, useChats } from './chats'
@@ -36,12 +36,23 @@ export function Nav() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(KEY) === '1')
   const [open, setOpen] = useState(false) // the phone drawer
   const [theme, setTheme] = useTheme()
-  const { list, refresh, answering } = useChats()
+  const { list, refresh, answering, pin } = useChats()
   const [query, setQuery] = useState('')
   const groups = groupChats(list, query)
   const active = chatIdFrom(hash)
   const onChat = hash.startsWith('#/c/')
 
+  // an answer that no open page hears about: look again until it is done
+  const unheard = list.some((c) => c.answering && c.id !== answering)
+  useEffect(() => {
+    if (!unheard) return
+    const t = window.setInterval(refresh, 2500)
+    return () => window.clearInterval(t)
+  }, [unheard, refresh])
+  const togglePin = (id: string, pinned: boolean) => {
+    pin(id, pinned)
+    window.setTimeout(() => document.getElementById(`pin-${id}`)?.focus({ preventScroll: true }), 0) // the row moved to another group
+  }
   useEffect(() => { refresh() }, [refresh, hash]) // also catches a backend that was still starting
   useEffect(() => {
     localStorage.setItem(KEY, collapsed ? '1' : '0')
@@ -98,8 +109,10 @@ export function Nav() {
                       <li key={c.id}>
                         <a href={chatHref(c.id)} title={c.title} aria-current={c.id === active ? 'page' : undefined}>
                           <span className="nav-chat-title">{c.title}</span>
-                          {c.id === answering && <span className="spinner" role="status" aria-label="Answering" />}
+                          {c.id === answering || c.answering ? <span className="spinner" role="status" aria-label="Answering" />
+                            : c.unread && !(onChat && c.id === active) && <span className="nav-new-answer" role="img" aria-label="New answer" />}
                         </a>
+                        <button id={`pin-${c.id}`} type="button" className="icon-btn nav-pin" aria-label={`Pin ${c.title}`} title={c.pinned ? 'Unpin' : 'Pin to the top'} aria-pressed={!!c.pinned} onClick={() => togglePin(c.id, !c.pinned)}><Pin size={14} aria-hidden="true" /></button>
                       </li>
                     ))}
                   </ul>

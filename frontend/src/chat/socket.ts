@@ -58,11 +58,22 @@ export type ChatMessage = {
   lesson?: Scene | null
   cards?: Card[] | null
   images?: { mime: string; data: string }[] | null
+  feedback?: Feedback | null
 }
+
+/** What went wrong with an answer; the server knows the same ids (memory.py). */
+export const REASONS = [
+  { id: 'inaccurate', label: 'Not accurate' },
+  { id: 'too_long', label: 'Too long' },
+  { id: 'too_hard', label: 'Too hard' },
+  { id: 'off_topic', label: 'Did not follow my question' },
+  { id: 'other', label: 'Other' },
+] as const
+export type Feedback = { vote: 'up' | 'down' | null; reasons: (typeof REASONS)[number]['id'][] }
 
 export type ActivityStep = { agent: string; text: string }
 
-export type ConversationSummary = { id: string; title: string; updated_at: string }
+export type ConversationSummary = { id: string; title: string; updated_at: string; pinned?: boolean; unread?: boolean; answering?: boolean }
 
 export function openSocket(onEvent: (e: ServerEvent) => void, onClose: () => void) {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
@@ -82,6 +93,14 @@ export async function fetchConversations(): Promise<ConversationSummary[]> {
   if (!r.ok) throw new Error(`conversations: ${r.status}`)
   return r.json()
 }
+
+const put = async (url: string, body: unknown = {}) => {
+  const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!r.ok) throw new Error(`${url}: ${r.status}`)
+}
+export const pinConversation = (id: string, pinned: boolean) => put(`/api/conversations/${id}/pin`, { pinned })
+export const markSeen = (id: string) => put(`/api/conversations/${id}/seen`)
+export const rateAnswer = (messageId: string, feedback: Feedback) => put(`/api/messages/${messageId}/feedback`, feedback)
 
 export async function fetchMessages(id: string): Promise<ChatMessage[]> {
   const r = await fetch(`/api/conversations/${id}/messages`)

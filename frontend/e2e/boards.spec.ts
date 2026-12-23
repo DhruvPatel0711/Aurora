@@ -95,6 +95,7 @@ test('a board built by hand (note, scene, moved, resized, undone) survives a rel
 
 test('asking on a board: question and answer are one block, a quiz lands beside it, the tutor tidies, one undo removes it all', async ({ page }) => {
   test.skip(!(await backendUp(page)), 'needs the backend')
+  await page.route('**/api/cards/record', (route) => route.fulfill({ status: 204 })) // a made-up answer: keep it out of the learner's real profile
   // a scripted tutor: the real socket is replaced, so no model quota is used
   await page.routeWebSocket('**/ws', (ws) => {
     ws.onMessage((raw) => {
@@ -280,7 +281,6 @@ test('in chat too: select part of an answer and it lands in the message box as a
 
 test('review, restore points and the offline board page', async ({ page }, info) => {
   test.skip(!(await backendUp(page)), 'needs the backend')
-  test.setTimeout(150_000) // other runs may have left due cards to skip past
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const question = `E2E ${Date.now()}: which colour scatters most?` // unique, so cards left by other runs never match
@@ -295,16 +295,16 @@ test('review, restore points and the offline board page', async ({ page }, info)
   // review: the quiz became a due card; the tutor offers it on a new chat; recall, reveal, rate
   // the card is made from the saved board in the background: wait until it is due
   await expect.poll(async () => JSON.stringify(await (await page.request.get('/api/review/due')).json()), { timeout: 20_000 }).toContain(question)
+  // the deck shows only this test's card: the others are the learner's own, and rating them would move them
+  await page.route('**/api/review/due', async (route) => {
+    const due = await (await route.fetch()).json()
+    await route.fulfill({ json: due.filter((c: { front: string }) => c.front.includes(question)) })
+  })
   await page.goto('/#/')
   await page.evaluate(() => localStorage.removeItem('tutor-review-asked'))
   await page.reload()
   await page.getByRole('button', { name: 'Yes, review' }).click()
   const card = page.getByRole('region', { name: 'Review card' })
-  for (let i = 0; i < 50 && !(await card.textContent().catch(() => ''))?.includes(question); i++) {
-    if (!(await card.count())) break
-    await page.keyboard.press('Space')
-    await page.keyboard.press('3') // skip other people's due cards with Good
-  }
   await expect(card).toContainText(question)
   await page.getByRole('button', { name: /Show answer/ }).click()
   await expect(card).toContainText('Blue')

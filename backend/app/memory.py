@@ -8,6 +8,7 @@ every turn, so an edit changes the next session.
 """
 
 import uuid
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -180,9 +181,42 @@ def summary(profile: LearnerProfile) -> str:
     return "\n".join(lines)
 
 
+RATINGS_READ = 10  # only the newest ratings count, so good answers push old complaints out
+# What the learner can say went wrong, and what the Tutor should do about it.
+COMPLAINTS = {
+    "inaccurate": "not accurate (check the facts, and say when you are not sure)",
+    "too_long": "too long (say it in fewer words)",
+    "too_hard": "too hard (use simpler words and smaller steps)",
+    "off_topic": "did not follow the question (answer exactly what was asked, first)",
+}
+
+
+def feedback_note(ratings: list[dict]) -> str:
+    """One line for the Tutor from the newest ratings; empty when nothing went wrong."""
+    said = Counter(
+        reason
+        for r in ratings
+        if r.get("vote") == "down"
+        for reason in r.get("reasons", [])
+        if reason in COMPLAINTS
+    )
+    if not said:
+        return ""
+    return "Lately the learner marked answers as: " + "; ".join(
+        COMPLAINTS[reason] + (f", {n} times" if n > 1 else "") for reason, n in said.most_common()
+    )
+
+
 async def profile_summary() -> str:
     async with Session() as db:
-        return summary(await get_profile(db))
+        ratings = await db.scalars(
+            select(Message.feedback)
+            .where(Message.feedback.isnot(None))
+            .order_by(Message.created_at.desc())
+            .limit(RATINGS_READ)
+        )
+        lines = [summary(await get_profile(db)), feedback_note(list(ratings))]
+        return "\n".join(line for line in lines if line)
 
 
 async def record_quiz(

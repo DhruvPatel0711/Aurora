@@ -91,7 +91,7 @@ export default function App() {
     </ErrorBoundary>
   )
   const lastAsked = chat.messages.findLast((m) => m.role === 'user')?.content
-  const waiting = chat.streaming && chat.messages.at(-1)?.role !== 'assistant'
+  const waiting = chat.here && chat.messages.at(-1)?.role !== 'assistant'
 
   const submit = () => {
     const text = draft.trim() || (pictures.length ? 'Please look at this picture and help me with it.' : '')
@@ -118,6 +118,7 @@ export default function App() {
             <Segmented label="Layout" value={layout} onChange={setLayout}
               options={[{ id: 'left', label: 'Visual left', icon: PanelLeft }, { id: 'right', label: 'Visual right', icon: PanelRight }, { id: 'chat', label: 'Chat only', icon: Rows3 }]} />
           )}
+          {chat.streaming && !chat.here && <span className="muted conn" role="status">Still answering in another chat…</span>}
           {!chat.connected && <span className="muted conn" role="status">Reconnecting…</span>}
           {boardError && <span className="error" role="alert">{boardError}</span>}
         </div>
@@ -148,7 +149,7 @@ export default function App() {
                 <Cards cards={m.cards} conversationId={chat.activeId} busy={chat.streaming} onAsk={chat.send} onChange={(c) => chat.updateCard(m.id, c)} />
               )}
               {m.role === 'assistant' && m.id !== 'streaming' && (
-                <MessageActions text={m.content} canShow={!m.lesson} busy={chat.streaming} onAsk={chat.send} onShow={() => chat.send('Show me that as an interactive visual.')} />
+                <MessageActions id={m.id} feedback={m.feedback} text={m.content} canShow={!m.lesson} busy={chat.streaming} onAsk={chat.send} onShow={() => chat.send('Show me that as an interactive visual.')} />
               )}
             </article>
           ))}

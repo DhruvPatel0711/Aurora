@@ -893,6 +893,26 @@ button[aria-busy='true']:disabled { color: var(--ink-2); }
 .nav-chats .spinner { width: 12px; height: 12px; flex: none; }
 @media (pointer: coarse) { .nav-search { height: 44px; } }
 .nav-search input[type='search']:focus-visible { outline: none; } /* the box around it shows focus */
+.nav-chat-groups li { display: flex; align-items: center; border-radius: var(--radius-md); }
+.nav-chat-groups li > a { flex: 1; min-width: 0; }
+.nav-chat-groups li:has(> [aria-current='page']) { background: var(--raised); }
+.nav-chats .nav-chat-groups li > a { background: none; }
+@media (hover: hover) and (pointer: fine) { .nav-chat-groups li:not(:has(> [aria-current='page'])):hover { background: var(--line-soft); } }
+.nav-new-answer { flex: none; width: 7px; height: 7px; margin-right: 2px; border-radius: 50%; background: var(--accent); }
+.nav-pin { flex: none; color: var(--muted); }
+.nav-chats .icon-btn.nav-pin[aria-pressed='true'] { background: none; border-color: transparent; color: var(--accent); }
+.nav-pin[aria-pressed='true'] svg { fill: currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-chat-groups li:not(:hover, :focus-within) > .nav-pin[aria-pressed='false'] { opacity: 0; }
+}
+
+/* ---- rating an answer ---- */
+.rate-said { margin-left: var(--space-2); font-size: 0.85rem; }
+.rate-why { display: grid; justify-items: start; gap: var(--space-3); max-width: 520px; margin-top: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); transition: opacity 200ms var(--ease); }
+@starting-style { .rate-why { opacity: 0; } }
+.rate-why .card-actions { margin: 0; }
+.rate-head { display: flex; align-items: center; justify-content: space-between; justify-self: stretch; }
+.rate-head strong { font-weight: 500; }
 .link-button:hover:not(:disabled), .back:hover { color: var(--ink); }
 
 /* ---- the message box: a tray of attachments, the text, then a row of actions ---- */

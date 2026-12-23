@@ -48,6 +48,42 @@ test('chats are grouped by day, searchable, and the one being answered says so',
   expect(screen.getByText(/No chat matches/)).toBeInTheDocument()
 })
 
+test('pinned chats come first, and only a chat with an unread answer has the mark', () => {
+  const pin = vi.fn()
+  const list = [{ ...convos[0], unread: true }, { ...convos[1], pinned: true }]
+  expect(groupChats(list, '').map((g) => [g.label, g.chats[0].title])).toEqual([['Pinned', 'DNS'], ['Today', 'Binary search']])
+  useChats.setState({ list, answering: null, refresh: () => {}, pin })
+  location.hash = '#/boards'
+  const view = render(<Nav />)
+  expect(screen.getByRole('link', { name: /Binary search/ })).toContainElement(screen.getByRole('img', { name: 'New answer' }))
+  expect(screen.getByRole('button', { name: 'Pin DNS' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Pin Binary search' }))
+  expect(pin).toHaveBeenCalledWith(convos[0].id, true)
+  view.unmount()
+  location.hash = `#/c/${convos[0].id}` // the open chat is being read
+  render(<Nav />)
+  expect(screen.queryByRole('img', { name: 'New answer' })).toBeNull()
+})
+
+test('a bad rating asks why, is saved, and shapes the next try', async () => {
+  const ask = vi.fn()
+  render(<MessageActions id="m1" text="Long." canShow={false} onShow={() => {}} onAsk={ask} busy={false} />)
+  const down = screen.getByRole('button', { name: 'Bad answer' })
+  fireEvent.click(down)
+  expect(down).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Too long' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(fetch).toHaveBeenLastCalledWith('/api/messages/m1/feedback', expect.objectContaining({ body: JSON.stringify({ vote: 'down', reasons: ['too_long'] }) }))
+  expect(screen.queryByRole('group', { name: 'What went wrong?' })).toBeNull()
+  expect(down).toHaveFocus()
+  fireEvent.click(screen.getByRole('button', { name: 'Answer again differently' }))
+  expect(ask.mock.calls[0][0]).toContain('too long')
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 })))
+  fireEvent.click(screen.getByRole('button', { name: 'Good answer' }))
+  expect(await screen.findByText(/could not be saved/)).toBeInTheDocument()
+  expect(down).toHaveAttribute('aria-pressed', 'true') // back to what the server has
+})
+
 test('on a phone the menu opens as a drawer and Escape closes it', () => {
   useChats.setState({ list: convos, refresh: () => {} })
   render(<Nav />)
@@ -101,7 +137,7 @@ test('answer actions: copy shows a confirmation, and a visual can be asked for o
   const writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   const show = vi.fn()
-  render(<MessageActions text="Latency is delay." canShow onShow={show} onAsk={() => {}} busy={false} />)
+  render(<MessageActions id="m" text="Latency is delay." canShow onShow={show} onAsk={() => {}} busy={false} />)
   fireEvent.click(screen.getByRole('button', { name: 'Copy the answer' }))
   expect(writeText).toHaveBeenCalledWith('Latency is delay.')
   expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
