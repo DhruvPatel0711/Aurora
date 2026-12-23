@@ -1,43 +1,37 @@
-import { FileText } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { matching, PickList } from '../ui/PickField'
+import { useList } from '../ui/popup'
 import { fetchDocuments, type DocumentInfo } from './socket'
 
 /** "@word" at the end of the text: the query for the material picker, or null. */
 export const mentionAt = (text: string): string | null => /(?:^|\s)@([^\s@]*)$/.exec(text)?.[1] ?? null
 
-/** The list that opens on "@": your ready files, filtered by what follows the @. Arrow keys and Enter pick. */
-export function MaterialPicker({ query, exclude, onPick, keyRef }: {
-  query: string
-  exclude: string[]
-  onPick: (d: DocumentInfo) => void
-  keyRef: { current: ((e: React.KeyboardEvent) => boolean) | null } // the text box hands its keys here first
-}) {
+/** The list that opens on "@": your ready files, filtered by what follows the @. The text box keeps the focus and
+ *  hands its keys to `onKey` first (true when used); arrow keys, Enter and Tab pick. */
+export function useMaterialPicker(query: string | null, exclude: string[], onPick: (d: DocumentInfo) => void) {
+  const id = useId()
+  const open = query !== null
   const [docs, setDocs] = useState<DocumentInfo[] | null>(null)
-  const [at, setAt] = useState(0)
-  useEffect(() => { fetchDocuments().then(setDocs).catch(() => setDocs([])) }, [])
-  const q = query.toLowerCase()
-  const shown = (docs ?? []).filter((d) => d.status === 'ready' && !exclude.includes(d.id) && d.title.toLowerCase().includes(q)).slice(0, 8)
-  const i = Math.min(at, Math.max(0, shown.length - 1))
-  useEffect(() => {
-    keyRef.current = (e) => {
-      if (!shown.length) return false
-      if (e.key === 'ArrowDown') setAt((i + 1) % shown.length)
-      else if (e.key === 'ArrowUp') setAt((i - 1 + shown.length) % shown.length)
-      else if (e.key === 'Enter' || e.key === 'Tab') onPick(shown[i])
-      else return false
-      return true
-    }
-    return () => { keyRef.current = null }
-  })
-  return (
-    <div className="plus-menu mention" role="listbox" aria-label="Your files">
-      {docs === null ? <p className="hint">Loading your files…</p>
-        : shown.length === 0 ? <p className="hint">{docs.length ? 'No file matches.' : 'No files yet. Add some from the + menu.'}</p>
-        : shown.map((d, k) => (
-          <button key={d.id} type="button" role="option" aria-selected={k === i} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(d)}>
-            <FileText size={16} aria-hidden="true" /><span>{d.title}</span><span className="hint">{d.kind}</span>
-          </button>
-        ))}
-    </div>
-  )
+  useEffect(() => { if (open) fetchDocuments().then(setDocs).catch(() => setDocs([])) }, [open])
+  const ready = (docs ?? []).filter((d) => d.status === 'ready' && !exclude.includes(d.id))
+  const items = open ? matching(ready.map((d) => ({ id: d.id, name: d.title, kind: d.kind })), query) : []
+  const pick = (i: number) => { const d = ready.find((x) => x.id === items[i]?.id); if (d) onPick(d) }
+  const list = useList(open, items.length, pick)
+  const [was, setWas] = useState(query)
+  if (query !== was) { setWas(query); list.go(0) } // other words, another list: start at its top
+  return {
+    active: items.length ? `${id}-${list.active}` : undefined,
+    listId: open ? id : undefined,
+    onKey: (e: KeyboardEvent) => {
+      if (!open || !items.length || e.nativeEvent.isComposing || e.key === 'Home' || e.key === 'End') return false
+      if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); pick(list.active); return true }
+      return list.onKey(e)
+    },
+    popup: open && (
+      <div className="au-pop full up" data-open="">
+        <PickList id={id} label="Your files" items={items} list={list} onPick={pick} />
+        {!items.length && <p className="au-none" role="status">{docs === null ? 'Loading your files…' : docs.length ? 'No file matches.' : 'No files yet. Add some from the + menu.'}</p>}
+      </div>
+    ),
+  }
 }

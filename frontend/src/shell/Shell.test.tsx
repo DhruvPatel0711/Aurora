@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
+import { useState } from 'react'
 import { Composer } from '../chat/Composer'
 import { MessageActions } from '../chat/MessageActions'
-import { Starters } from '../chat/Starters'
+import { STARTERS } from '../chat/Starters'
 import { Gallery } from '../lab/Gallery'
 import { groupChats, useChats } from './chats'
 import { Nav } from './Nav'
@@ -106,11 +107,22 @@ test('the colour choice is applied to the page and remembered', () => {
   expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
 })
 
-test('a starter card sends its question', () => {
-  const pick = vi.fn()
-  render(<Starters onPick={pick} />)
-  fireEvent.click(screen.getByRole('button', { name: /Merge sort/ }))
-  expect(pick).toHaveBeenCalledWith('Show me how merge sort works step by step.')
+test('a starter writes its question in the box, keeps your own words, and does not send', () => {
+  const send = vi.fn()
+  function Box() {
+    const [v, setV] = useState('')
+    return <Composer value={v} onChange={setV} onSend={send} starters={STARTERS} busy={false} pictures={[]} onFiles={() => {}} onRemovePicture={() => {}} />
+  }
+  render(<Box />)
+  const box = screen.getByLabelText('Message')
+  fireEvent.click(screen.getByRole('button', { name: 'Quadratic functions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Merge sort' })) // another starter takes its place
+  expect(box).toHaveValue('Show me how merge sort works step by step.')
+  expect(box).toHaveFocus()
+  fireEvent.change(box, { target: { value: 'I am new to this.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Merge sort' }))
+  expect(box).toHaveValue('I am new to this. Show me how merge sort works step by step.')
+  expect(send).not.toHaveBeenCalled()
 })
 
 test('the message box sends on Enter, not on Shift+Enter, and "/" jumps to it', () => {

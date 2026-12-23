@@ -25,8 +25,8 @@ test('a multiple-choice quiz checks the pick at once, shows why, and tells the p
 
 test('a finished choice quiz marks the right and the wrong option and offers follow-ups', () => {
   setup({ id: 'q', kind: 'quiz', mode: 'choice', topic: 'TCP', question: 'Why?', options: ['a', 'b', 'c', 'd'], correct_index: 2, explanation: 'Because c.', key_points: ['k'], picked: 1 })
-  expect(screen.getByLabelText('correct answer')).toBeInTheDocument()
-  expect(screen.getByLabelText('your answer, not correct')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^C.*Right answer/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^B.*Your answer/ })).toBeInTheDocument()
   expect(screen.getByText('Because c.')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Another question' }))
   expect(base.onAsk).toHaveBeenCalledWith(expect.stringContaining('TCP'))
@@ -36,9 +36,44 @@ test('clarifying choices send the picked option as the learner message', () => {
   const onAsk = vi.fn()
   const onChange = vi.fn()
   render(<Cards cards={[{ id: 'c', kind: 'choices', question: 'Which level?', options: ['Beginner', 'Advanced'] }]} onChange={onChange} onAsk={onAsk} conversationId={null} busy={false} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+  fireEvent.keyDown(screen.getByRole('radio', { name: /Beginner/ }), { key: '2' })
+  expect(onAsk).not.toHaveBeenCalled() // a number only picks
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
   expect(onAsk).toHaveBeenCalledWith('Advanced')
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ picked: 1 }))
+})
+
+test('clarifying choices take your own words, can be skipped, and show what was said', () => {
+  const onAsk = vi.fn()
+  const onChange = vi.fn()
+  const card: Card = { id: 'c', kind: 'choices', question: 'Which level?', options: ['Beginner', 'Advanced'] }
+  const view = render(<Cards cards={[card]} onChange={onChange} onAsk={onAsk} conversationId={null} busy={false} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Answer this' }))
+  fireEvent.click(screen.getByRole('radio', { name: /Ask something else/ }))
+  expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Ask something else' }), { target: { value: ' In between ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+  expect(onAsk).toHaveBeenCalledWith('In between')
+  expect(onChange.mock.calls[0][0]).toEqual({ ...card, own: 'In between' })
+  view.rerender(<Cards cards={[{ ...card, own: 'In between' }]} onChange={onChange} onAsk={onAsk} conversationId={null} busy={false} />)
+  expect(screen.getByText('In between')).toBeInTheDocument()
+  expect(screen.queryByRole('radio')).toBeNull()
+})
+
+test('a letter answers a quiz question once, and shortcuts with a modifier do not', () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
+  const quiz: Card = { id: 'q', kind: 'quiz', mode: 'choice', topic: 'TCP', question: 'Why?', options: ['a', 'b'], correct_index: 1, explanation: 'Because b.', key_points: ['k'] }
+  const { onChange, view } = setup(quiz)
+  const first = screen.getByRole('button', { name: /^A/ })
+  fireEvent.keyDown(first, { key: 'b', ctrlKey: true })
+  fireEvent.keyDown(first, { key: 'd' }) // no such option
+  expect(onChange).not.toHaveBeenCalled()
+  fireEvent.keyDown(first, { key: 'B' })
+  expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ picked: 1 }))
+  view.rerender(<Cards cards={[{ ...quiz, picked: 1 }]} onChange={onChange} {...base} />)
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Aa/ }), { key: 'a' })
+  expect(onChange).toHaveBeenCalledTimes(1)
 })
 
 test('practice: hints open one at a time, the answer is checked by the server, the solution can be shown', async () => {

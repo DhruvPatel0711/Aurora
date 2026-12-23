@@ -10,7 +10,7 @@ import { isPicture, useImports } from './chat/imports'
 import { Markdown } from './chat/Markdown'
 import { MessageActions } from './chat/MessageActions'
 import { saveLesson, type ChatMessage, type Source } from './chat/socket'
-import { Starters } from './chat/Starters'
+import { STARTERS, Starters } from './chat/Starters'
 import { VisualFrame } from './chat/VisualFrame'
 import { SketchPad } from './chat/SketchPad'
 import { useWide } from './ui/useWide'
@@ -125,7 +125,7 @@ export default function App() {
         </div>
         <div className="messages au-scroll" aria-live="polite">
           {chat.messages.length > 0 && <h1 className="sr-only">Chat</h1>}
-          {chat.messages.length === 0 && <><ReviewOffer /><Starters disabled={chat.streaming} onPick={chat.send} /></>}
+          {chat.messages.length === 0 && <><ReviewOffer /><Starters /></>}
           {chat.messages.map((m) => (
             <article key={m.id} className={`msg ${m.role}`}>
               {m.role === 'assistant' ? (
@@ -156,7 +156,7 @@ export default function App() {
             </article>
           ))}
           {waiting && (
-            <div className="typing" role="status" aria-label={chat.status ?? 'The tutor is thinking'}>
+            chat.steps.length > 0 ? <div className="msg"><Activity live steps={chat.steps} />{chat.status && chat.status !== chat.steps.at(-1)?.text && <p className="muted">{chat.status}</p>}</div> : <div className="typing" role="status" aria-label={chat.status ?? 'The tutor is thinking'}>
               <span className="dots" aria-hidden="true"><i /><i /><i /></span>
               <span className="muted">{chat.status ?? 'Thinking…'}</span>
             </div>
@@ -166,7 +166,7 @@ export default function App() {
           <div ref={bottom} />
         </div>
 
-        <Composer value={draft} onChange={setDraft} onSend={submit} busy={chat.streaming} pictures={pictures} pictureError={pictureError}
+        <Composer starters={chat.messages.length === 0 ? STARTERS : undefined} value={draft} onChange={setDraft} onSend={submit} busy={chat.streaming} pictures={pictures} pictureError={pictureError}
           onRemovePicture={(i) => setPictures((p) => p.filter((_, j) => j !== i))}
           imports={imports.items} onDismissImport={imports.dismiss}
           focus={focus} onFocus={setFocus}
@@ -177,7 +177,7 @@ export default function App() {
           ]}
           onDrawOn={(i) => setSketch({ background: pictures[i].url, replace: i })}
           tools={chat.activeId && materialCount > 0 ? (
-            <button type="button" className="attach materials-btn" aria-label={`Materials, ${materialCount}`} aria-expanded={showMaterials} title="This chat's materials: what the tutor can read and cite" onClick={() => setShowMaterials((v) => !v)}>
+            <button type="button" className="au-btn ghost materials-btn" aria-label={`Materials, ${materialCount}`} aria-expanded={showMaterials} title="This chat's materials: what the tutor can read and cite" onClick={() => setShowMaterials((v) => !v)}>
               <Library size={16} aria-hidden="true" /><span>{materialCount}</span>
             </button>
           ) : null}

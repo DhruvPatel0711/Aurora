@@ -7,13 +7,16 @@ import { Archive, Atom, BookOpen, ChevronDown, Dna, Folder, Copy, Download, File
 import { StrictMode, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, usePalette, useTheme } from '../src/ui/theme'
-import { Activity, Answer, ApprovalCard, Bubble, Chain, ChatSidebar, Composer, ConversationList, FollowUps, PickField, Quiz, Suggestions, type Chat, type Conversation } from './chat'
+import { Activity, Answer, ApprovalCard, Bubble, Chain, ChatSidebar, Composer, ConversationList, MentionField, Quiz, type Chat, type Conversation } from './chat'
 import { Alert, AnswerPlayer, BoardCard, BoardRow, DataTable, DualMetric, EmptyState, ErrorCard, ExpandableTable, FileDrop, Flashcards, MarqueeEmpty, MetricCard, PlayerBar, SkeletonCard, SkeletonSwap, TiltCard, type Upload } from './content'
 import { Button, Checkbox, ColourPicker, IconButton, NumberField, QuantityStepper, Rolling, Segmented, Select, Slider, Swatches, Switch, Tabs, VerticalSlider } from './controls'
 import { HeldUndoToast, NoteEditor } from './overlays'
 import { CommandBar, type Command } from '../src/ui/CommandBar'
 import { Drawer, Focus, Modal } from '../src/ui/Dialog'
+import { Chips } from '../src/ui/Chips'
+import { FollowUps } from '../src/ui/FollowUps'
 import { Menu } from '../src/ui/Menu'
+import { PickField } from '../src/ui/PickField'
 import { SelectionAsk } from '../src/ui/SelectionAsk'
 import { deleteWithUndo, Toaster } from '../src/ui/Toast'
 
@@ -48,7 +51,7 @@ function SidebarDemo() {
   return (
     <div className="app-frame">
       <ChatSidebar chats={chats} active={active} onOpen={open} onNew={() => { const id = String(chats.length + 1); setChats([{ id, title: `New chat ${id}`, day: 'Today' }, ...chats]); setActive(id) }} />
-      <div className="app-page"><h4>{chats.find((c) => c.id === active)?.title}</h4><p>Open another chat, search, or fold the menu.</p></div>
+      <div className="app-page"><h3>{chats.find((c) => c.id === active)?.title}</h3><p>Open another chat, search, or fold the menu.</p></div>
     </div>
   )
 }
@@ -62,7 +65,11 @@ function StartersDemo() {
   const [sent, setSent] = useState('')
   return <div className="stack"><p className="type-display centre">What shall we learn today?</p><Composer onSend={setSent} starters={STARTERS} /><p role="status" className="au-soft centre">{sent && `Sent: ${sent}`}</p></div>
 }
-const TOPICS = ['Algebra', 'Atoms and bonds', 'Binary search', 'Black holes', 'Calculus: limits', 'Cell division', 'Compound interest', 'Databases and indexes', 'Electric circuits', 'Evolution', 'Fourier transforms', 'Genetics', 'Graph search', 'Hash tables', 'How the heart pumps', 'Ionic compounds', 'Linear equations', 'Merge sort', 'Neural networks', 'Newton and motion', 'Operating systems', 'Photosynthesis', 'Probability', 'Quantum states', 'Recursion', 'Statistics', 'TCP and UDP', 'Thermodynamics', 'Vectors', 'Waves'].map((name) => ({ name }))
+const TOPICS = ['Algebra', 'Atoms and bonds', 'Binary search', 'Black holes', 'Calculus: limits', 'Cell division', 'Compound interest', 'Databases and indexes', 'Electric circuits', 'Evolution', 'Fourier transforms', 'Genetics', 'Graph search', 'Hash tables', 'How the heart pumps', 'Ionic compounds', 'Linear equations', 'Merge sort', 'Neural networks', 'Newton and motion', 'Operating systems', 'Photosynthesis', 'Probability', 'Quantum states', 'Recursion', 'Statistics', 'TCP and UDP', 'Thermodynamics', 'Vectors', 'Waves'].map((name) => ({ id: name, name }))
+function LongListDemo() {
+  const [topic, setTopic] = useState('')
+  return <PickField label="Topic" placeholder="Choose or type a topic" noun="topic" items={TOPICS} text={topic} onText={setTopic} />
+}
 function ComposerDemo() {
   const [sent, setSent] = useState<string[]>([])
   return <div className="stack end">{sent.slice(-2).map((s, i) => <Bubble key={`${sent.length}-${i}`}>{s}</Bubble>)}<Composer onSend={(s) => setSent([...sent, s])} /></div>
@@ -85,18 +92,18 @@ function ChainDemo() {
   const [at, setAt] = useState(STEPS.length)
   const busy = at < STEPS.length
   useEffect(() => { if (at >= STEPS.length) return; const t = setTimeout(() => setAt(at + 1), 1600); return () => clearTimeout(t) }, [at])
-  return <div className="stack"><Chain steps={STEPS} at={at} /><div><Button size="sm" disabled={busy} onClick={() => setAt(0)}>Show it working</Button></div></div>
+  return <div className="stack"><Chain steps={STEPS} at={at} title={busy ? 'Thinking it through' : `Thought it through in ${STEPS.length} steps`} /><div><Button size="sm" disabled={busy} onClick={() => setAt(0)}>Show it working</Button></div></div>
 }
 function FollowDemo() {
   const [last, setLast] = useState('')
-  return last ? <div className="stack"><p role="status">{last}</p><div><Button size="sm" onClick={() => setLast('')}>Ask again</Button></div></div> : <FollowUps ask="Where next?" options={['What if the third message is lost?', 'Compare it with UDP', 'Show the real packet fields']} onAsk={(t) => setLast(`Asked: ${t}`)} onSkip={() => setLast('Skipped')} />
+  return last ? <div className="stack"><p role="status">{last}</p><div><Button size="sm" onClick={() => setLast('')}>Ask again</Button></div></div> : <div className="au-card"><FollowUps ask="Where next?" options={['What if the third message is lost?', 'Compare it with UDP', 'Show the real packet fields']} onAsk={(t) => setLast(`Asked: ${t}`)} onSkip={() => setLast('Skipped')} /></div>
 }
 const PLAN = [{ ask: 'What do you want to practise?', options: ['Reading drawings', 'Solving by hand', 'Explaining it back'], many: true }, { ask: 'How long do you have?', options: ['10 minutes', '30 minutes', 'An hour'] }, { ask: 'How hard should it be?', options: ['Easy start', 'As in the exam', 'Harder than the exam'] }]
 const ASKS = ['What if the third message is lost?', 'Draw it', 'Quiz me on this', 'Compare it with UDP']
 function SuggestionsDemo() {
   const [asked, setAsked] = useState<string[]>([])
   const left = ASKS.filter((a) => !asked.includes(a))
-  return <div className="stack"><div className="au-answer"><p>That is the whole handshake. Where next?</p></div>{asked.map((a) => <Bubble key={a}>{a}</Bubble>)}{left.length ? <Suggestions options={left} onPick={(s) => setAsked([...asked, s])} /> : <div><Button size="sm" onClick={() => setAsked([])}>Bring them back</Button></div>}</div>
+  return <div className="stack"><div className="au-answer"><p>That is the whole handshake. Where next?</p></div>{asked.map((a) => <Bubble key={a}>{a}</Bubble>)}{left.length ? <Chips label="Suggestions" chips={left.map((s) => ({ label: s, onPick: () => setAsked([...asked, s]) }))} /> : <div><Button size="sm" onClick={() => setAsked([])}>Bring them back</Button></div>}</div>
 }
 const QUIZ = [
   { ask: 'Which message does the server send second?', options: ['SYN', 'SYN-ACK', 'ACK', 'FIN'], right: 1, why: 'It answers the SYN and sends its own at the same time.' },
@@ -409,8 +416,8 @@ function Page() {
           <Demo n="1b" name="Conversation list" use="Pin a chat to keep it on top" from={['Conversation List', '@arihantcodes_1f7b8c4d/components/conversation-list']}><ConversationsDemo /></Demo>
           <Demo n={2} name="Message box" use="Enter sends, Shift and Enter adds a line" from={['AI Chat Input Field', '@belalamrofficial/components/ai-chat-input-field']}><ComposerDemo /></Demo>
           <Demo n="2b" name="Message box with starters" use="A starter writes the first words" from={['Claude-style Chat Input', '@sensewood8/components/claude-style-chat-input']}><StartersDemo /></Demo>
-          <Demo n={3} name="File mentions" use="Type @ to filter your files" from={['Autocomplete', '@coss.com/components/coss-autocomplete']}><PickField label="Ask about your files" placeholder="Type @ to name a file" noun="file" items={[{ name: 'lecture-04.pdf', kind: 'PDF' }, { name: 'lecture-05.pdf', kind: 'PDF' }, { name: 'whiteboard.png', kind: 'Image' }, { name: 'a-very-long-file-name-from-the-shared-course-folder-final-2.docx', kind: 'Word' }]} /></Demo>
-          <Demo n="3b" name="Long list" use="Type to filter, or scroll" from={['Autocomplete', '@amankaushik481/components/autocomplete']}><PickField whole label="Topic" placeholder="Choose or type a topic" noun="topic" items={TOPICS} /></Demo>
+          <Demo n={3} name="File mentions" use="Type @ to filter your files" from={['Autocomplete', '@coss.com/components/coss-autocomplete']}><MentionField label="Ask about your files" placeholder="Type @ to name a file" noun="file" items={[{ name: 'lecture-04.pdf', kind: 'PDF' }, { name: 'lecture-05.pdf', kind: 'PDF' }, { name: 'whiteboard.png', kind: 'Image' }, { name: 'a-very-long-file-name-from-the-shared-course-folder-final-2.docx', kind: 'Word' }]} /></Demo>
+          <Demo n="3b" name="Long list" use="Type to filter, or scroll" from={['Autocomplete', '@amankaushik481/components/autocomplete']}><LongListDemo /></Demo>
           <Demo n={4} name="Messages and actions" use="Copy, rate, try again" from={['Message Actions', '@aadixc0de/components/message-actions']}><MessagesDemo /></Demo>
           <Demo n="4b" name="Messages with feedback" use="Thumbs down asks what went wrong" from={['Message Actions', '@flohoeller_5a53e102/components/message-actions']}><FeedbackDemo /></Demo>
           <Demo n={5} name="Activity" use="What the tutor did, folded into one line" from={['AI Reasoning', '@educalvolpz/components/ai-reasoning']}><ActivityDemo /></Demo>

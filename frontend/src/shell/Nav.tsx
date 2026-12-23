@@ -1,9 +1,10 @@
-import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Pin, Plus, Sun, UserRound, X } from 'lucide-react'
+import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Plus, Sun, UserRound, X } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTheme, type Theme } from '../ui/theme'
 import { chatHref, chatIdFrom, groupChats, useChats } from './chats'
 import { Segmented } from '../ui/Segmented'
 import { IconButton } from '../ui/IconButton'
+import { ChatList } from '../ui/ChatList'
 
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: 'system', label: 'Match my computer', icon: Monitor },
@@ -51,10 +52,6 @@ export function Nav() {
     const t = window.setInterval(refresh, 2500)
     return () => window.clearInterval(t)
   }, [unheard, refresh])
-  const togglePin = (id: string, pinned: boolean) => {
-    pin(id, pinned)
-    window.setTimeout(() => document.getElementById(`pin-${id}`)?.focus({ preventScroll: true }), 0) // the row moved to another group
-  }
   useEffect(() => { refresh() }, [refresh, hash]) // also catches a backend that was still starting
   useEffect(() => {
     localStorage.setItem(KEY, collapsed ? '1' : '0')
@@ -78,46 +75,33 @@ export function Nav() {
           <IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} className="nav-fold" label={collapsed ? 'Expand the menu' : 'Collapse the menu'} title={collapsed ? 'Expand' : 'Collapse'} onClick={() => setCollapsed((c) => !c)} />
           <IconButton icon={X} size={18} className="nav-close" label="Close the menu" onClick={() => setOpen(false)} />
         </div>
-        <a className="nav-new" href="#/" title="New chat" aria-current={hash === '' || hash === '#/' ? 'page' : undefined}>
+        <a className="au-side-row nav-new" href="#/" title="New chat" aria-current={hash === '' || hash === '#/' ? 'page' : undefined}>
           <Plus size={16} aria-hidden="true" />{wide && <span>New chat</span>}
         </a>
         <ul className="nav-places">
-          <li><a href={chatHref(active)} title="Chats" aria-current={onChat ? 'page' : undefined}><MessageSquare size={16} aria-hidden="true" />{wide && <span>Chats</span>}</a></li>
+          <li><a className="au-side-row" href={chatHref(active)} title="Chats" aria-current={onChat ? 'page' : undefined}><MessageSquare size={16} aria-hidden="true" />{wide && <span>Chats</span>}</a></li>
           {PLACES.map(({ href, label, icon: Icon, match, wide: wideOnly }) => (
             <li key={href} className={wideOnly ? 'wide-only' : undefined}>
-              <a href={href} title={label} aria-current={match.some((m) => hash.startsWith(m)) ? 'page' : undefined}><Icon size={16} aria-hidden="true" />{wide && <span>{label}</span>}</a>
+              <a className="au-side-row" href={href} title={label} aria-current={match.some((m) => hash.startsWith(m)) ? 'page' : undefined}><Icon size={16} aria-hidden="true" />{wide && <span>{label}</span>}</a>
             </li>
           ))}
         </ul>
         {wide && (
           <div className="nav-chats">
             {list.length > 0 && (
-              <label className="nav-search">
-                <Search size={14} aria-hidden="true" />
+              <label className="au-side-row au-search">
+                <Search size={16} aria-hidden="true" />
                 <span className="sr-only">Search chats</span>
                 <input type="search" placeholder="Search chats" value={query} onChange={(e) => setQuery(e.target.value)} />
               </label>
             )}
-            <div className="nav-chat-groups" role="group" aria-label="Chats">
-              {groups.map((g) => (
-                <section key={g.label} aria-label={g.label}>
-                  <h2>{g.label}</h2>
-                  <ul>
-                    {g.chats.map((c) => (
-                      <li key={c.id}>
-                        <a href={chatHref(c.id)} title={c.title} aria-current={c.id === active ? 'page' : undefined}>
-                          <span className="nav-chat-title">{c.title}</span>
-                          {c.id === answering || c.answering ? <span className="spinner" role="status" aria-label="Answering" />
-                            : c.unread && !(onChat && c.id === active) && <span className="nav-new-answer" role="img" aria-label="New answer" />}
-                        </a>
-                        <IconButton icon={Pin} size={14} id={`pin-${c.id}`} className="nav-pin" label={`Pin ${c.title}`} title={c.pinned ? 'Unpin' : 'Pin to the top'} aria-pressed={!!c.pinned} onClick={() => togglePin(c.id, !c.pinned)} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              {list.length === 0 && <p className="muted small-note">Your chats will appear here.</p>}
-              {list.length > 0 && groups.length === 0 && <p className="muted small-note">No chat matches “{query}”.</p>}
+            <div className="au-side-list" role="group" aria-label="Chats">
+              <ChatList active={active} onPin={pin} groups={groups.map((g) => ({ label: g.label, chats: g.chats.map((c) => ({
+                id: c.id, title: c.title, href: chatHref(c.id), pinned: c.pinned,
+                state: c.id === answering || c.answering ? 'answering' as const : c.unread && !(onChat && c.id === active) ? 'new' as const : undefined,
+              })) }))} />
+              {list.length === 0 && <p className="au-none">Your chats will appear here.</p>}
+              {list.length > 0 && groups.length === 0 && <p className="au-none">No chat matches “{query}”.</p>}
             </div>
           </div>
         )}

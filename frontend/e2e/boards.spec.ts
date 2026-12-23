@@ -37,7 +37,7 @@ test('a board built by hand (note, scene, moved, resized, undone) survives a rel
   await page.keyboard.type('Photosynthesis makes sugar from light.')
 
   await page.getByRole('button', { name: 'Visual', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Add a visual' }).getByRole('button', { name: 'DNS lookup', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Add a visual' }).getByRole('option', { name: 'DNS lookup', exact: true }).click()
   const scene = page.getByRole('group', { name: /^Visual/ })
   await expect(scene.getByRole('toolbar', { name: 'Lesson controls' })).toBeVisible()
   await page.waitForTimeout(700) // the view glides to the new block first

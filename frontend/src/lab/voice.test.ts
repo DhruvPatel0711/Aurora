@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { charAt, chunks, groups } from './voice'
+import { charAt, chunks, groups, sentenceAt } from './voice'
 
 test('sentences keep dots inside names and numbers, and questions lift the voice', () => {
   const c = chunks('You type example.com now. Is 3.5 enough? Yes!')
@@ -47,4 +47,13 @@ test("with clips baked in, only Aurora's voice speaks: the clip plays and the br
   expect(synth.speak).not.toHaveBeenCalled() // silent rather than another voice
   setBakedVoice(null)
   vi.unstubAllGlobals()
+})
+
+test('the sentence being said is whole, even when the voice says it in parts, and none is given without a position', () => {
+  const long = 'Water boils at a hundred degrees at sea level, but higher up the air presses less, so it boils sooner there.'
+  const text = `First things first. ${long} Then it cools`
+  expect(sentenceAt(text, 0)).toBe('First things first.')
+  expect(sentenceAt(text, text.indexOf('presses'))).toBe(long)
+  expect(sentenceAt(text, text.length - 1)).toBe('Then it cools')
+  expect(sentenceAt(text, -1)).toBe('')
 })

@@ -1,6 +1,8 @@
 import { Check, Copy, RefreshCw, Sparkles, ThumbsDown, ThumbsUp, Volume2, VolumeX, X } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useVoice } from '../lab/voice'
+import { sentenceAt, useVoice } from '../lab/voice'
+import { AnswerPlayer } from '../ui/AnswerPlayer'
+import { Chips } from '../ui/Chips'
 import { IconButton } from '../ui/IconButton'
 import { rateAnswer, REASONS, type Feedback } from './socket'
 import { spokenText } from './spoken'
@@ -13,6 +15,7 @@ export function MessageActions({ id, feedback, text, canShow, onShow, onAsk, bus
   const [copied, setCopied] = useState(false)
   const voice = useVoice()
   const speaking = voice.speaking
+  const words = speaking ? sentenceAt(spokenText(text), voice.at) : ''
   const [rating, setRating] = useState(feedback ?? NONE)
   const [why, setWhy] = useState<Feedback['reasons'] | null>(null) // open while asking what went wrong
   const [said, setSaid] = useState('')
@@ -45,30 +48,27 @@ export function MessageActions({ id, feedback, text, canShow, onShow, onAsk, bus
 
   return (
     <>
-    <div ref={row} className="actions-row" role="group" aria-label="Answer actions">
-      <IconButton icon={copied ? Check : Copy} label={copied ? 'Copied' : 'Copy the answer'} onClick={copy} />
+    <div ref={row} className="actions-row" role="group" aria-label="Answer actions" data-keep={speaking || !!why || undefined}>
+      <div className="au-actions">
+      <button type="button" className="au-icon" aria-label={copied ? 'Copied' : 'Copy the answer'} title="Copy the answer" onClick={copy}><span className="au-swap" data-on={copied || undefined}><Copy size={16} aria-hidden="true" /><Check size={16} aria-hidden="true" /></span></button>
       {voice.supported && <IconButton icon={speaking ? VolumeX : Volume2} label={speaking ? 'Stop reading' : 'Read aloud'} pressed={speaking} onClick={speak} />}
       <IconButton icon={ThumbsUp} label="Good answer" pressed={rating.vote === 'up'} onClick={() => vote('up')} />
       <IconButton icon={ThumbsDown} label="Bad answer" pressed={rating.vote === 'down'} onClick={() => vote('down')} />
       <IconButton icon={RefreshCw} label="Answer again differently" onClick={() => !busy && onAsk(`Answer that again, differently: a fresh explanation with a new example.${wrong && ` What was wrong with it: ${wrong}.`}`)} />
-      <Button size="sm" disabled={busy} onClick={() => onAsk('Explain that more simply, as if I were new to it.')}>Simpler</Button>
-      <Button size="sm" disabled={busy} onClick={() => onAsk('Go deeper on that: the details and the why behind it.')}>Go deeper</Button>
-      {canShow && (
-        <Button size="sm" disabled={busy} onClick={onShow}>
-          <Sparkles size={14} aria-hidden="true" /> Show as a visual
-        </Button>
-      )}
-      <span className="rate-said muted" role="status">{said}</span>
+      <span className="au-thanks" role="status" data-on={said ? '' : undefined}>{said}</span>
+      </div>
+      <Chips label="Ask next" disabled={busy} chips={[
+        { label: 'Simpler', onPick: () => onAsk('Explain that more simply, as if I were new to it.') },
+        { label: 'Go deeper', onPick: () => onAsk('Go deeper on that: the details and the why behind it.') },
+        ...(canShow ? [{ label: 'Show as a visual', icon: Sparkles, onPick: onShow }] : []),
+      ]} />
     </div>
+    {words && <AnswerPlayer title="Being read aloud" sentences={[words]} now={0} />}
     {why && (
-      <div className="rate-why" role="group" aria-label="What went wrong?" onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
-        <div className="rate-head"><strong>What went wrong?</strong><IconButton icon={X} label="Close" onClick={close} /></div>
-        <div className="card-actions">
-          {REASONS.map((r) => (
-            <Button size="sm" key={r.id} aria-pressed={why.includes(r.id)} onClick={() => setWhy(why.includes(r.id) ? why.filter((x) => x !== r.id) : [...why, r.id])}>{r.label}</Button>
-          ))}
-        </div>
-        <Button variant="primary" disabled={!why.length} onClick={() => { rate({ vote: 'down', reasons: why }, 'Thanks. The next answers will use this.'); close() }}>Send</Button>
+      <div className="au-why-box" role="group" aria-label="What went wrong?" onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
+        <div className="au-why-head"><strong>What went wrong?</strong><IconButton icon={X} label="Close" onClick={close} /></div>
+        <Chips label="Reasons" chips={REASONS.map((r) => ({ label: r.label, pressed: why.includes(r.id), onPick: () => setWhy(why.includes(r.id) ? why.filter((x) => x !== r.id) : [...why, r.id]) }))} />
+        <div className="au-end"><Button variant="primary" size="sm" disabled={!why.length} onClick={() => { rate({ vote: 'down', reasons: why }, 'Thanks. The next answers will use this.'); close() }}>Send</Button></div>
       </div>
     )}
     </>

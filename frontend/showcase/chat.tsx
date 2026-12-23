@@ -1,7 +1,22 @@
-import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, CornerDownLeft, Check, ChevronRight, Copy, FileText, Image, MessageSquare, Mic, PanelLeft, Paperclip, PencilRuler, Pin, Plus, RotateCcw, Search, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react'
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, Copy, FileText, Image, MessageSquare, Mic, PanelLeft, Paperclip, PencilRuler, Plus, RotateCcw, Search, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button, cx, IconButton, Segmented, Spinner, useDismiss, useFocusNext, useList } from './controls'
+import { ChatList, type ChatGroup } from '../src/ui/ChatList'
+import { Chips } from '../src/ui/Chips'
+import { NumberedLines, ready } from '../src/ui/FollowUps'
 import { Menu } from '../src/ui/Menu'
+import { matching, PickList } from '../src/ui/PickField'
+import { QuizOptions } from '../src/ui/QuizOptions'
+
+// Chosen components live in src/ui; this file shows them with sample data and keeps the ones that were not picked.
+export { Chain } from '../src/ui/Chain'
+
+/** The app's rows are links; here a press only tells the demo which chat it was. */
+const inDemo = (onOpen: (id: string) => void) => (e: MouseEvent) => {
+  const a = (e.target as HTMLElement).closest('a')
+  if (a) { e.preventDefault(); onOpen(a.hash.slice(6)) }
+}
+const byDay = <C extends { id: string; title: string; day: string }>(chats: C[]): ChatGroup[] => [...new Set(chats.map((c) => c.day))].map((day) => ({ label: day, chats: chats.filter((c) => c.day === day).map((c) => ({ ...c, href: `#chat-${c.id}` })) }))
 
 /* ---------- sidebar: chats by day, search, live status, folds to a rail ---------- */
 export type Chat = { id: string; title: string; day: string; state?: 'answering' | 'new' }
@@ -20,20 +35,9 @@ export function ChatSidebar({ chats, active, onOpen, onNew }: { chats: Chat[]; a
         <button type="button" className="au-side-row" title="Show chats" aria-label="Show chats" onClick={() => setRail(false)}><MessageSquare size={16} aria-hidden="true" /></button>
       ) : (
         <>
-          <label className="au-side-row search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-          <div className="au-side-list">
-            {[...new Set(found.map((c) => c.day))].map((day) => (
-              <section key={day} role="group" aria-label={day}>
-                <h4>{day === 'Pinned' && <Pin size={12} aria-hidden="true" />}{day}</h4>
-                {found.filter((c) => c.day === day).map((c) => (
-                  <button key={c.id} type="button" className="au-side-row" title={c.title} aria-current={c.id === active ? 'page' : undefined} onClick={() => onOpen(c.id)}>
-                    <span>{c.title}</span>
-                    {c.state === 'answering' && <span className="au-state" role="img" aria-label="Answering"><Spinner /></span>}
-                    {c.state === 'new' && <span className="au-state dot" role="img" aria-label="New answer" />}
-                  </button>
-                ))}
-              </section>
-            ))}
+          <label className="au-side-row au-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search chats" placeholder="Search chats" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+          <div className="au-side-list" onClick={inDemo(onOpen)}>
+            <ChatList groups={byDay(found)} active={active} />
             {!found.length && <p className="au-none">{query ? `No chat matches “${query}”.` : 'Your chats will appear here.'}</p>}
           </div>
         </>
@@ -46,17 +50,8 @@ export function ChatSidebar({ chats, active, onOpen, onNew }: { chats: Chat[]; a
 export type Conversation = { id: string; title: string; day: string; pinned?: boolean }
 export function ConversationList({ chats, active, onOpen, onPin }: { chats: Conversation[]; active: string; onOpen: (id: string) => void; onPin: (id: string) => void }) {
   return (
-    <nav className="au-card au-talks" aria-label="Conversations">
-      {[...new Set(chats.map((c) => c.day))].map((day) => (
-        <section key={day} role="group" aria-label={day}><h4>{day}</h4>
-          <ul>{chats.filter((c) => c.day === day).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).map((c) => (
-            <li key={c.id} data-on={c.id === active || undefined}>
-              <button type="button" className="au-side-row" title={c.title} aria-current={c.id === active ? 'page' : undefined} onClick={() => onOpen(c.id)}><MessageSquare size={15} aria-hidden="true" /><span>{c.title}</span></button>
-              <IconButton label={`Pin ${c.title}`} icon={Pin} size={14} aria-pressed={!!c.pinned} onClick={(e) => { const b = e.currentTarget; onPin(c.id); setTimeout(() => b.focus({ preventScroll: true })) /* the row may move, and moving drops focus */ }} />
-            </li>
-          ))}</ul>
-        </section>
-      ))}
+    <nav className="au-card" aria-label="Conversations" onClick={inDemo(onOpen)}>
+      <ChatList icons groups={byDay(chats).map((g) => ({ ...g, chats: g.chats.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)) }))} active={active} onPin={onPin} />
       {!chats.length && <p className="au-none">Your chats will appear here.</p>}
     </nav>
   )
@@ -84,39 +79,35 @@ export function Composer({ onSend, starters }: { onSend: (text: string) => void;
         ]} />
         <Segmented label="Answer length" value={depth} onChange={setDepth} options={[{ id: 'short', label: 'Short' }, { id: 'deep', label: 'In depth' }]} />
         <span className="au-grow" />
-        <IconButton label={listening ? 'Stop listening' : 'Speak'} icon={listening ? Square : Mic} className={cx('au-round', listening && 'live')} aria-pressed={listening} onClick={() => setListening(!listening)} />
+        <IconButton label={listening ? 'Stop listening' : 'Speak'} icon={listening ? Square : Mic} className={cx('au-round', listening && 'au-live')} aria-pressed={listening} onClick={() => setListening(!listening)} />
         <button type="submit" className="au-btn primary au-round" aria-label="Send" disabled={!text.trim()}><ArrowUp size={17} aria-hidden="true" /></button>
       </div>
     </form>
-    {starters && <div className="au-chips centre" role="group" aria-label="Ways to start">{starters.map((s) => <button key={s.label} type="button" onClick={() => start(s.text)}>{s.label}</button>)}</div>}
+    {starters && <Chips centre label="Ways to start" chips={starters.map((s) => ({ label: s.label, onPick: () => start(s.text) }))} />}
   </>)
 }
 
-/* ---------- pick from a list by typing: after an @, or (`whole`) with the whole field ---------- */
-export function PickField({ label, placeholder, noun, items, whole }: { label: string; placeholder: string; noun: string; items: { name: string; kind?: string }[]; whole?: boolean }) {
+/* ---------- name a file after an @: the list opens over the field, which keeps the focus ---------- */
+export function MentionField({ label, placeholder, noun, items }: { label: string; placeholder: string; noun: string; items: { name: string; kind?: string }[] }) {
   const id = useId()
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
-  const picked = whole && items.some((f) => f.name === text) // open again on the full list
-  const query = whole ? (picked ? '' : text.trim().toLowerCase()) : /@([^@]*)$/.exec(text)?.[1].toLowerCase()
-  const found = query === undefined ? [] : items.filter((f) => f.name.toLowerCase().includes(query))
+  const query = /@([^@]*)$/.exec(text)?.[1]
+  const found = query === undefined ? [] : matching(items.map((f) => ({ ...f, id: f.name })), query)
   const shown = open && query !== undefined && query.length < 40
-  const pick = (i: number) => { setText(whole ? found[i].name : `${text.slice(0, text.lastIndexOf('@'))}${found[i].name} `); setOpen(false) }
+  const pick = (i: number) => { setText(`${text.slice(0, text.lastIndexOf('@'))}${found[i].name} `); setOpen(false) }
   const list = useList(shown, found.length, pick)
   const box = useDismiss(shown, () => setOpen(false))
-  const show = () => { if (!whole || shown) return; list.go(Math.max(0, found.findIndex((f) => f.name === text))); setOpen(true) }
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!shown) { if (whole && e.key === 'ArrowDown') { e.preventDefault(); show() } return }
+    if (!shown || e.key === 'Home' || e.key === 'End') return
     if (e.key === 'Escape') { e.preventDefault(); setOpen(false) } else list.onKey(e)
   }
   return (
     <div className="au-field au-anchor" {...box}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} className="au-input" role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={shown} aria-controls={`${id}-list`} aria-activedescendant={shown && found.length ? `${id}-${list.active}` : undefined} placeholder={placeholder} value={text} onClick={show} onChange={(e) => { setText(e.target.value); setOpen(true); list.go(0) }} onKeyDown={onKeyDown} />
+      <input id={id} className="au-input" role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={shown} aria-controls={`${id}-list`} aria-activedescendant={shown && found.length ? `${id}-list-${list.active}` : undefined} placeholder={placeholder} value={text} onChange={(e) => { setText(e.target.value); setOpen(true); list.go(0) }} onKeyDown={onKeyDown} />
       <div className="au-pop full" data-open={shown || undefined}>
-        <div ref={list.ref} className="au-list" id={`${id}-list`} role="listbox" aria-label={label}>
-          {found.map((f, i) => <div key={f.name} id={`${id}-${i}`} role="option" aria-selected={i === list.active} className="au-row" data-row="" onPointerMove={() => list.hover(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(i)}>{f.kind && <FileText size={16} aria-hidden="true" />}<span className="au-row-text">{f.name}</span>{f.kind && <small>{f.kind}</small>}</div>)}
-        </div>
+        <PickList id={`${id}-list`} label={label} items={found} list={list} onPick={pick} />
         {!found.length && <p className="au-none" role="status">No {noun} has that name.</p>}
       </div>
     </div>
@@ -152,7 +143,7 @@ export function Answer({ text, onRetry, reasons }: { text: string; onRetry?: () 
         <div className="au-ask-why" data-open={asking || undefined}><div className="au-fold" inert={!asking}><div>
           <div className="au-why-box" role="group" aria-label="What went wrong?" onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
             <div className="au-why-head"><strong>What went wrong?</strong><IconButton label="Close" icon={X} onClick={close} /></div>
-            <div className="au-chips">{reasons.map((r) => <button key={r} type="button" aria-pressed={why.includes(r)} onClick={() => setWhy(why.includes(r) ? why.filter((x) => x !== r) : [...why, r])}>{r}</button>)}</div>
+            <Chips label="Reasons" chips={reasons.map((r) => ({ label: r, pressed: why.includes(r), onPick: () => setWhy(why.includes(r) ? why.filter((x) => x !== r) : [...why, r]) }))} />
             <div className="au-end"><Button variant="primary" size="sm" disabled={!why.length} onClick={close}>Send</Button></div>
           </div>
         </div></div></div>
@@ -175,70 +166,7 @@ export function Activity({ steps, working, seconds }: { steps: { title: string; 
   )
 }
 
-/* ---------- chain: the steps in the open, with a wave over the one being worked on ---------- */
-const Wave = ({ text }: { text: string }) => <span className="au-wave"><span className="au-sr">{text}</span><span aria-hidden="true">{[...text].map((c, i) => <i key={i} style={{ '--k': i } as CSSProperties}>{c}</i>)}</span></span>
-/** `at` is the step being worked on; `steps.length` when all are done. */
-export function Chain({ steps, at }: { steps: { title: string; detail: string }[]; at: number }) {
-  const [open, setOpen] = useState(true)
-  const id = useId()
-  const done = at >= steps.length
-  return (
-    <div className="au-activity" data-open={open || undefined}>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{done ? `Thought it through in ${steps.length} steps` : <Wave text="Thinking it through" />}<ChevronDown className="turn" size={15} aria-hidden="true" /></button>
-      <div className="au-fold" id={id} inert={!open}><div><ol className="au-chain">{steps.map((s, i) => (
-        <li key={s.title} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>
-          <span className="au-chain-mark">{i < at ? <Check size={13} role="img" aria-label="Done" /> : <span aria-hidden="true">{i + 1}</span>}</span>
-          <div>{i === at ? <Wave text={s.title} /> : s.title}{i <= at && <small>{s.detail}</small>}</div>
-        </li>
-      ))}</ol></div></div>
-      <p className="au-chain-end" role="status">{done && 'Answer ready'}</p>
-    </div>
-  )
-}
-
-/* ---------- suggestions ---------- */
-export function Suggestions({ options, onPick }: { options: string[]; onPick: (s: string) => void }) {
-  return <div className="au-chips" role="group" aria-label="Suggestions">{options.map((s) => <button key={s} type="button" onClick={() => onPick(s)}>{s}</button>)}</div>
-}
-
-/* ---------- numbered rows: press the number, or the arrow keys; the last row takes your own words ---------- */
-type Lines = { name: string; options: string[]; many?: boolean; picked: number[]; own: string; ownLabel: string; onChange: (picked: number[], own: string) => void }
-function NumberedLines({ name, options, many, picked, own, ownLabel, onChange }: Lines) {
-  const last = options.length
-  const field = useRef<HTMLInputElement>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const toggle = (i: number) => {
-    onChange(many ? (picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i]) : [i], own)
-    if (i === last && !picked.includes(i)) setTimeout(() => field.current?.focus())
-  }
-  const onKeyDown = (e: KeyboardEvent) => {
-    const i = Number(e.key) - 1
-    if (e.target === field.current || e.ctrlKey || e.metaKey || e.altKey || !(i >= 0 && i <= last)) return
-    e.preventDefault()
-    toggle(i)
-    if (i < last) box.current?.querySelectorAll<HTMLInputElement>('.au-line > input')[i].focus()
-  }
-  return (
-    <div ref={box} className="au-lines" onKeyDown={onKeyDown}>
-      {[...options, ownLabel].map((o, i) => <label key={o} className="au-line"><input type={many ? 'checkbox' : 'radio'} name={name} checked={picked.includes(i)} onChange={() => toggle(i)} /><kbd>{i + 1}</kbd><span>{o}</span></label>)}
-      {picked.includes(last) && <input ref={field} className="au-input" aria-label={ownLabel} placeholder="Write it here" value={own} onChange={(e) => onChange(picked, e.target.value)} />}
-    </div>
-  )
-}
-const ready = (picked: number[], own: string, last: number) => picked.length > 0 && (!picked.includes(last) || !!own.trim())
 const answers = (options: string[], picked: number[], own: string) => [...picked].sort().map((i) => options[i] ?? own.trim())
-
-export function FollowUps({ ask, options, onAsk, onSkip }: { ask: string; options: string[]; onAsk: (text: string) => void; onSkip: () => void }) {
-  const name = useId()
-  const [picked, setPicked] = useState<number[]>([0])
-  const [own, setOwn] = useState('')
-  return (
-    <form className="au-card au-follow" onSubmit={(e) => { e.preventDefault(); if (ready(picked, own, options.length)) onAsk(answers(options, picked, own)[0]) }}>
-      <fieldset><legend>{ask}</legend><NumberedLines {...{ name, options, picked, own }} ownLabel="Ask something else" onChange={(p, o) => { setPicked(p); setOwn(o) }} /></fieldset>
-      <div className="au-end"><Button variant="ghost" size="sm" onClick={onSkip}>Skip</Button><Button type="submit" variant="primary" size="sm" disabled={!ready(picked, own, options.length)}>Ask<CornerDownLeft size={14} aria-hidden="true" /></Button></div>
-    </form>
-  )
-}
 
 /* ---------- approval card: a few short questions before the work starts ---------- */
 export type Approval = { ask: string; options: string[]; many?: boolean }
@@ -262,37 +190,24 @@ export function ApprovalCard({ questions, onDone }: { questions: Approval[]; onD
   )
 }
 
-/* ---------- quiz: answer with A, B, C, D or the pointer ---------- */
+/* ---------- quiz: answer with A, B, C, D or the pointer; the answer is marked at once ---------- */
 export type Question = { ask: string; options: string[]; right: number; why: string }
 export function Quiz({ questions }: { questions: Question[] }) {
-  const name = useId()
   const [at, setAt] = useState(0)
-  const [choice, setChoice] = useState<number | null>(null)
-  const [checked, setChecked] = useState(false)
+  const [picked, setPicked] = useState<number>()
   const [score, setScore] = useState(0)
   const q = questions[at]
   const box = useFocusNext(at)
-  const restart = () => { setAt(0); setScore(0); setChoice(null); setChecked(false) }
+  const restart = () => { setAt(0); setScore(0); setPicked(undefined) }
   if (!q) return <div ref={box} className="au-card au-quiz"><h3>{score} of {questions.length} right</h3><p className="au-soft">{score === questions.length ? 'You have this. Try a harder set next.' : 'Look at the ones you missed, then try again.'}</p><div className="au-end"><Button icon={RotateCcw} onClick={restart}>Start again</Button></div></div>
-  const onKeyDown = (e: KeyboardEvent) => {
-    const i = e.key.length === 1 ? e.key.toLowerCase().charCodeAt(0) - 97 : -1
-    if (!checked && !e.ctrlKey && !e.metaKey && i >= 0 && i < q.options.length) setChoice(i)
-  }
-  const next = () => {
-    if (!checked) { setChecked(true); if (choice === q.right) setScore(score + 1) } else { setAt(at + 1); setChoice(null); setChecked(false) }
-  }
+  const done = picked !== undefined
   return (
-    <div ref={box} className="au-card au-quiz" onKeyDown={onKeyDown}>
-      <div className="au-progress-row"><Progress label="Questions" value={at + (checked ? 1 : 0)} max={questions.length} /><small>{at + 1} of {questions.length}</small></div>
-      <fieldset disabled={checked}>
-        <legend>{q.ask}</legend>
-        {q.options.map((o, i) => {
-          const mark = checked && (i === q.right ? 'right' : i === choice ? 'wrong' : undefined)
-          return <label key={o} className="au-option" data-mark={mark || undefined}><input type="radio" name={name} checked={choice === i} onChange={() => setChoice(i)} /><span>{o}</span>{mark ? <em>{mark === 'right' ? '✓ Right answer' : '✕ Your answer'}</em> : <kbd>{String.fromCharCode(65 + i)}</kbd>}</label>
-        })}
-      </fieldset>
-      <p className="au-why" role="status">{checked && `${choice === q.right ? 'Correct.' : 'Not quite.'} ${q.why}`}</p>
-      <div className="au-end"><Button variant="primary" disabled={choice === null} onClick={next}>{checked ? <>Next<ArrowRight size={16} aria-hidden="true" /></> : 'Check'}</Button></div>
+    <div ref={box} className="au-card au-quiz">
+      <div className="au-progress-row"><Progress label="Questions" value={at + (done ? 1 : 0)} max={questions.length} /><small>{at + 1} of {questions.length}</small></div>
+      <strong>{q.ask}</strong>
+      <QuizOptions label={q.ask} options={q.options} picked={picked} right={q.right} onPick={(i) => { setPicked(i); if (i === q.right) setScore(score + 1) }} />
+      <p className="au-why" role="status">{done && `${picked === q.right ? 'Correct.' : 'Not quite.'} ${q.why}`}</p>
+      <div className="au-end"><Button variant="primary" disabled={!done} onClick={() => { setAt(at + 1); setPicked(undefined) }}>Next<ArrowRight size={16} aria-hidden="true" /></Button></div>
     </div>
   )
 }

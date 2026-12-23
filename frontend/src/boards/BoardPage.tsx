@@ -1,3 +1,4 @@
+import { PickField } from '../ui/PickField'
 import { Segmented } from '../ui/Segmented'
 import '@xyflow/react/dist/style.css'
 import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, useReactFlow, ReactFlowProvider, type Connection, type EdgeChangeset, type Node, type NodeChangeset } from '@xyflow/react'
@@ -439,17 +440,17 @@ function ScenePicker({ open, onPick, onClose }: { open: boolean; onPick: (s: Sce
 function SceneList({ onPick }: { onPick: (s: Scene) => void }) {
   const [saved, setSaved] = useState<{ id: string; title: string }[]>([])
   useEffect(() => { listSavedScenes().then(setSaved).catch(() => {}) }, [])
-  const lab = useMemo(() => Object.values(LAB_SCENES), [])
-  return (
-    <div>
-      {saved.length > 0 && <><h3>Your visuals</h3>
-        <ul className="pick-list">
-          {saved.map((s) => <li key={s.id}><button type="button" onClick={() => void fetch(`/api/scenes/${s.id}`).then((r) => r.json()).then((d) => onPick(d.scene))}>{s.title}</button></li>)}
-        </ul></>}
-      <h3>Built-in visuals</h3>
-      <ul className="pick-list">{lab.map((s) => <li key={s.href}><button type="button" onClick={() => onPick(s.scene as unknown as Scene)}>{s.label}</button></li>)}</ul>
-    </div>
-  )
+  const [query, setQuery] = useState('')
+  const items = useMemo(() => [
+    ...saved.map((s) => ({ id: s.id, name: s.title, group: 'Your visuals' })),
+    ...Object.values(LAB_SCENES).map((s) => ({ id: s.href, name: s.label, group: 'Built-in visuals' })),
+  ], [saved])
+  const pick = (id: string) => {
+    const lab = Object.values(LAB_SCENES).find((s) => s.href === id)
+    if (lab) onPick(lab.scene as unknown as Scene)
+    else void fetch(`/api/scenes/${id}`).then((r) => r.json()).then((d) => onPick(d.scene))
+  }
+  return <PickField inline hideLabel label="Visuals" noun="visual" placeholder="Type a part of the name" items={items} text={query} onText={setQuery} onPick={(i) => pick(i.id)} />
 }
 
 function MaterialPicker({ open, onPick, onClose }: { open: boolean; onPick: (d: DocumentInfo) => void; onClose: () => void }) {
@@ -458,8 +459,10 @@ function MaterialPicker({ open, onPick, onClose }: { open: boolean; onPick: (d: 
 function MaterialList({ onPick }: { onPick: (d: DocumentInfo) => void }) {
   const [docs, setDocs] = useState<DocumentInfo[] | null>(null)
   useEffect(() => { fetchDocuments().then(setDocs).catch(() => setDocs([])) }, [])
-  if (docs?.length === 0) return <p className="muted">The library is empty. Upload files from the Materials library page.</p>
-  return <ul className="pick-list">{docs?.map((d) => <li key={d.id}><button type="button" onClick={() => onPick(d)}>{d.title}</button></li>)}</ul>
+  const [query, setQuery] = useState('')
+  if (!docs) return <p className="muted" role="status">Loading your files…</p>
+  if (!docs.length) return <p className="muted">The library is empty. Upload files from the Materials library page.</p>
+  return <PickField inline hideLabel label="Files" noun="file" placeholder="Type a part of the name" items={docs.map((d) => ({ id: d.id, name: d.title, kind: d.kind }))} text={query} onText={setQuery} onPick={(i) => onPick(docs.find((d) => d.id === i.id)!)} />
 }
 
 function EdgeEditor({ id, onClose }: { id: string | null; onClose: () => void }) {

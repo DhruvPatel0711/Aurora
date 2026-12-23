@@ -29,7 +29,7 @@ export type Grade = { verdict: 'correct' | 'partially_correct' | 'incorrect'; fe
 export type Card =
   | { id: string; kind: 'quiz'; mode: 'choice' | 'short'; topic: string; question: string; key_points: string[]; options?: string[]; correct_index?: number; explanation?: string; picked?: number; text?: string; grade?: Grade }
   | { id: string; kind: 'quiz'; topic: string; questions: QuizItem[]; submitted?: boolean; mode?: undefined }
-  | { id: string; kind: 'choices'; question: string; options: string[]; picked?: number }
+  | { id: string; kind: 'choices'; question: string; options: string[]; picked?: number; own?: string }
   | { id: string; kind: 'practice'; topic: string; problems: Problem[] }
   | { id: string; kind: 'math'; operation: string; variable: string; input: string; result_latex: string; result_text: string; steps: { text: string; latex: string }[]; plot: string | null }
   | { id: string; kind: 'file'; name: string; size: number; file_id: string; skill: string }

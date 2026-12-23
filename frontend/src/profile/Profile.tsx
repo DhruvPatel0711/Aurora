@@ -1,3 +1,4 @@
+import { PickField } from '../ui/PickField'
 import { Swatches } from '../ui/Swatches'
 import { Switch } from '../ui/Switch'
 import { Select } from '../ui/Select'
@@ -13,6 +14,7 @@ import { getProfile, saveProfile, type Profile as Data } from './api'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 
+const LANGUAGES = ['English', 'Hindi', 'Gujarati', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese'].map((name) => ({ id: name, name }))
 const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data'] as const
 type Tab = (typeof TABS)[number]
 
@@ -90,8 +92,7 @@ export function Profile() {
                 <input id="p-name" value={form.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} placeholder="Your name" />
               </Row>
               <Row label="Answer in" help="The language the tutor writes and speaks in." htmlFor="p-lang">
-                <input id="p-lang" list="languages" value={form.language} maxLength={40} onChange={(e) => set({ language: e.target.value })} placeholder="English" />
-                <datalist id="languages">{['English', 'Hindi', 'Gujarati', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese'].map((l) => <option key={l} value={l} />)}</datalist>
+                <PickField id="p-lang" free hideLabel label="Answer in" noun="language" placeholder="English" maxLength={40} items={LANGUAGES} text={form.language} onText={(language) => set({ language })} />
               </Row>
               <Row label="Your level" help="Where explanations should start." htmlFor="p-level">
                 <div className="level">

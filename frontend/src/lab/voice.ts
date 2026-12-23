@@ -42,6 +42,19 @@ export function chunks(text: string): Chunk[] {
   return out.filter((c) => c.text.trim())
 }
 
+/** The whole sentence that holds the character at `at`; '' when the voice does not say where it is (-1). */
+export function sentenceAt(text: string, at: number): string {
+  if (at < 0) return ''
+  let start = 0
+  for (const c of chunks(text)) {
+    const end = c.start + c.text.length
+    if (!c.last) continue
+    if (at < end) return text.slice(start, end).trim()
+    start = end
+  }
+  return text.slice(start).trim()
+}
+
 // ---- which voice: natural (Kokoro, offline on this computer) or the browser's own -----------------
 
 export type VoiceStatus = { available: boolean; voices: { id: string; label: string }[] }

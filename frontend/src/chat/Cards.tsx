@@ -9,6 +9,9 @@ import { checkAnswer, downloadDocument, gradeSet, gradeShort, recordAnswer, type
 import { friendly } from '../ui/ErrorNote'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { Button } from '../ui/Button'
+import { FollowUps } from '../ui/FollowUps'
+import { QuizOptions } from '../ui/QuizOptions'
+import { useFocusNext } from '../ui/useFocusNext'
 
 type Of<K extends Card['kind']> = Extract<Card, { kind: K }>
 type Props<K extends Card['kind']> = { card: Of<K>; onChange: (c: Card) => void; onAsk: (text: string) => void; conversationId: string | null; busy: boolean }
@@ -48,6 +51,7 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
   const isAnswered = (q: QuizItem) => (q.mode === 'choice' ? q.picked !== undefined : !!q.grade)
   const isRight = (q: QuizItem) => (q.mode === 'choice' ? q.picked === q.correct_index : q.grade?.verdict === 'correct')
   const [at, setAt] = useState(() => Math.max(0, Math.min(qs.length - 1, qs.findIndex((q) => !isAnswered(q)) < 0 ? qs.length - 1 : qs.findIndex((q) => !isAnswered(q)))))
+  const step = useFocusNext(at)
   const [dir, setDir] = useState<'next' | 'back'>('next')
   const [explain, setExplain] = useState<Set<number>>(new Set())
   const showKey = `tutor-quiz-all-${card.id}`
@@ -96,20 +100,7 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
     <>
       <p className="card-q"><span className="muted">{i + 1}.</span> {q.question}</p>
       {q.mode === 'choice' ? (
-        <ul className="options">
-          {q.options?.map((o, k) => {
-            const state = q.picked === undefined ? '' : k === q.correct_index ? ' right' : k === q.picked ? ' wrong' : ''
-            return (
-              <li key={k}>
-                <button type="button" className={`option${state}`} disabled={q.picked !== undefined} aria-pressed={q.picked === k} onClick={() => pick(i, k)}>
-                  <span className="letter">{'ABCD'[k]}</span><span>{o}</span>
-                  {state === ' right' && <Check size={16} aria-label="correct answer" />}
-                  {state === ' wrong' && <X size={16} aria-label="your answer, not correct" />}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <QuizOptions label={q.question} options={q.options ?? []} picked={q.picked} right={q.correct_index} onPick={(k) => pick(i, k)} />
       ) : (
         <>
           <textarea aria-label={`Your answer to question ${i + 1}`} rows={2} value={q.text ?? ''} disabled={!!q.grade || grading} placeholder="Answer in a sentence or two" onChange={(e) => set(i, { text: e.target.value })} />
@@ -160,7 +151,7 @@ function QuizSetCard({ card, onChange, onAsk, conversationId, busy }: { card: Qu
       {all ? (
         <ol className="quiz-items">{qs.map((q, i) => <li key={i} className="quiz-item">{question(q, i)}</li>)}</ol>
       ) : (
-        <div className="quiz-step" key={at} data-dir={dir}>
+        <div ref={step} className="quiz-step" key={at} data-dir={dir}>
           {question(qs[at], at)}
           {at > 0 && !isAnswered(qs[at]) && <Button variant="link" size="sm" className="quiz-back" onClick={() => go(at - 1)}>Back</Button>}
         </div>
@@ -206,21 +197,7 @@ function QuizCard({ card, onChange, onAsk, conversationId, busy }: Omit<Props<'q
       <p className="card-kicker"><HelpCircle size={14} aria-hidden="true" /> Quick check · {card.topic}</p>
       <p className="card-q">{card.question}</p>
       {card.mode === 'choice' ? (
-        <ul className="options">
-          {card.options?.map((o, i) => {
-            const state = card.picked === undefined ? '' : i === card.correct_index ? ' right' : i === card.picked ? ' wrong' : ''
-            return (
-              <li key={o}>
-                <button type="button" className={`option${state}`} disabled={card.picked !== undefined} aria-pressed={card.picked === i} onClick={() => pick(i)}>
-                  <span className="letter">{'ABCD'[i]}</span>
-                  <span>{o}</span>
-                  {state === ' right' && <Check size={16} aria-label="correct answer" />}
-                  {state === ' wrong' && <X size={16} aria-label="your answer, not correct" />}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <QuizOptions label={card.question} options={card.options ?? []} picked={card.picked} right={card.correct_index} onPick={pick} />
       ) : (
         <div className="answer-row">
           <textarea aria-label="Your answer" rows={3} value={text} disabled={!!card.grade} placeholder="Answer in a few sentences" onChange={(e) => setText(e.target.value)} />
@@ -248,18 +225,17 @@ function QuizCard({ card, onChange, onAsk, conversationId, busy }: Omit<Props<'q
   )
 }
 
+/** The tutor asks before it answers: pick a numbered row, write your own, or skip it for now. */
 function ChoicesCard({ card, onChange, onAsk, busy }: Props<'choices'>) {
+  const [skipped, setSkipped] = useState(false)
+  const box = useFocusNext(skipped ? 1 : 0)
+  const said = card.own ?? card.options[card.picked ?? -1]
   return (
-    <section className="card choices" aria-label="Choose an option">
-      <p className="card-q">{card.question}</p>
-      <div className="card-actions">
-        {card.options.map((o, i) => (
-          <Button key={o} size="sm" disabled={busy || card.picked !== undefined} aria-pressed={card.picked === i}
-            onClick={() => { onChange({ ...card, picked: i }); onAsk(o) }}>
-            {o}
-          </Button>
-        ))}
-      </div>
+    <section ref={box} className="card choices" aria-label="Choose an option">
+      {said !== undefined ? <><p className="card-q">{card.question}</p><p className="choice-said"><Check size={16} aria-hidden="true" /> {said}</p></>
+        : skipped ? <><p className="card-q">{card.question}</p><Button variant="link" size="sm" onClick={() => setSkipped(false)}>Answer this</Button></>
+        : <FollowUps ask={card.question} options={card.options} busy={busy} onSkip={() => setSkipped(true)}
+            onAsk={(text, row) => { onChange({ ...card, ...(row === null ? { own: text } : { picked: row }) }); onAsk(text) }} />}
     </section>
   )
 }
@@ -298,7 +274,10 @@ function ProblemRow({ problem: p, index, onChange }: { problem: Problem; index: 
   const shown = p.hintsShown ?? 0
   return (
     <li>
-      <p className="card-q">{p.question}</p>
+      <p className="card-q au-task" data-on={p.correct || undefined}>
+        <span className="au-task-mark" role="img" aria-label={p.correct ? 'Solved' : 'Not solved yet'}>{p.correct && <Check size={14} aria-hidden="true" />}</span>
+        <span><span className="au-task-text">{p.question}</span></span>
+      </p>
       <div className="answer-inline">
         <input aria-label={`Answer to problem ${index + 1}`} value={text} disabled={p.correct} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) void check() }} />

@@ -1,3 +1,4 @@
+import { Chain } from '../ui/Chain'
 import { Handle, NodeResizer, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -119,12 +120,11 @@ function MarkdownNote({ block }: { block: Block }) {
   return (
     <div className="note-markdown" onDoubleClick={() => !streaming && setEditing(true)}>
       {question && <p className="note-question">{question}</p>}
-      {streaming && !text && <p className="note-thinking live" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span> {steps.at(-1) ?? 'Thinking…'}</p>}
+      {streaming && !text && steps.length > 0 && <Chain steps={steps.map((s) => ({ title: s }))} at={steps.length - 1} title="Thinking it through" />}
+      {streaming && !text && !steps.length && <p className="note-thinking" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span> Thinking…</p>}
       {!streaming && (steps.length > 0 || seen) && (
-        <details className="note-thinking">
-          <summary>{steps.length ? `${steps.length} step${steps.length === 1 ? '' : 's'} behind this answer` : 'What the tutor looked at'}</summary>
-          <ol>{steps.map((s, i) => <li key={i}>{s}</li>)}{seen && <li>{seen}</li>}</ol>
-        </details>
+        <Chain folded steps={[...steps, ...(seen ? [seen] : [])].map((s) => ({ title: s }))} at={Infinity}
+          title={steps.length ? `${steps.length} step${steps.length === 1 ? '' : 's'} behind this answer` : 'What the tutor looked at'} />
       )}
       {text ? <Markdown text={text} /> : !streaming && !error && <p className="muted">Empty note</p>}
       {streaming && text && <span className="note-cursor" aria-hidden="true" />}

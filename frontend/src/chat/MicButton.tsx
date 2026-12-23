@@ -1,5 +1,6 @@
 import { Mic, Square } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { cx } from '../ui/cx'
 
 async function transcribe(blob: Blob): Promise<string> {
   const body = new FormData()
@@ -55,7 +56,7 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
     <>
       <button
         type="button"
-        className="mic secondary"
+        className={cx('au-icon au-round', state === 'recording' && 'au-live')}
         onClick={state === 'recording' ? stop : start}
         disabled={disabled || state === 'working'}
         aria-busy={state === 'working'}

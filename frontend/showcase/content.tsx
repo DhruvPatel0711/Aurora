@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, Captions, ChevronRight, CircleAlert, CircleCheck, FileAudio, FileImage, FileText, Pause, Play, Plus, RotateCcw, Search, TriangleAlert, Upload, X, type LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { AnswerPlayer as Reading } from '../src/ui/AnswerPlayer'
 import { Progress } from './chat'
 import { Button, cx, IconButton, Rolling, Select, Spinner, useFocusNext, type Option } from './controls'
 
@@ -44,7 +45,7 @@ export function PlayerBar({ steps, length }: { steps: string[]; length: number }
   )
 }
 
-/** Reads an answer out and marks the sentence being read. A sentence takes time by its length. */
+/** The app's player, with a sample timer in place of a voice. A sentence takes time by its length. */
 export function AnswerPlayer({ title, sentences, length }: { title: string; sentences: string[]; length: number }) {
   const { t, play, line, speed } = usePlay(length)
   const total = sentences.join('').length
@@ -53,8 +54,7 @@ export function AnswerPlayer({ title, sentences, length }: { title: string; sent
   return (
     <div className="au-card au-player-wrap">
       <h3>{title}</h3>
-      <div className="au-player bare" role="group" aria-label={title}>{play}{line('Position in the answer')}<time>{clock(t)} / {clock(length)}</time>{speed}</div>
-      <p>{sentences.map((s, i) => <Fragment key={s}><span className="au-said" aria-current={i === now || undefined}>{s}</span> </Fragment>)}</p>
+      <Reading title={title} sentences={sentences} now={now} controls={<>{play}{line('Position in the answer')}<time>{clock(t)} / {clock(length)}</time>{speed}</>} />
     </div>
   )
 }

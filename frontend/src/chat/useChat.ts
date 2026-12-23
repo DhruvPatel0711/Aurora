@@ -29,6 +29,7 @@ export function useChat() {
   const [status, setStatus] = useState<string | null>(null)
   const pendingSources = useRef<Source[] | null>(null)
   const pendingActivity = useRef<ActivityStep[]>([])
+  const [steps, setSteps] = useState<ActivityStep[]>([]) // the same list, for the page while no answer is there yet
   const pendingLesson = useRef<Scene | null>(null)
   const pendingCards = useRef<Card[]>([])
   const ws = useRef<WebSocket | null>(null)
@@ -67,6 +68,7 @@ export function useChat() {
     pendingLesson.current = null
     pendingCards.current = []
     pendingActivity.current = []
+    setSteps([])
     if (t) useChats.getState().letGo(t.id, cutOff)
   }, [])
 
@@ -85,6 +87,11 @@ export function useChat() {
         }
         return
       }
+      // read now: a whole answer can arrive before React runs the updates below, and its end clears these
+      const activity = pendingActivity.current
+      const lesson = pendingLesson.current
+      const sources = pendingSources.current
+      const earlier = pendingCards.current
       if (e.type === 'conversation') {
         if (t) t.id = e.id
         useChats.getState().setAnswering(e.id)
@@ -96,6 +103,7 @@ export function useChat() {
         setStatus(e.text)
       } else if (e.type === 'activity') {
         pendingActivity.current = [...pendingActivity.current, { agent: e.agent, text: e.text }]
+        setSteps(pendingActivity.current)
         setStatus(e.text)
       } else if (e.type === 'insert_steps') {
         setDetour((d) => ({ steps: e.steps, n: (d?.n ?? 0) + 1 }))
@@ -108,7 +116,7 @@ export function useChat() {
         setMessages((m) =>
           m.some((x) => x.id === 'streaming')
             ? m.map((x) => (x.id === 'streaming' ? { ...x, lesson: e.scene } : x))
-            : [...m, { id: 'streaming', role: 'assistant', content: '', lesson: e.scene, activity: pendingActivity.current }],
+            : [...m, { id: 'streaming', role: 'assistant', content: '', lesson: e.scene, activity }],
         )
       } else if (e.type === 'card') {
         pendingCards.current = [...pendingCards.current, e.card]
@@ -116,7 +124,7 @@ export function useChat() {
         setMessages((m) =>
           m.some((x) => x.id === 'streaming')
             ? m.map((x) => (x.id === 'streaming' ? { ...x, cards } : x))
-            : [...m, { id: 'streaming', role: 'assistant', content: '', cards, activity: pendingActivity.current }],
+            : [...m, { id: 'streaming', role: 'assistant', content: '', cards, activity }],
         )
       } else if (e.type === 'sources') {
         pendingSources.current = e.items
@@ -136,10 +144,10 @@ export function useChat() {
               id: 'streaming',
               role: 'assistant',
               content: e.text,
-              sources: pendingSources.current,
-              activity: pendingActivity.current,
-              lesson: pendingLesson.current,
-              cards: pendingCards.current.length ? pendingCards.current : null,
+              sources,
+              activity,
+              lesson,
+              cards: earlier.length ? earlier : null,
             },
           ]
         })
@@ -252,5 +260,5 @@ export function useChat() {
 
   const answering = useChats((s) => s.answering)
   const here = elsewhere || (streaming && answering === activeId) // the answer belongs to the chat on screen
-  return { ensureConversation, updateCard, conversations, activeId, messages, streaming: streaming || elsewhere, here, connected, error, status: here ? status : null, pointer, detour, send, open }
+  return { ensureConversation, updateCard, conversations, activeId, messages, streaming: streaming || elsewhere, here, connected, error, status: here ? status : null, steps: here ? steps : [], pointer, detour, send, open }
 }

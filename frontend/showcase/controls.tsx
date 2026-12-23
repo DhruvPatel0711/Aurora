@@ -3,7 +3,7 @@ import { Slider as AppSlider } from '../src/ui/Slider'
 import { Swatches } from '../src/ui/Swatches'
 import { vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 
 // Chosen components live in src/ui; this file shows them and keeps the ones that were not picked.
 export { cx } from '../src/ui/cx'
@@ -40,17 +40,7 @@ export function VerticalSlider({ label, min, max, step = 1, value, onChange, for
 export { useDismiss, useList } from '../src/ui/popup'
 export { Select, type Option } from '../src/ui/Select'
 
-/** When `at` moves on, the control that had focus is gone or disabled: this puts focus on the first control of the next one. */
-export function useFocusNext(at: number) {
-  const box = useRef<HTMLElement>(null)
-  const last = useRef(at)
-  useEffect(() => {
-    if (last.current === at) return
-    last.current = at
-    box.current?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
-  }, [at])
-  return (el: HTMLElement | null) => { box.current = el }
-}
+export { useFocusNext } from '../src/ui/useFocusNext'
 export { Switch } from '../src/ui/Switch'
 export { Checkbox } from '../src/ui/Checkbox'
 export { Swatches } from '../src/ui/Swatches'

@@ -2,8 +2,10 @@ import { AlertCircle, ArrowUp, Check, FileAudio, FileImage, FileSpreadsheet, Fil
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type Attached } from './images'
 import type { Import } from './imports'
-import { MaterialPicker, mentionAt } from './MaterialPicker'
+import { mentionAt, useMaterialPicker } from './MaterialPicker'
 import { MicButton } from './MicButton'
+import { Chips } from '../ui/Chips'
+import { cx } from '../ui/cx'
 import { Menu, type MenuItem } from '../ui/Menu'
 import type { DocumentInfo } from './socket'
 
@@ -45,6 +47,7 @@ export function Composer({
   focus = [],
   onFocus,
   onDrawOn,
+  starters,
 }: {
   value: string
   onChange: (v: string) => void
@@ -61,15 +64,21 @@ export function Composer({
   focus?: DocumentInfo[] // materials picked for this message with @
   onFocus?: (docs: DocumentInfo[]) => void
   onDrawOn?: (index: number) => void // open a picture in the sketch pad
+  starters?: { label: string; text: string; icon?: LucideIcon }[] // ways to start, under the box
 }) {
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const [dragging, setDragging] = useState(false)
   const mention = onFocus ? mentionAt(value) : null
-  const pickerKeys = useRef<((e: React.KeyboardEvent) => boolean) | null>(null)
   const pick = (d: DocumentInfo) => {
     onFocus?.([...focus, d])
     onChange(value.replace(/@[^\s@]*$/, ''))
+    box.current?.focus()
+  }
+  const files = useMaterialPicker(mention, focus.map((d) => d.id), pick)
+  const start = (text: string) => {
+    const mine = value.trim()
+    onChange(mine && !starters?.some((s) => s.text === mine) ? `${mine} ${text}` : text) // another starter takes its place, your own words stay
     box.current?.focus()
   }
   const items: MenuItem[] = [{ label: 'Files and pictures', hotkey: 'F', hint: 'or paste or drop them', icon: Paperclip, onPick: () => picker.current?.click() }, ...menu]
@@ -108,7 +117,7 @@ export function Composer({
         }
       }}
     >
-      <form className={`composer${dragging ? ' dragging' : ''}`} onSubmit={(e) => { e.preventDefault(); onSend() }}>
+      <form className={cx('au-composer', dragging && 'dragging')} onSubmit={(e) => { e.preventDefault(); onSend() }}>
         {tray && (
           <ul className="tray" aria-label="Attached">
             {pictures.map((p, i) => (
@@ -157,9 +166,9 @@ export function Composer({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (mention !== null && pickerKeys.current?.(e)) { e.preventDefault(); return }
+            if (files.onKey(e)) return
             if (mention !== null && e.key === 'Escape') { onChange(value.replace(/@([^\s@]*)$/, '$1')); return }
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault()
               onSend()
             }
@@ -168,21 +177,25 @@ export function Composer({
           rows={1}
           aria-label="Message"
           aria-describedby="composer-keys"
+          aria-autocomplete={onFocus ? 'list' : undefined}
+          aria-controls={files.listId}
+          aria-activedescendant={files.active}
         />
-        {mention !== null && <MaterialPicker query={mention} exclude={focus.map((d) => d.id)} onPick={pick} keyRef={pickerKeys} />}
+        {files.popup}
         <p id="composer-keys" className="sr-only">Enter sends, Shift and Enter starts a new line, and the slash key jumps here from anywhere.</p>
-        <div className="composer-bar">
+        <div className="au-composer-row">
           <input ref={picker} type="file" multiple hidden aria-label="Attach files"
             onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
-          <Menu label="Add" side="top" className="attach plus-btn" title="Add files, materials or a sketch" disabled={busy} items={items} trigger={<Plus size={18} aria-hidden="true" />} />
+          <Menu label="Add" side="top" className="au-btn au-round" title="Add files, materials or a sketch" disabled={busy} items={items} trigger={<Plus size={18} aria-hidden="true" />} />
           {tools}
-          <span className="composer-gap" />
+          <span className="au-grow" />
           <MicButton disabled={busy} onText={(t) => onChange(value ? `${value} ${t}` : t)} />
-          <button type="submit" className={`send${value.trim() || pictures.length ? ' ready' : ''}`} aria-label={busy ? 'Waiting for the answer' : 'Send'} title="Send (Enter)" disabled={busy || (!value.trim() && pictures.length === 0)} aria-busy={busy}>
+          <button type="submit" className="au-btn primary au-round" aria-label={busy ? 'Waiting for the answer' : 'Send'} title="Send (Enter)" disabled={busy || (!value.trim() && pictures.length === 0)} aria-busy={busy}>
             <ArrowUp size={18} aria-hidden="true" />
           </button>
         </div>
       </form>
+      {starters && <Chips centre label="Ways to start" chips={starters.map((s) => ({ label: s.label, icon: s.icon, onPick: () => start(s.text) }))} />}
       {pictureError && <p className="hint warn composer-note" role="alert">{pictureError}</p>}
     </div>
   )
