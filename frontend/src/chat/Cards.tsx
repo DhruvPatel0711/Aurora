@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import katex from 'katex'
 import { Check, ChevronRight, Download, FileText, HelpCircle, Lightbulb, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -395,9 +396,7 @@ function DocumentCard({ card }: { card: Of<'document'> }) {
           <h3>{card.title}</h3>
         </div>
         <div className="doc-get">
-          <select aria-label="File type" value={fmt} onChange={(e) => setFmt(e.target.value as typeof fmt)}>
-            {choices.map((c) => <option key={c} value={c}>{FORMAT_NAMES[c]}</option>)}
-          </select>
+          <Select inline hideLabel label="File type" value={fmt} onChange={(v) => setFmt(v as typeof fmt)} options={choices.map((c) => ({ id: c, label: FORMAT_NAMES[c] }))} />
           <Button variant="primary" onClick={() => void get()}><Download size={15} aria-hidden="true" /> Download</Button>
         </div>
       </header>

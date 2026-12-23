@@ -1,3 +1,4 @@
+import { choose } from '../test-choose'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import queueing from '../fixtures/scenes/queueing-poc.json'
 import { Lab } from './Lab'
@@ -52,7 +53,7 @@ test('capacity is locked while running, with the reason, and free again when pau
 
 test('choosing a scenario sets the input values', () => {
   render(<Lab />)
-  fireEvent.change(screen.getByLabelText('Scenario'), { target: { value: 'overload' } })
+  choose('Scenario', 'Overload')
   expect(screen.getByText('3.0 customers/s')).toBeInTheDocument()
   expect(screen.getByText('Arrivals exceed what the server can handle.')).toBeInTheDocument()
 })

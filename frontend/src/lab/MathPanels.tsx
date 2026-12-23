@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { useMemo, useState } from 'react'
@@ -126,15 +127,17 @@ function StoreControl({ control, store }: { control: NonNullable<Overlays['contr
   }
   return (
     <div className="control">
-      <label htmlFor={control.id}>
-        {control.label}
-        {control.kind !== 'choice' && <span className="control-value">{show(def, value)}</span>}
-      </label>
+      {control.kind !== 'choice' && (
+        <label htmlFor={control.id}>
+          {control.label}
+          <span className="control-value">{show(def, value)}</span>
+        </label>
+      )}
       {control.kind === 'choice' ? (
-        <select id={control.id} value={String(value)} onChange={(e) => change(e.target.value)}>
-          {!control.options?.some((o) => o.value === value) && <option value={String(value)}>Custom ({show(def, value)})</option>}
-          {control.options?.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
-        </select>
+        <Select label={control.label} value={String(value)} onChange={change} options={[
+          ...(control.options?.some((o) => o.value === value) ? [] : [{ id: String(value), label: `Custom (${show(def, value)})` }]),
+          ...(control.options ?? []).map((o) => ({ id: String(o.value), label: o.label })),
+        ]} />
       ) : control.kind === 'slider' ? (
         <Slider
           id={control.id}

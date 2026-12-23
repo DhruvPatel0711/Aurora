@@ -1,6 +1,7 @@
 // The lesson player: a stage you can turn and zoom, a timeline of scenes, video-style controls,
 // and an explanation beside it. Everything here is generic: it reads the scene's steps, their
 // kinds, callouts and numbers, never a particular lesson.
+import { Select } from '../ui/Select'
 import {
   AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Captions, Flag, Lightbulb, ListChecks, Maximize, Minimize, Pause, Play,
   RotateCcw, Volume2, VolumeX, Workflow, Wrench, type LucideIcon,
@@ -64,13 +65,8 @@ function VoicePick() {
   if (!status?.available) return null
   const value = pref.engine === 'browser' ? 'browser' : pref.voice
   return (
-    <label className="speed-pick" title="Narration voice">
-      <span className="sr-only">Narration voice</span>
-      <select value={value} aria-label="Voice" onChange={(e) => (e.target.value === 'browser' ? setVoicePref({ engine: 'browser' }) : setVoicePref({ engine: 'natural', voice: e.target.value }))}>
-        {status.voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-        <option value="browser">Browser voice</option>
-      </select>
-    </label>
+    <Select inline hideLabel label="Voice" title="Narration voice" value={value} onChange={(v) => setVoicePref(v === 'browser' ? { engine: 'browser' } : { engine: 'natural', voice: v })}
+      options={[...status.voices.map((v) => ({ id: v.id, label: v.label })), { id: 'browser', label: 'Browser voice' }]} />
   )
 }
 
@@ -201,12 +197,7 @@ export function ControlBar({
         <IconButton icon={muted ? VolumeX : Volume2} label={muted ? 'Narration voice off' : 'Narration voice on'} title="Narration voice (M)" aria-pressed={!muted} onClick={() => playback.setMuted(!muted)} />
       )}
       <IconButton icon={Captions} label="Captions" title="Captions (C)" aria-pressed={captions} onClick={() => playback.setCaptions(!captions)} />
-      <label className="speed-pick" title="Narration and animation speed">
-        <span className="sr-only">Narration and animation speed</span>
-        <select value={speed} onChange={(e) => playback.setSpeed(Number(e.target.value))} aria-label="Speed">
-          {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
-        </select>
-      </label>
+      <Select inline hideLabel label="Speed" title="Narration and animation speed" value={String(speed)} onChange={(v) => playback.setSpeed(Number(v))} options={SPEEDS.map((s) => ({ id: String(s), label: `${s}×` }))} />
       <VoicePick />
       <IconButton icon={RotateCcw} label="Start the lesson again" title="Start again" onClick={playback.restart} />
       {fullscreen.available && (

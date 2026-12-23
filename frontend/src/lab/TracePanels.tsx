@@ -1,4 +1,5 @@
 // Panels that show a trace model. Each one reads the current frame; none of them runs an algorithm.
+import { Select } from '../ui/Select'
 import { useState } from 'react'
 import { ALGORITHMS, NAMES, parseValues, randomValues } from '../engine/algorithms/sort'
 import { GRAPH_NAMES } from '../engine/algorithms/graph'
@@ -190,19 +191,14 @@ export function TraceControls({ player, state, scene }: { player: TracePlayer; s
         <Button size="sm" variant="primary" onClick={() => player.next()} disabled={state.atEnd || state.asking}>Step →</Button>
         <Button size="sm" onClick={() => (state.running ? player.pause() : player.start())} disabled={state.atEnd}>{state.running ? 'Pause' : 'Run'}</Button>
         <Button size="sm" onClick={() => player.reset()}>Reset</Button>
-        <label className="speed">Speed
-          <select value={state.speed} onChange={(e) => player.setSpeed(Number(e.target.value))}>
-            {[0.5, 1, 2, 4].map((s) => <option key={s} value={s}>{s}×</option>)}
-          </select>
-        </label>
+        <div className="speed">
+          <Select inline label="Speed" value={String(state.speed)} onChange={(v) => player.setSpeed(Number(v))} options={[0.5, 1, 2, 4].map((s) => ({ id: String(s), label: `${s}×` }))} />
+        </div>
       </div>
       <p className="clock">Step {state.index + 1} of {state.total}</p>
       {kinds.has('algorithm') && (
         <div className="control">
-          <label htmlFor="trace-algorithm">Algorithm</label>
-          <select id="trace-algorithm" value={state.spec.algorithm} onChange={(e) => player.reconfigure({ algorithm: e.target.value })}>
-            {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
+          <Select label="Algorithm" value={state.spec.algorithm} onChange={(algorithm) => player.reconfigure({ algorithm })} options={options.map((o) => ({ id: o.id, label: o.name }))} />
         </div>
       )}
       {sort && kinds.has('values') && (

@@ -1,9 +1,9 @@
-import { Check, ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { NumberField as AppNumberField } from '../src/ui/NumberField'
 import { Slider as AppSlider } from '../src/ui/Slider'
 import { cx, vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 // Chosen components live in src/ui; this file shows them and keeps the ones that were not picked.
 export { cx } from '../src/ui/cx'
@@ -37,40 +37,9 @@ export function VerticalSlider({ label, min, max, step = 1, value, onChange, for
   )
 }
 
-/* ---------- lists that open: one highlight that glides under the pointer and jumps for the keyboard ---------- */
-export function useList(open: boolean, count: number, pick: (i: number) => void) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState({ i: 0, keys: true })
-  const active = Math.min(at.i, count - 1)
-  useLayoutEffect(() => {
-    const box = ref.current
-    if (!open || !box) return
-    const row = box.querySelectorAll<HTMLElement>('[data-row]')[active]
-    box.toggleAttribute('data-keys', at.keys)
-    box.style.setProperty('--glide-y', `${row?.offsetTop ?? 0}px`)
-    box.style.setProperty('--glide-h', `${row?.offsetHeight ?? 0}px`)
-    if (row && at.keys) {
-      if (row.offsetTop < box.scrollTop) box.scrollTop = row.offsetTop - 28
-      else if (row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = row.offsetTop + row.offsetHeight - box.clientHeight + 4
-    }
-  })
-  return {
-    ref,
-    active,
-    go: (i: number) => setAt({ i, keys: true }),
-    hover: (i: number) => { if (i !== active) setAt({ i, keys: false }) },
-    /** Arrow keys, Home, End and Enter. True when the key was used. */
-    onKey: (e: KeyboardEvent) => {
-      if (!count) return false
-      const to = { ArrowDown: (active + 1) % count, ArrowUp: (active - 1 + count) % count, Home: 0, End: count - 1 }[e.key]
-      if (to === undefined && e.key !== 'Enter') return false
-      e.preventDefault()
-      if (to === undefined) pick(active)
-      else setAt({ i: to, keys: true })
-      return true
-    },
-  }
-}
+export { useDismiss, useList } from '../src/ui/popup'
+export { Select, type Option } from '../src/ui/Select'
+
 /** When `at` moves on, the control that had focus is gone or disabled: this puts focus on the first control of the next one. */
 export function useFocusNext(at: number) {
   const box = useRef<HTMLElement>(null)
@@ -82,60 +51,6 @@ export function useFocusNext(at: number) {
   }, [at])
   return (el: HTMLElement | null) => { box.current = el }
 }
-/** Closes a popup when focus or a press lands outside of `ref`. */
-export function useDismiss(open: boolean, close: () => void) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close() }
-    addEventListener('pointerdown', down)
-    return () => removeEventListener('pointerdown', down)
-  })
-  return { ref, onBlur: (e: FocusEvent) => { if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close() } }
-}
-
-export type Option = { id: string; label: string; group?: string; disabled?: boolean }
-export function Select({ label, options, value, onChange, tickFirst }: { label: string; options: Option[]; value: string; onChange: (id: string) => void; tickFirst?: boolean }) {
-  const id = useId()
-  const [open, setOpen] = useState(false)
-  const rows = options.filter((o) => !o.disabled)
-  const pick = (i: number) => { onChange(rows[i].id); setOpen(false) }
-  const list = useList(open, rows.length, pick)
-  const box = useDismiss(open, () => setOpen(false))
-  const show = () => { list.go(Math.max(0, rows.findIndex((o) => o.id === value))); setOpen(true) }
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (!open) { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show() } return }
-    if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
-    else if (e.key === ' ') { e.preventDefault(); pick(list.active) }
-    else if (!list.onKey(e) && e.key.length === 1) {
-      const from = [...rows.keys()].map((i) => (list.active + 1 + i) % rows.length)
-      const hit = from.find((i) => rows[i].label.toLowerCase().startsWith(e.key.toLowerCase()))
-      if (hit !== undefined) list.go(hit)
-    }
-  }
-  return (
-    <div className="au-field au-anchor" {...box}>
-      <span id={`${id}-l`} className="au-label">{label}</span>
-      <button type="button" className="au-select" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={`${id}-list`} aria-labelledby={`${id}-l ${id}-v`} aria-activedescendant={open ? `${id}-${rows[list.active]?.id}` : undefined} onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKeyDown}>
-        <span id={`${id}-v`}>{options.find((o) => o.id === value)?.label ?? 'Choose'}</span><ChevronDown size={16} aria-hidden="true" />
-      </button>
-      <div ref={list.ref} className={cx('au-pop au-list full', tickFirst && 'tick-first')} id={`${id}-list`} role="listbox" aria-labelledby={`${id}-l`} data-open={open || undefined}>
-        {options.map((o, k) => {
-          const i = rows.indexOf(o)
-          return (
-            <Fragment key={o.id}>
-              {o.group && o.group !== options[k - 1]?.group && <div className="au-list-head" role="presentation">{o.group}</div>}
-              <div id={`${id}-${o.id}`} role="option" className="au-row" data-row={o.disabled ? undefined : ''} aria-selected={o.id === value} aria-disabled={o.disabled || undefined} onPointerMove={() => i >= 0 && list.hover(i)} onClick={() => i >= 0 && pick(i)}>
-                <span className="au-row-text">{o.label}</span>{o.id === value && <Check size={15} aria-hidden="true" />}
-              </div>
-            </Fragment>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 /* ---------- switch, checkbox, swatches: native inputs, drawn ---------- */
 export function Switch({ label, hint, checked, onChange, disabled, accent }: { label: string; hint?: string; checked: boolean; onChange?: (on: boolean) => void; disabled?: boolean; accent?: boolean }) {
   return (

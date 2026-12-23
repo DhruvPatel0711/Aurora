@@ -1,3 +1,4 @@
+import { choose } from '../test-choose'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Cards } from './Cards'
@@ -63,7 +64,7 @@ test('a document card previews the text and downloads the chosen file type', asy
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }))
   setup({ id: 'd', kind: 'document', format: 'docx', title: 'Guide', markdown: '## Part\n\nHello' })
   expect(screen.getByRole('heading', { name: 'Part' })).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('File type'), { target: { value: 'pdf' } })
+  choose('File type', /PDF/)
   fireEvent.click(screen.getByRole('button', { name: /Download/ }))
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/exports', expect.objectContaining({ body: expect.stringContaining('"format":"pdf"') })))
 })

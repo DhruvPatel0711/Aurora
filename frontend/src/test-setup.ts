@@ -1,1 +1,11 @@
 import '@testing-library/jest-dom/vitest'
+
+// jsdom has no popovers or modal dialogs yet: enough of them to show and hide.
+Object.assign(HTMLElement.prototype, {
+  showPopover(this: HTMLElement) { this.style.display = 'block' },
+  hidePopover(this: HTMLElement) { this.style.display = '' },
+})
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) { this.open = true },
+  close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')) },
+})

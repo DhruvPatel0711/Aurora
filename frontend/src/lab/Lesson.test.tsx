@@ -1,3 +1,4 @@
+import { choose } from '../test-choose'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { Lab } from './Lab'
@@ -162,7 +163,7 @@ test('guided mode off narrates one scene and stops; speed changes the speaking r
   const { spoken } = fakeVoice()
   render(<Lab name="dns" />)
   fireEvent.click(screen.getByRole('switch', { name: /Guided mode/ })) // off
-  fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '1.5' } })
+  choose('Speed', '1.5×')
   fireEvent.click(screen.getByRole('button', { name: 'Play' }))
   expect(spoken[0].rate).toBeGreaterThan(1.35) // a little shaped by punctuation, still the chosen speed
   finishUntil(spoken, () => !!screen.queryByRole('button', { name: 'Play' }))

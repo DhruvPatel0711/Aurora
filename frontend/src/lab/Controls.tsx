@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import { useState } from 'react'
 import type { SimulationRunner } from '../engine/simulation/runner'
 import type { Scene, Variable } from '../engine/schema/types.generated'
@@ -29,14 +30,9 @@ export function Controls({ controls, scene, runner }: { controls: Control[]; sce
               {c.label}
             </Button>
           ))}
-          <label className="speed">
-            Speed
-            <select value={state.speed} onChange={(e) => runner.setSpeed(Number(e.target.value))}>
-              {[0.5, 1, 2, 5, 10].map((s) => (
-                <option key={s} value={s}>{s}×</option>
-              ))}
-            </select>
-          </label>
+          <div className="speed">
+            <Select inline label="Speed" value={String(state.speed)} onChange={(v) => runner.setSpeed(Number(v))} options={[0.5, 1, 2, 5, 10].map((s) => ({ id: String(s), label: `${s}×` }))} />
+          </div>
         </div>
       )}
       <p className="clock" aria-live="off">
@@ -76,13 +72,7 @@ function ScenarioSelect({ control, scene, runner }: { control: Control; scene: S
   const current = scene.scenarios?.find((s) => s.id === scenarioId)
   return (
     <div className="control">
-      <label htmlFor={control.id}>{control.label}</label>
-      <select id={control.id} value={scenarioId ?? ''} onChange={(e) => runner.applyScenario(e.target.value)}>
-        <option value="" disabled>Custom</option>
-        {scene.scenarios?.map((s) => (
-          <option key={s.id} value={s.id}>{s.label}</option>
-        ))}
-      </select>
+      <Select label={control.label} value={scenarioId ?? ''} onChange={(v) => runner.applyScenario(v)} options={[{ id: '', label: 'Custom', disabled: true }, ...(scene.scenarios ?? [])]} />
       {current?.description && <p className="hint">{current.description}</p>}
     </div>
   )
@@ -136,9 +126,7 @@ function ValueControl({ control, runner }: { control: Control; runner: Simulatio
         <NumberInput id={control.id} label={control.label} def={def} value={value} disabled={locked} onCommit={change} />
       )}
       {control.kind === 'choice' && (
-        <select id={control.id} value={String(value)} disabled={locked} onChange={(e) => change(e.target.value)}>
-          {control.options?.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
-        </select>
+        <Select id={control.id} hideLabel label={control.label} value={String(value)} disabled={locked} onChange={change} options={(control.options ?? []).map((o) => ({ id: String(o.value), label: o.label }))} />
       )}
       {control.kind === 'toggle' && (
         <input id={control.id} type="checkbox" checked={value === true} disabled={locked} onChange={(e) => change(e.target.checked)} />

@@ -1,3 +1,4 @@
+import { choose } from '../test-choose'
 import { fireEvent, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
 import { Lab } from './Lab'
@@ -39,7 +40,7 @@ test('the line being run is marked in the pseudocode, not only coloured', () => 
 
 test('the algorithm can be changed and the list replaced; a bad list is refused with a reason', () => {
   render(<Lab name="sorting" />)
-  fireEvent.change(screen.getByLabelText('Algorithm'), { target: { value: 'merge' } })
+  choose('Algorithm', /Merge/)
   expect(screen.getAllByText(/Merge sort/).length).toBeGreaterThan(0)
   fireEvent.change(screen.getByLabelText('List to sort'), { target: { value: '4, x, 2' } })
   fireEvent.click(screen.getByRole('button', { name: 'Use this list' }))
@@ -76,7 +77,7 @@ test('the visualiser has no automatic accessibility violations', async () => {
 
 test('quick sort marks the pivot and shows the call stack, the recursion tree and the work chart', () => {
   render(<Lab name="sorting" />)
-  fireEvent.change(screen.getByLabelText('Algorithm'), { target: { value: 'quick' } })
+  choose('Algorithm', /Quick/)
   fireEvent.click(screen.getByRole('button', { name: /Step/ }))
   expect(screen.getByText(/as the pivot/)).toBeInTheDocument()
   expect(screen.getByText('◆ pivot')).toBeInTheDocument()
@@ -87,7 +88,7 @@ test('quick sort marks the pivot and shows the call stack, the recursion tree an
 
 test('heap sort can be chosen and finishes sorted', () => {
   render(<Lab name="sorting" />)
-  fireEvent.change(screen.getByLabelText('Algorithm'), { target: { value: 'heap' } })
+  choose('Algorithm', /Heap/)
   for (let i = 0; i < 200 && !screen.getByRole('button', { name: /Step/ }).hasAttribute('disabled'); i++) fireEvent.click(screen.getByRole('button', { name: /Step/ }))
   expect(screen.getByRole('group', { name: /List now: 1, 2, 3, 5, 7, 8, 9/ })).toBeInTheDocument()
 })

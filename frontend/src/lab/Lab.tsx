@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import { useMemo, useRef, useState } from 'react'
 import type { Scene } from '../engine/schema/types.generated'
 import { validateScene, type ValidationIssue } from '../engine/validate/validate'
@@ -36,14 +37,9 @@ export function Lab({ name = 'queueing' }: { name?: LabSceneName }) {
         <div className="lab-nav">
           
           <a href="#/gallery" className="back">All scenes</a>
-          <label className="scene-pick">
-            Scene
-            <select value={name} onChange={(e) => { location.hash = LAB_SCENES[e.target.value as LabSceneName].href }}>
-              {(Object.keys(LAB_SCENES) as LabSceneName[]).map((k) => (
-                <option key={k} value={k}>{LAB_SCENES[k].label}</option>
-              ))}
-            </select>
-          </label>
+          <div className="scene-pick">
+            <Select inline label="Scene" value={name} onChange={(k) => { location.hash = LAB_SCENES[k as LabSceneName].href }} options={(Object.keys(LAB_SCENES) as LabSceneName[]).map((k) => ({ id: k, label: LAB_SCENES[k].label }))} />
+          </div>
         </div>
         <h1>{scene.metadata.title}</h1>
         {scene.metadata.objectives && (

@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select'
 import { Segmented, type Choice } from '../ui/Segmented'
 import { Tabs } from '../ui/Tabs'
 import { Check, HardDriveDownload, Monitor, Moon, Play, Smartphone, Sun, X } from 'lucide-react'
@@ -202,10 +203,8 @@ function Voice() {
           options={[{ id: 'natural', label: 'Natural', disabled: !status?.available }, { id: 'browser', label: 'Browser' }]} />
       </Row>
       {status?.available && pref.engine === 'natural' && (
-        <Row label="Which voice" htmlFor="p-voice">
-          <select id="p-voice" value={pref.voice} onChange={(e) => setVoicePref({ voice: e.target.value })}>
-            {status.voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-          </select>
+        <Row label="Which voice">
+          <Select hideLabel label="Which voice" value={pref.voice} onChange={(voice) => setVoicePref({ voice })} options={status.voices.map((v) => ({ id: v.id, label: v.label }))} />
         </Row>
       )}
       <Row label="Try it">
