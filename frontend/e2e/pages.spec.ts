@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 const axeSource = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
-// drawings are checked in app.spec.ts; in the queue one a part's name leaves out its count, which changes all the time
+// Known and open: in the queue drawing a part's name leaves out its count (label-content-name-mismatch), so drawings are left out here. app.spec.ts checks the other ones.
 async function check(page: Page, name: string, info: TestInfo) {
   await page.waitForTimeout(350)
   await page.screenshot({ path: info.outputPath(`${name}.png`) })
@@ -52,12 +52,28 @@ for (const theme of ['light', 'dark']) for (const width of [1280, 375]) {
 
   test(`numbers and the lesson bar, ${theme}, ${width} px`, async ({ page }, info) => {
     await page.route('**/api/**', (r) => r.fulfill({ json: [] }))
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
     await open(page, theme, width, '/#/lab/queue')
     await expect(page.locator('.au-metric').first()).toBeVisible()
     await check(page, 'numbers-before', info)
     await page.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(page.locator('.au-spark svg').first()).toBeVisible({ timeout: 15_000 })
     await check(page, 'numbers-running', info)
+    // an earlier point, then Reset: nothing of the old line stays, and the next run is followed again
+    const card = page.locator('.au-metric').filter({ hasText: 'Waiting now' })
+    const past = card.getByRole('slider', { name: 'Waiting now, over time' })
+    await expect.poll(async () => Number(await past.getAttribute('max'))).toBeGreaterThan(2)
+    await past.focus()
+    await page.keyboard.press('Home')
+    await expect(past).toHaveValue('0')
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await expect(card).toContainText('The line starts when it runs.')
+    await expect(card).not.toContainText(/NaN|undefined/)
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await expect.poll(async () => Number(await past.getAttribute('max')), { timeout: 15_000 }).toBeGreaterThan(1)
+    expect(await past.evaluate((e: HTMLInputElement) => e.value === e.max)).toBe(true)
+    expect(errors).toEqual([])
 
     await page.goto('/#/lab/dns')
     const line = page.getByRole('slider', { name: 'Position in the lesson' })
