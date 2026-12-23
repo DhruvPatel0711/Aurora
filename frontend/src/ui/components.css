@@ -1,5 +1,4 @@
-/* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred) · shape: app screen · floor: 0 FAIL
- * waive: 62 (.au-bubble repeats a value that is already in text; CSS alone shows it while the slider moves) */
+/* Hallmark · checked: 2026-12-23 · genre: modern-minimal (inferred) · shape: app screen · floor: 0 FAIL */
 /* The shared controls and popups (au-*). The app (src/index.css) and the showcase both load this file.
    Colours come from src/design/tokens.css. Page rules and resets do not belong here. */
 .au-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -102,8 +101,10 @@
 .au-marks { position: absolute; inset: 0 calc(var(--h) / 2); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .au-marks i { width: 2px; height: 10px; margin: 0 -1px; background: var(--axis); }
 .au-marks i[data-on] { background: var(--accent); }
-.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; z-index: 1; transform: translate(-50%, 0); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
-.au-track input:not(:active, :focus-visible) ~ .au-bubble { opacity: 0; transform: translate(-50%, 4px) scale(0.95); }
+.au-bubble { position: absolute; bottom: 100%; left: calc(var(--h) / 2 + var(--at) * (100% - var(--h))); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--ink); color: var(--bg); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; z-index: 1; transform: translate(-50%, 0); transform-origin: bottom; transition: opacity 120ms var(--ease), transform 120ms var(--ease), visibility 120ms; }
+/* CSS alone shows the bubble while the slider is used; the same value is always in the text next to it */
+.au-track input:not(:active, :focus-visible) ~ .au-bubble { visibility: hidden; opacity: 0; }
+.au-track input:not(:active, :focus-visible) ~ .au-bubble { transform: translate(-50%, 4px) scale(0.95); }
 .au-track input:disabled { cursor: not-allowed; }
 .au-track:has(input:disabled) { --accent: var(--muted); }
 

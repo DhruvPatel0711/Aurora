@@ -122,7 +122,7 @@ test('full screen takes the whole stage with its controls, and leaves again', as
 
 test('interactive scenes: sliders move the equation and roots; a sort runs to the end; a prediction is scored', async ({ page }) => {
   await page.goto('/#/lab/quadratic')
-  await page.getByRole('spinbutton', { name: 'c', exact: true }).fill('5') // x² − 2x + 5 has no real roots
+  await page.getByRole('spinbutton', { name: /^c / }).fill('5') // x² − 2x + 5 has no real roots
   await expect(page.getByLabel('Root 1: —')).toBeVisible()
 
   await page.goto('/#/lab/sorting')

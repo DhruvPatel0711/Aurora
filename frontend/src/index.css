@@ -1,6 +1,6 @@
 /* Hallmark · checked: 2026-12-08 · genre: modern-minimal (inferred) · shape: app screen
  * floor: 0 FAIL · fixed: 41 (10a, 24a, 34, 39a, 48) · structural: none printed (app scope)
- * waive: 64 (.note-markdown-edit edits Markdown source: mono is the material), 62 (.au-bubble, see ui/components.css)
+ * waive: 64 (.note-markdown-edit edits Markdown source: mono is the material)
  * built: the project · redesign: polish */
 @import './design/tokens.css';
 @import './ui/components.css';
