@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Binary, Calculator, FlaskConical, GitFork, Leaf, LineChart, Network, Sigma, Trash2, type LucideIcon } from 'lucide-react'
 import { LAB_SCENES, type LabSceneName } from './scenes'
+import { BoardCard } from '../ui/BoardCard'
+import { ErrorNote } from '../ui/ErrorNote'
+import { SkeletonCards } from '../ui/Skeleton'
 import { deleteWithUndo } from '../ui/Toast'
 
 const KIT_ICON: Record<string, LucideIcon> = { Systems: Network, Mathematics: Sigma, Algorithms: Binary, Mixed: FlaskConical, Science: Leaf }
@@ -12,20 +15,20 @@ type Saved = { id: string; title: string; kit: string; objectives: string[] }
 /** The visuals the tutor built for you in chat, kept so they can be opened again without waiting. */
 function YourScenes() {
   const [items, setItems] = useState<Saved[] | null>(null)
-  const load = () => { fetch('/api/scenes').then((r) => (r.ok ? r.json() : [])).then(setItems).catch(() => setItems([])) }
-  useEffect(load, [])
-  if (!items?.length) return null
+  const [error, setError] = useState<string | null>(null)
+  const load = () => fetch('/api/scenes').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`scenes: ${r.status}`)))).then((all: Saved[]) => { setItems(all); setError(null) }).catch((e) => setError(String(e.message ?? e)))
+  useEffect(() => { void load() }, [])
   return (
     <section aria-label="Your visuals">
       <h2>Your visuals</h2>
-      <ul>
-        {items.map((s) => (
-          <li key={s.id} className="saved-scene">
-            <a href={`#/lab/saved/${s.id}`}>
-              <Sigma size={18} strokeWidth={1.5} aria-hidden="true" />
-              <span><strong>{s.title}</strong><small>{s.objectives[0] ?? s.kit}</small></span>
-            </a>
-            <button type="button" className="remove" aria-label={`Delete ${s.title}`} onClick={() => deleteWithUndo(`"${s.title}" deleted`, () => setItems((all) => all?.filter((x) => x.id !== s.id) ?? null), load, () => fetch(`/api/scenes/${s.id}`, { method: 'DELETE' }).then((r) => { if (!r.ok) throw new Error(String(r.status)) }))}>
+      {error && <ErrorNote message={error} onRetry={load} />}
+      {!items && !error && <SkeletonCards count={3} className="boards-grid" />}
+      {items?.length === 0 && <p className="hint">What the tutor draws for you in chat is kept here.</p>}
+      <ul className="boards-grid">
+        {items?.map((s) => (
+          <li key={s.id}>
+            <BoardCard href={`#/lab/saved/${s.id}`} title={s.title} text={s.objectives[0] ?? s.kit} picture={<Sigma size={32} strokeWidth={1.25} />} />
+            <button type="button" className="remove" aria-label={`Delete ${s.title}`} onClick={() => deleteWithUndo(`"${s.title}" deleted`, () => setItems((all) => all?.filter((x) => x.id !== s.id) ?? null), () => void load(), () => fetch(`/api/scenes/${s.id}`, { method: 'DELETE' }).then((r) => { if (!r.ok) throw new Error(String(r.status)) }))}>
               <Trash2 size={14} aria-hidden="true" />
             </button>
           </li>
@@ -46,15 +49,12 @@ export function Gallery() {
       {kits.map((kit) => (
         <section key={kit} aria-label={kit}>
           <h2>{kit}</h2>
-          <ul>
+          <ul className="boards-grid">
             {(Object.keys(LAB_SCENES) as LabSceneName[]).filter((k) => LAB_SCENES[k].kit === kit).map((k) => {
               const Icon = SCENE_ICON[k] ?? KIT_ICON[kit]
               return (
                 <li key={k}>
-                  <a href={LAB_SCENES[k].href}>
-                    <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                    <span><strong>{LAB_SCENES[k].label}</strong><small>{LAB_SCENES[k].blurb}</small></span>
-                  </a>
+                  <BoardCard href={LAB_SCENES[k].href} title={LAB_SCENES[k].label} text={LAB_SCENES[k].blurb} picture={<Icon size={32} strokeWidth={1.25} />} />
                 </li>
               )
             })}

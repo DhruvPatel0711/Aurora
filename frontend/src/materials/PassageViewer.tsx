@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Drawer } from '../ui/Dialog'
+import { ErrorNote } from '../ui/ErrorNote'
+import { SkeletonSwap } from '../ui/Skeleton'
 import { fetchPassage, type Passage, type Source } from '../chat/socket'
 
 /** The place in a file that an answer points to. */
@@ -17,15 +19,9 @@ function PassageText({ source }: { source: Source }) {
   const [passage, setPassage] = useState<Passage | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    fetchPassage(source.chunk_id)
-      .then((p) => !cancelled && setPassage(p))
-      .catch((e) => !cancelled && setError(String(e)))
-    return () => {
-      cancelled = true
-    }
-  }, [source.chunk_id])
+  // keyed by the passage, so an answer never belongs to another one
+  const load = useCallback(() => fetchPassage(source.chunk_id).then((p) => { setPassage(p); setError(null) }).catch((e) => setError(String(e))), [source.chunk_id])
+  useEffect(() => { void load() }, [load])
 
   return (
     <div className="passage">
@@ -34,9 +30,7 @@ function PassageText({ source }: { source: Source }) {
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {error && <p className="error small">{error}</p>}
-      {!passage && !error && <p className="muted">Loading…</p>}
-      {passage && <div className="passage-text">{passage.text}</div>}
+      {error ? <ErrorNote message={error} onRetry={load} /> : <SkeletonSwap loading={!passage} lines={6}>{passage && <div className="passage-text">{passage.text}</div>}</SkeletonSwap>}
     </div>
   )
 }

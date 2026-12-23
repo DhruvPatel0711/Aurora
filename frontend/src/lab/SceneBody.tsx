@@ -16,7 +16,7 @@ import { Inspector } from './Inspector'
 import { LessonLayout } from './LessonLayout'
 import { Hud, Legend } from './Player'
 import { EquationView, StoreControls, ValueTable } from './MathPanels'
-import { Chart, Gauge, MetricCard } from './Panels'
+import { Chart, Gauges, MetricCard } from './Panels'
 import { Plot } from './Plot'
 import { SceneView, type PacketSource } from './SceneView'
 import { ArrayPanel, CodePanelView, GraphView, ListPanelView, TraceControls, TraceNote } from './TracePanels'
@@ -118,8 +118,8 @@ function Composed({ scene, store, lesson, runner, trace, resumeKey, pointAt, det
       {trace && traceState && <TraceControls player={trace} state={traceState} scene={scene} />}
       {!runner && <StoreControls controls={o.controls ?? []} store={store} />}
       {o.equations?.filter((e) => on(e.id)).map((e) => <EquationView key={e.id} eq={e} store={store} />)}
-      <div className="metrics">{panelCards.map((m) => <MetricCard key={m.id} card={m} store={store} />)}</div>
-      <div className="gauges">{o.gauges?.filter((g) => on(g.id)).map((g) => <Gauge key={g.id} gauge={g} store={store} />)}</div>
+      <div className="metrics">{panelCards.map((m) => <MetricCard key={m.id} card={m} store={store} live={!!runner} />)}</div>
+      <div className="gauges"><Gauges gauges={o.gauges?.filter((g) => on(g.id)) ?? []} store={store} /></div>
       {traceState && o.lists?.filter((l) => on(l.id)).map((l) => <ListPanelView key={l.id} panel={l} state={traceState} />)}
       {traceState && o.codes?.filter((c) => on(c.id)).map((c) => <CodePanelView key={c.id} panel={c} state={traceState} />)}
     </>

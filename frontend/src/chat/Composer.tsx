@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowUp, Check, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Paperclip, Plus, Presentation, X, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowUp, Check, FileText, Paperclip, Plus, RotateCcw, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type Attached } from './images'
 import type { Import } from './imports'
@@ -6,22 +6,12 @@ import { mentionAt, useMaterialPicker } from './MaterialPicker'
 import { MicButton } from './MicButton'
 import { Chips } from '../ui/Chips'
 import { cx } from '../ui/cx'
+import { fileSize, iconFor } from '../ui/FileDrop'
 import { Menu, type MenuItem } from '../ui/Menu'
 import type { DocumentInfo } from './socket'
 
-const KINDS: [RegExp, LucideIcon][] = [
-  [/\.(png|jpe?g|webp|gif)$/i, FileImage],
-  [/\.(xlsx?|csv)$/i, FileSpreadsheet],
-  [/\.(pptx?|key)$/i, Presentation],
-  [/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i, FileAudio],
-  [/\.(mp4|mov|mkv|avi|webm)$/i, FileVideo],
-]
-
-const iconFor = (name: string) => KINDS.find(([re]) => re.test(name))?.[1] ?? FileText
-
-export const fileSize = (n?: number) => (n === undefined ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
-
 function importState(i: Import) {
+  if (i.state === 'waiting') return 'Waiting'
   if (i.state === 'uploading') return i.progress !== undefined ? `Uploading ${i.progress}%` : 'Uploading…'
   if (i.state === 'reading') return 'Reading…'
   if (i.state === 'ready') return `Ready · ${i.detail}`
@@ -42,6 +32,7 @@ export function Composer({
   pictureError,
   imports = [],
   onDismissImport,
+  onRetryImport,
   tools,
   menu = [],
   focus = [],
@@ -59,6 +50,7 @@ export function Composer({
   pictureError?: string | null
   imports?: Import[]
   onDismissImport?: (key: string) => void
+  onRetryImport?: (key: string) => void
   tools?: ReactNode // more buttons beside the + menu (the chat's materials)
   menu?: MenuItem[] // more entries in the + menu
   focus?: DocumentInfo[] // materials picked for this message with @
@@ -149,6 +141,9 @@ export function Composer({
                     <span className="chip-state" role={i.state === 'failed' ? 'alert' : 'status'}>{importState(i)}{i.state !== 'failed' && i.size !== undefined ? ` · ${fileSize(i.size)}` : ''}</span>
                   </span>
                   {i.state === 'uploading' && i.progress !== undefined && <span className="chip-progress" style={{ transform: `scaleX(${i.progress / 100})` }} aria-hidden="true" />}
+                  {i.retry && onRetryImport && (
+                    <button type="button" className="chip-x" aria-label={`Try ${i.name} again`} title="Try again" onClick={() => onRetryImport(i.key)}><RotateCcw size={12} aria-hidden="true" /></button>
+                  )}
                   {done && onDismissImport && (
                     <button type="button" className="chip-x" aria-label={`Dismiss ${i.name}`} onClick={() => onDismissImport(i.key)}><X size={12} aria-hidden="true" /></button>
                   )}

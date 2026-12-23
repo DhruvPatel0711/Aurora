@@ -1,5 +1,7 @@
-import { AlertCircle, RotateCcw } from 'lucide-react'
-import { Button } from '../ui/Button'
+import { RotateCcw, TriangleAlert, X } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from './Button'
+import { IconButton } from './IconButton'
 
 /** A plain sentence for what went wrong; the raw message stays folded underneath. */
 export function friendly(message: string): string {
@@ -16,16 +18,21 @@ export function friendly(message: string): string {
   return 'Something went wrong while answering. Try again.'
 }
 
-export function ErrorNote({ message, onRetry, plain: given }: { message: string; onRetry?: () => void; plain?: string }) {
+/** What went wrong, what to do, and Retry. The first sentence is the heading. `onRetry` may return a promise: the button waits for it. */
+export function ErrorNote({ message, onRetry, onDismiss, plain: given }: { message: string; onRetry?: () => unknown; onDismiss?: () => void; plain?: string }) {
+  const [busy, setBusy] = useState(false)
   const plain = given ?? friendly(message)
+  const [title, ...rest] = plain.split(/(?<=[.!?])\s+/)
+  const retry = () => { setBusy(true); void Promise.resolve(onRetry?.()).finally(() => setBusy(false)) }
   return (
-    <div className="error-note" role="alert">
-      <AlertCircle size={16} aria-hidden="true" />
+    <div className="au-card au-error" role="alert">
+      <TriangleAlert size={18} aria-hidden="true" />
       <div>
-        <p>{plain}</p>
+        <strong>{title}</strong>{' '}{rest.length > 0 && <p>{rest.join(' ')}</p>}
         {plain !== message && <details><summary>Details</summary><code>{message}</code></details>}
+        {onRetry && <Button variant="soft" size="sm" icon={RotateCcw} loading={busy} onClick={retry}>Retry</Button>}
       </div>
-      {onRetry && <Button size="sm" onClick={onRetry}><RotateCcw size={13} aria-hidden="true" /> Retry</Button>}
+      {onDismiss && <IconButton label="Dismiss" icon={X} onClick={onDismiss} />}
     </div>
   )
 }

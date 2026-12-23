@@ -8,16 +8,23 @@ import { StrictMode, useCallback, useEffect, useState, type ReactNode } from 're
 import { createRoot } from 'react-dom/client'
 import { PALETTES, usePalette, useTheme } from '../src/ui/theme'
 import { Activity, Answer, ApprovalCard, Bubble, Chain, ChatSidebar, Composer, ConversationList, MentionField, Quiz, type Chat, type Conversation } from './chat'
-import { Alert, AnswerPlayer, BoardCard, BoardRow, DataTable, DualMetric, EmptyState, ErrorCard, ExpandableTable, FileDrop, Flashcards, MarqueeEmpty, MetricCard, PlayerBar, SkeletonCard, SkeletonSwap, TiltCard, type Upload } from './content'
+import { Alert, AnswerPlayer, BoardRow, DataTable, DualMetric, Flashcards, MarqueeEmpty, PlayerBar, TiltCard } from './content'
 import { Button, Checkbox, ColourPicker, IconButton, NumberField, QuantityStepper, Rolling, Segmented, Select, Slider, Swatches, Switch, Tabs, VerticalSlider } from './controls'
 import { HeldUndoToast, NoteEditor } from './overlays'
 import { CommandBar, type Command } from '../src/ui/CommandBar'
 import { Drawer, Focus, Modal } from '../src/ui/Dialog'
+import { BoardCard } from '../src/ui/BoardCard'
 import { Chips } from '../src/ui/Chips'
+import { EmptyState } from '../src/ui/EmptyState'
+import { ErrorNote } from '../src/ui/ErrorNote'
+import { ExpandableTable } from '../src/ui/ExpandableTable'
+import { FileDrop, UploadRows, type Upload } from '../src/ui/FileDrop'
 import { FollowUps } from '../src/ui/FollowUps'
 import { Menu } from '../src/ui/Menu'
+import { MetricCard } from '../src/ui/MetricCard'
 import { PickField } from '../src/ui/PickField'
 import { SelectionAsk } from '../src/ui/SelectionAsk'
+import { SkeletonCards, SkeletonSwap } from '../src/ui/Skeleton'
 import { deleteWithUndo, Toaster } from '../src/ui/Toast'
 
 // Every number, name and file on this page is a made-up sample.
@@ -341,7 +348,7 @@ const PERIODS = [
 ]
 function CardLoadingDemo() {
   const [loading, setLoading] = useState(true)
-  return <div className="stack">{loading ? <SkeletonCard /> : <BoardCard href="#c30b" title="Trees" text="Depth first, breadth first." when="Edited Dec 12" picture={<Tree />} />}<div><Button size="sm" onClick={() => setLoading(!loading)}>{loading ? 'Show the card' : 'Load again'}</Button></div></div>
+  return <div className="stack">{loading ? <SkeletonCards /> : <BoardCard href="#c30b" title="Trees" text="Depth first, breadth first." when="Edited Dec 12" picture={<Tree />} />}<div><Button size="sm" onClick={() => setLoading(!loading)}>{loading ? 'Show the card' : 'Load again'}</Button></div></div>
 }
 const LESSON = ['Opening a connection takes three messages. Each one answers a question that the other side has.', 'The client sends SYN with its starting number. The server now knows that the client can send.', 'The server sends SYN-ACK: its own number, and proof that the first message arrived. The client now knows that both directions work.', 'The client sends ACK. Only now does the server know that its reply arrived, so both sides can send data.', 'If the last message is lost, the server waits a moment and sends its reply again.']
 const PrimaryScroll = () => <div className="scroller au-scroll" tabIndex={0} role="region" aria-label="A long lesson">{LESSON.map((t) => <p key={t}>{t}</p>)}</div>
@@ -351,18 +358,19 @@ const SecondaryScroll = () => (
 )
 function ErrorDemo() {
   const [shown, setShown] = useState(true)
-  return shown ? <ErrorCard title="The tutor could not answer" text="The model is busy. Your question is safe." detail="429 Too Many Requests" onRetry={() => new Promise((r) => setTimeout(r, 1500))} onDismiss={() => setShown(false)} /> : <Button size="sm" onClick={() => setShown(true)}>Show the error again</Button>
+  return shown ? <ErrorNote plain="The tutor could not answer. The model is busy. Your question is safe." message="429 Too Many Requests" onRetry={() => new Promise((r) => setTimeout(r, 1500))} onDismiss={() => setShown(false)} /> : <Button size="sm" onClick={() => setShown(true)}>Show the error again</Button>
 }
 function LoadingDemo() {
   const [loading, setLoading] = useState(false)
   useEffect(() => { if (!loading) return; const t = setTimeout(() => setLoading(false), 1800); return () => clearTimeout(t) }, [loading])
   return <div className="stack"><SkeletonSwap loading={loading} lines={4}><h3>Merge sort</h3><p>Split the list in half until each part has one item. Then join the parts in order, two at a time, until one sorted list is left.</p><small>8 steps</small></SkeletonSwap><div><Button size="sm" disabled={loading} onClick={() => setLoading(true)}>Load again</Button></div></div>
 }
+const KINDS_OK = ['.pdf', '.png', '.mp3', '.txt']
 function FilesDemo({ quiet }: { quiet?: boolean }) {
   const [files, setFiles] = useState<Upload[]>(quiet ? [] : [
     { id: 'a', name: 'lecture-04.pdf', size: 2_516_582, state: 'done', part: 1 },
     { id: 'b', name: 'whiteboard-photo-from-the-second-half-of-the-lecture.png', size: 3_250_586, state: 'sending', part: 0.3 },
-    { id: 'c', name: 'recording.mp3', size: 8_808_038, state: 'failed', part: 0 },
+    { id: 'c', name: 'recording.mp3', size: 8_808_038, state: 'failed', part: 0, retry: true },
     { id: 'd', name: 'notes.txt', size: 1_400, state: 'waiting', part: 0 },
   ])
   const busy = files.some((f) => f.state === 'sending' || f.state === 'waiting')
@@ -375,7 +383,8 @@ function FilesDemo({ quiet }: { quiet?: boolean }) {
     }), 180)
     return () => clearInterval(t)
   }, [busy])
-  return <><FileDrop quiet={quiet} uploads={files} accept={['.pdf', '.png', '.mp3', '.txt']} maxMb={25} onAdd={(u) => setFiles((f) => [...f, ...u])} onRemove={(id) => setFiles((f) => f.filter((x) => x.id !== id))} onRetry={(id) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, state: 'waiting', part: 0 } : x)))} /><p className="au-soft small">A demonstration: your files stay on this computer.</p></>
+  const add = (list: File[]) => setFiles((f) => [...f, ...list.map((x): Upload => { const why = !KINDS_OK.some((a) => x.name.toLowerCase().endsWith(a)) ? 'This kind of file is not supported.' : x.size > 25 * 1024 * 1024 ? 'Larger than 25 MB.' : undefined; return { id: crypto.randomUUID?.() ?? `${x.name}-${Math.random()}`, name: x.name, size: x.size, state: why ? 'failed' : 'waiting', part: 0, why } })])
+  return <div className="stack"><FileDrop quiet={quiet} accept={KINDS_OK} about="PDF, PNG, MP3 or TXT, up to 25 MB each" onFiles={add} /><UploadRows uploads={files} onRemove={(id) => setFiles((f) => f.filter((x) => x.id !== id))} onRetry={(id) => setFiles((f) => f.map((x) => (x.id === id ? { ...x, state: 'waiting', part: 0 } : x)))} /><p className="au-soft small">A demonstration: your files stay on this computer.</p></div>
 }
 
 /* ---------- page ---------- */
@@ -467,15 +476,15 @@ function Page() {
         <section id="content"><h2>Content</h2><div className="grid">
           <Demo n={23} name="Lesson player" use="Play, scrub, change speed" from={['MP3 Player', '@deltacomponents/components/mp3-player']}><PlayerBar length={48} steps={['The client says hello and sends its starting number.', 'The server answers with its own number.', 'The client confirms, and the connection is open.']} /></Demo>
           <Demo n="23b" name="Answer read aloud" use="Marks the sentence being read" from={['Audio Answer Player', '@mmrahmanbappi/components/audio-answer-player']}><AnswerPlayer title="Listen to the answer" length={16} sentences={["Water boils at 100 degrees Celsius at sea level.", "Higher up, the air presses less, so it boils sooner.", "In a town at 3,000 metres it boils near 90 degrees."]} /></Demo>
-          <Demo n={24} name="Metric card" use="Point at the line to read each day" from={['Stat Card', '@vora-aryan/components/prestige-stat-card']}><MetricCard title="Requests a second" icon={Gauge} points={VISITS} labels={DAYS} format={(n) => n.toLocaleString('en')} /></Demo>
+          <Demo n={24} name="Metric card" use="Point at the line to read each day" from={['Stat Card', '@vora-aryan/components/prestige-stat-card']}><MetricCard title="Requests a second" icon={Gauge} text={(2640).toLocaleString('en')} line={{ points: VISITS, labels: DAYS, format: (n) => n.toLocaleString('en') }} /></Demo>
           <Demo n="24b" name="Two metrics" use="A bar, and counted marks" from={['Dual Metric Card', '@noahgdev/components/dashboardcn-dual-metric-card']}><DualMetric title="Learning" periods={PERIODS} /></Demo>
           <Demo n={25} name="Flashcards" use="Turn the card, then rate yourself" from={['Card Flip', '@vllnt/components/vllnt-card-flip']}><Flashcards cards={[{ front: 'What does ACK mean?', back: 'Acknowledged: “I received your message.”' }, { front: 'How many levels does merge sort have for 8 items?', back: 'Three, because 8 halves three times.' }, { front: 'Which gas do leaves take in?', back: 'Carbon dioxide.' }]} /></Demo>
           <Demo n="25b" name="Tilting cards" use="Lean to the mouse, turn when pressed" from={['Flip Card', '@cesaroeduardo/components/flip-card']}><div className="tilts"><TiltCard icon={Atom} front="Atom" back="The smallest part of an element" /><TiltCard icon={Dna} front="DNA" back="The plan for building a cell" /><TiltCard icon={Sigma} front="Sigma" back="Add up everything in the list" /></div></Demo>
           <Demo n={26} name="Data table" use="Press a heading to sort" from={['Data Table 01', '@lglabgreg/components/dashblocks-data-table-01']} wide><DataTable caption="Sorting 100 items" note="Quick sort is the fastest here, bubble sort the slowest." rows={SORTS} columns={[{ key: 'name', label: 'Algorithm' }, { key: 'steps', label: 'Steps', format: (v) => v.toLocaleString('en') }, { key: 'memory', label: 'Extra items' }, { key: 'time', label: 'Time', format: (v) => `${v} ms` }]} /></Demo>
-          <Demo n="26b" name="Table with rows that open" use="Search, sort, pages" from={['Data Table', '@wensity/components/data-table']} wide><ExpandableTable caption="Your topics" note="Open a row to see what to do next." rows={TOPIC_ROWS} detail={(r) => <><p>{r.note}</p><Button size="sm">Practise {r.topic.toLowerCase()}</Button></>} columns={[{ key: 'topic', label: 'Topic' }, { key: 'lessons', label: 'Lessons' }, { key: 'known', label: 'Known', format: (v) => `${v}%` }]} /></Demo>
+          <Demo n="26b" name="Table with rows that open" use="Search, sort, pages" from={['Data Table', '@wensity/components/data-table']} wide><ExpandableTable sort={{ key: 'lessons', down: true }} words={(r) => Object.values(r).join(' ')} caption="Your topics" note="Open a row to see what to do next." rows={TOPIC_ROWS} detail={(r) => <><p>{r.note}</p><Button size="sm">Practise {r.topic.toLowerCase()}</Button></>} columns={[{ key: 'topic', label: 'Topic' }, { key: 'lessons', label: 'Lessons' }, { key: 'known', label: 'Known', format: (v) => `${v}%` }]} /></Demo>
           <Demo n={27} name="Board cards" use="A picture of each board" from={['Project Card', '@ravikatiyar162/components/project-card']} wide><div className="boards"><BoardCard href="#c27" title="TCP handshake" text="Three messages, and why two are not enough." when="Edited today" picture={<Handshake />} /><BoardCard href="#c27" title="Compound interest and what waiting ten years really costs you" text="A curve you can change." when="Edited yesterday" picture={<Curve />} /><BoardCard href="#c27" title="Trees" text="Depth first, breadth first." when="Edited Dec 12" picture={<Tree />} /></div></Demo>
           <Demo n="27b" name="Board rows" use="Small, with the last edit" from={['Cards Grid', '@kavikatiyar/components/cards-grid']} wide><div className="boards">{([["TCP handshake", "Today", Network], ["Compound interest and what waiting ten years really costs you", "Yesterday", Sigma], ["Cell division", "Dec 18", Dna], ["Sorting", "Dec 14", Tag], ["Atoms", "Dec 12", Atom], ["Reading list", "Dec 2", BookOpen]] as const).map(([t, w, i]) => <BoardRow key={t} href="#c27b" title={t} when={`Edited ${w}`} icon={i} />)}</div></Demo>
-          <Demo n={28} name="Empty state" use="Says what to do next" from={['Empty State', '@serafimcloud/components/empty-state']}><EmptyState icons={[FileText, LayoutGrid, Library]} title="No boards yet" text="A board keeps notes and drawings on one page." action={<Button icon={Plus}>New board</Button>} /></Demo>
+          <Demo n={28} name="Empty state" use="Says what to do next" from={['Empty State', '@serafimcloud/components/empty-state']}><EmptyState icons={[FileText, LayoutGrid, Library]} title="No boards yet" action={<Button icon={Plus}>New board</Button>}>A board keeps notes and drawings on one page.</EmptyState></Demo>
           <Demo n="28b" name="Empty state with moving rows" use="Shows what will be here" from={['Empty State', '@shadcnui-blocks/components/empty-state-04']}><MarqueeEmpty icon={Folder} title="No files yet" text="Add a file and ask questions about it." actions={<><Button variant="primary" icon={Plus}>Add a file</Button><Button icon={Link2}>Add a link</Button></>} /></Demo>
           <Demo n={29} name="Error" use="Plain words and one action" from={['AI Error Handler', '@preetsuthar17/components/ai-error-handler']}><ErrorDemo /></Demo>
           <Demo n="29b" name="Alert" use="One line" from={['Alert', '@serafimcloud/components/alert']}><div className="stack slim"><Alert tone="bad">The file could not be read.</Alert><Alert tone="warn">You are offline. New answers will wait.</Alert><Alert tone="good">Your board is saved.</Alert></div></Demo>

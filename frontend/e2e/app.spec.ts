@@ -223,7 +223,7 @@ test('no accessibility violations a browser can find (including colour contrast)
   for (const theme of ['light', 'dark']) {
     await page.goto('/')
     await page.evaluate((t) => localStorage.setItem('tutor-theme', t), theme)
-    for (const path of ['/', '/#/gallery', '/#/lab/dns', '/#/lab/sorting', '/#/lab/quadratic', '/#/lab/line', '/#/profile', '/#/library']) {
+    for (const path of ['/', '/#/gallery', '/#/boards', '/#/lab/dns', '/#/lab/sorting', '/#/lab/quadratic', '/#/lab/line', '/#/profile', '/#/library']) {
       await page.goto(path)
       await page.reload()
       await page.waitForTimeout(400)
@@ -271,7 +271,7 @@ test('the library lists materials with the chats using them, and the voice picke
   test.skip(!(await backendUp(page)), 'needs the backend')
   await page.goto('/#/library')
   await expect(page.getByRole('heading', { name: 'Materials library' })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Materials' }).or(page.getByText('Nothing uploaded yet'))).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Materials' }).or(page.getByText('Nothing here yet'))).toBeVisible()
   const status = await (await page.request.get('/api/tts/status')).json()
   await page.goto('/#/lab/dns')
   if (status.available) {

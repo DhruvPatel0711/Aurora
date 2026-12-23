@@ -47,7 +47,9 @@ export function LessonLayout({
       const t = e.target as HTMLElement | null
       const tag = t?.tagName
       // typing anywhere (a field, or a rich-text note on a board beside this lesson) is never a shortcut
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return
+      const slider = t instanceof HTMLInputElement && t.type === 'range' // keeps its own arrows; the other keys still work after a press on the line
+      if (slider && e.key.startsWith('Arrow')) return
+      if ((tag === 'INPUT' && !slider) || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === 'ArrowRight') lesson.next()
       else if (e.key === 'ArrowLeft') lesson.back()
       else if (e.key === ' ' && tag !== 'BUTTON' && t?.getAttribute('role') !== 'button') {
@@ -85,7 +87,7 @@ export function LessonLayout({
             </div>
           )}
           <Timeline scene={scene} lesson={lesson} state={state} playback={playback} />
-          <ControlBar lesson={lesson} state={state} playback={playback} fullscreen={fullscreen} />
+          <ControlBar scene={scene} lesson={lesson} state={state} playback={playback} fullscreen={fullscreen} />
         </div>
         {hasStage && <Inspector scene={scene} store={store} selected={visible && selected && !visible.has(selected) ? null : selected} onClose={() => onSelect(null)} />}
         {hasStage && mainPanels}

@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { ChatSidebar, ConversationList } from './chat'
-import { DataTable, ExpandableTable } from './content'
+import { ExpandableTable } from '../src/ui/ExpandableTable'
+import { DataTable } from './content'
 
 const none = () => {}
 const table = { caption: 'Topics', note: '', rows: [] as { name: string; n: number }[], columns: [{ key: 'name' as const, label: 'Name' }, { key: 'n' as const, label: 'N' }] }

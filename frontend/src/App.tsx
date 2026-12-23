@@ -168,7 +168,7 @@ export default function App() {
 
         <Composer starters={chat.messages.length === 0 ? STARTERS : undefined} value={draft} onChange={setDraft} onSend={submit} busy={chat.streaming} pictures={pictures} pictureError={pictureError}
           onRemovePicture={(i) => setPictures((p) => p.filter((_, j) => j !== i))}
-          imports={imports.items} onDismissImport={imports.dismiss}
+          imports={imports.items.filter((i) => i.chat === chat.activeId)} onDismissImport={imports.dismiss} onRetryImport={(key) => void imports.retry(key)}
           focus={focus} onFocus={setFocus}
           menu={[
             { label: 'Ask about a file', hotkey: 'A', hint: 'or type @ in the message', icon: AtSign, onPick: () => setDraft((d) => `${d}${d && !d.endsWith(' ') ? ' ' : ''}@`) },
@@ -204,7 +204,7 @@ export default function App() {
             setSketch(null)
           }} />
       )}
-      <Materials open={showMaterials} conversationId={chat.activeId} ensure={chat.ensureConversation} onClose={() => setShowMaterials(false)} onCount={setMaterialCount} />
+      <Materials imports={imports} open={showMaterials} conversationId={chat.activeId} ensure={chat.ensureConversation} onClose={() => setShowMaterials(false)} onCount={setMaterialCount} />
       <SelectionAsk onAsk={(quote, _host, question) => {
         if (question && !chat.streaming) return void chat.send(withQuote(quote, question))
         setDraft((d) => withQuote(quote, [d.trim(), question].filter(Boolean).join('\n')) + '\n\n')

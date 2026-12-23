@@ -26,7 +26,7 @@
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **What leaves your computer**: your messages, attached pictures and the passages quoted from your files go to the model that answers (Groq, or Google Gemini as the fallback; local Ollama sends nothing). Chats, boards, files and your profile stay in the local Postgres database; a daily dump goes to `backups/`.
 
-**Checked by** 145 backend tests, 279 frontend unit tests, 24 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (16 lesson topics, the doodle check).
+**Checked by** 145 backend tests, 326 frontend unit tests, 56 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (16 lesson topics, the doodle check).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 

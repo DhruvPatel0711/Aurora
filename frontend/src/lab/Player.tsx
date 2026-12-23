@@ -4,7 +4,7 @@
 import { Switch } from '../ui/Switch'
 import { Select } from '../ui/Select'
 import {
-  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Captions, Flag, Lightbulb, ListChecks, Maximize, Minimize, Pause, Play,
+  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Captions, Flag, Lightbulb, ListChecks, Maximize, Minimize,
   RotateCcw, Volume2, VolumeX, Workflow, Wrench, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -16,6 +16,8 @@ import { useVariable } from './hooks'
 import { SPEEDS, type usePlayback } from './playback'
 import { setVoicePref, useVoicePref } from './voice'
 import { Button } from '../ui/Button'
+import { PlayButton } from '../ui/PlayButton'
+import { Slider } from '../ui/Slider'
 import { Tabs } from '../ui/Tabs'
 import { IconButton } from '../ui/IconButton'
 
@@ -138,13 +140,6 @@ export function Timeline({ scene, lesson, state, playback }: { scene: Scene; les
   }, [state.index])
   return (
     <div className="timeline" role="group" aria-label="Go to a step">
-      <div className="timeline-bar" aria-hidden="true">
-        {steps.map((s, i) => (
-          <span key={s.id} className={i < state.index || (i === state.index && playback.heard) ? 'done' : i === state.index ? 'now' : ''}>
-            {i === state.index && <i style={{ width: `${Math.round(playback.progress * 100)}%` }} />}
-          </span>
-        ))}
-      </div>
       <ol>
         {steps.map((s, i) => {
           const Icon = kindOf(s).icon
@@ -170,9 +165,21 @@ export function Timeline({ scene, lesson, state, playback }: { scene: Scene; les
   )
 }
 
+/** The lesson as a line of steps. The handle is on the step; the colour runs on while the step is read. */
+function StepLine({ scene, lesson, state, playback }: { scene: Scene; lesson: LessonPlayer; state: PlayerState; playback: Playback }) {
+  const { index, total } = state
+  const go = (i: number) => { const to = Math.min(total - 1, Math.max(0, i)); if (to !== index) lesson.goTo(to) }
+  const title = scene.timeline?.steps[index]?.title
+  return (
+    <Slider aria-label="Position in the lesson" min={0} max={total} step={1} value={index} fill={index + playback.progress}
+      aria-valuetext={`${index + 1} of ${total}${title ? `, ${title}` : ''}`} onChange={(e) => go(Number(e.target.value))} />
+  )
+}
+
 export function ControlBar({
-  lesson, state, playback, fullscreen,
+  scene, lesson, state, playback, fullscreen,
 }: {
+  scene: Scene
   lesson: LessonPlayer
   state: PlayerState
   playback: Playback
@@ -181,28 +188,31 @@ export function ControlBar({
   const { playing, guided, muted, captions, speed, voice } = playback
   return (
     <div className="controls-bar" role="toolbar" aria-label="Lesson controls">
-      <Button size="sm" aria-label="Previous scene" title="Previous scene" onClick={() => lesson.back()} disabled={state.atStart}>
-        <ChevronLeft size={16} aria-hidden="true" /> <span className="ctl-text">Previous</span>
-      </Button>
-      <span className="where" aria-hidden="true">{state.index + 1}/{state.total} <b>{short(state.title ?? '', 18)}</b></span>
-      <Button variant="primary" className="au-round" aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (Space)' : 'Play (Space)'} aria-pressed={playing} onClick={playback.toggle}>
-        {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-      </Button>
-      <Switch accent label="Guided mode" title="Narrate each scene and move on by itself" checked={guided} onChange={playback.setGuided} />
-      <span className="spacer" />
-      {voice.supported && (
-        <IconButton icon={muted ? VolumeX : Volume2} label={muted ? 'Narration voice off' : 'Narration voice on'} title="Narration voice (M)" aria-pressed={!muted} onClick={() => playback.setMuted(!muted)} />
-      )}
-      <IconButton icon={Captions} label="Captions" title="Captions (C)" aria-pressed={captions} onClick={() => playback.setCaptions(!captions)} />
-      <Select inline hideLabel label="Speed" title="Narration and animation speed" value={String(speed)} onChange={(v) => playback.setSpeed(Number(v))} options={SPEEDS.map((s) => ({ id: String(s), label: `${s}×` }))} />
-      <VoicePick />
-      <IconButton icon={RotateCcw} label="Start the lesson again" title="Start again" onClick={playback.restart} />
-      {fullscreen.available && (
-        <IconButton icon={fullscreen.on ? Minimize : Maximize} label={fullscreen.on ? 'Leave full screen' : 'Full screen'} title="Full screen (F)" aria-pressed={fullscreen.on} onClick={fullscreen.toggle} />
-      )}
-      <Button variant="primary" size="sm" aria-label="Next" title="Next scene" onClick={() => lesson.next()} disabled={state.atEnd}>
-        <span className="ctl-text">Next</span> <ChevronRight size={16} aria-hidden="true" />
-      </Button>
+      <div className="au-player">
+        <PlayButton playing={playing} title={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={playback.toggle} />
+        <span className="au-now" aria-hidden="true">{state.index + 1}/{state.total}</span>
+        <StepLine {...{ scene, lesson, state, playback }} />
+        <Select inline hideLabel label="Speed" title="Narration and animation speed" value={String(speed)} onChange={(v) => playback.setSpeed(Number(v))} options={SPEEDS.map((s) => ({ id: String(s), label: `${s}×` }))} />
+        <IconButton icon={Captions} size={18} label="Captions" title="Captions (C)" aria-pressed={captions} onClick={() => playback.setCaptions(!captions)} />
+      </div>
+      <div className="controls-row">
+        <Button size="sm" aria-label="Previous scene" title="Previous scene" onClick={() => lesson.back()} disabled={state.atStart}>
+          <ChevronLeft size={16} aria-hidden="true" /> <span className="ctl-text">Previous</span>
+        </Button>
+        <Switch accent label="Guided mode" title="Narrate each scene and move on by itself" checked={guided} onChange={playback.setGuided} />
+        <span className="spacer" />
+        {voice.supported && (
+          <IconButton icon={muted ? VolumeX : Volume2} label={muted ? 'Narration voice off' : 'Narration voice on'} title="Narration voice (M)" aria-pressed={!muted} onClick={() => playback.setMuted(!muted)} />
+        )}
+        <VoicePick />
+        <IconButton icon={RotateCcw} label="Start the lesson again" title="Start again" onClick={playback.restart} />
+        {fullscreen.available && (
+          <IconButton icon={fullscreen.on ? Minimize : Maximize} label={fullscreen.on ? 'Leave full screen' : 'Full screen'} title="Full screen (F)" aria-pressed={fullscreen.on} onClick={fullscreen.toggle} />
+        )}
+        <Button size="sm" aria-label="Next" title="Next scene" onClick={() => lesson.next()} disabled={state.atEnd}>
+          <span className="ctl-text">Next</span> <ChevronRight size={16} aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   )
 }

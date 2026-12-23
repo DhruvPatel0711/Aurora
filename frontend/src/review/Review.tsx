@@ -1,8 +1,11 @@
 import { createEmptyCard, FSRS, Rating, type Card as FsrsCard, type Grade } from 'ts-fsrs'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Markdown } from '../chat/Markdown'
 import { ErrorNote } from '../ui/ErrorNote'
 import { Button } from '../ui/Button'
+import { FlipCard, Grades } from '../ui/Flashcard'
+import { Progress } from '../ui/Progress'
+import { SkeletonSwap } from '../ui/Skeleton'
 
 type Due = { id: string; board_id: string; board_title: string; front: string; back: string; topic: string; state: Record<string, unknown> | null; due: string }
 
@@ -35,21 +38,24 @@ export function ReviewDeck() {
   const [index, setIndex] = useState(0)
   const [shown, setShown] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [unsaved, setUnsaved] = useState<{ id: string; next: FsrsCard }[]>([]) // ratings the server did not get
   const [done, setDone] = useState(0)
+  const box = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    fetch('/api/review/due').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`review: ${r.status}`)))).then(setCards).catch((e) => setError(String(e.message ?? e)))
-  }, [])
+  const load = useCallback(() => fetch('/api/review/due').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`review: ${r.status}`)))).then((all) => { setCards(all); setError(null) }).catch((e) => setError(String(e.message ?? e))), [])
+  useEffect(() => { void load() }, [load])
 
   const card = cards?.[index]
   const now = useMemo(() => new Date(), [card?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const options = useMemo(() => (card ? GRADES.map((g) => ({ ...g, next: scheduler.next(asCard(card.state), now, g.grade) })) : []), [card, now])
 
-  const rate = async (g: (typeof options)[number]) => {
+  const save = async (r: (typeof unsaved)[number]) => {
+    const ok = await fetch(`/api/review/${r.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: r.next, due: r.next.due.toISOString() }) }).then((x) => x.ok, () => false)
+    setUnsaved((all) => [...all.filter((x) => x.id !== r.id), ...(ok ? [] : [r])])
+  }
+  const rate = (g: (typeof options)[number]) => {
     if (!card) return
-    const next = g.next.card
-    await fetch(`/api/review/${card.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: next, due: next.due.toISOString() }) })
-      .catch(() => setError('Could not save that rating.'))
+    void save({ id: card.id, next: g.next.card })
     setDone((d) => d + 1)
     setShown(false)
     setIndex((i) => i + 1)
@@ -57,43 +63,31 @@ export function ReviewDeck() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return // typing in chat
+      const t = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t?.tagName) || t?.isContentEditable) return // typing in chat
+      if (t?.closest?.('button, a, [role="button"]') && !box.current?.contains(t)) return // that control's own key
       if (!shown && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); setShown(true) }
-      else if (shown) { const o = options.find((x) => x.key === e.key); if (o) void rate(o) }
+      else if (shown) { const o = options.find((x) => x.key === e.key); if (o) rate(o) }
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   })
 
   return (
-    <section className="review in-chat" aria-label="Review">
-      {error && <ErrorNote message={error} onRetry={() => location.reload()} />}
-      {cards === null && !error && <p className="muted">Loading…</p>}
+    <section ref={box} className="review in-chat" aria-label="Review">
+      {error && <ErrorNote message={error} onRetry={load} />}
+      {unsaved.length > 0 && <ErrorNote message="review" plain={`${unsaved.length === 1 ? 'One rating was' : `${unsaved.length} ratings were`} not saved. Check that the app is running, then try again.`} onRetry={() => Promise.all(unsaved.map(save))} />}
+      {cards === null && !error && <SkeletonSwap loading lines={5} />}
       {cards && !card && (
         <p className="hint" role="status">{done ? `Done: ${done} card${done === 1 ? '' : 's'} reviewed. Each comes back just before you would forget it.` : 'Nothing is due right now.'}</p>
       )}
       {card && (
         <section className="review-card" aria-label="Review card">
-          <p className="muted review-meta">{index + 1} of {cards!.length} · {card.board_title}{card.topic ? ` · ${card.topic}` : ''}</p>
-          <div className="review-progress" role="progressbar" aria-label="Cards reviewed" aria-valuemin={0} aria-valuemax={cards!.length} aria-valuenow={index}>
-            <span style={{ transform: `scaleX(${index / cards!.length})` }} />
-          </div>
-          <div className="review-front"><Markdown text={card.front} /></div>
-          {!shown ? (
-            <Button variant="primary" onClick={() => setShown(true)}>Show answer <kbd>Space</kbd></Button>
-          ) : (
-            <>
-              <div className="review-back"><Markdown text={card.back} /></div>
-              <p className="muted review-ask">How well did you remember it?</p>
-              <div className="review-grades" role="group" aria-label="Rate your recall">
-                {options.map((o) => (
-                  <Button key={o.label} variant={o.grade === Rating.Good ? 'primary' : 'outline'} className={`grade-${o.label.toLowerCase()}`} onClick={() => void rate(o)}>
-                    {o.label} <span className="muted">{inWords(now, o.next.card.due)}</span> <kbd>{o.key}</kbd>
-                  </Button>
-                ))}
-              </div>
-            </>
-          )}
+          <p className="muted review-meta">{card.board_title}{card.topic ? ` · ${card.topic}` : ''}</p>
+          <div className="au-progress-row"><Progress label="Cards reviewed" value={index} max={cards!.length} /><small>{index + 1} of {cards!.length}</small></div>
+          <FlipCard key={card.id} takeFocus={done > 0} flipped={shown} onFlip={() => setShown(!shown)} hint={<kbd>Space</kbd>} front={<Markdown text={card.front} />} back={<Markdown text={card.back} />} />
+          <Grades label="How well did you remember it?" shown={shown} onGrade={(i) => rate(options[i])}
+            grades={options.map((o) => ({ label: o.label, note: inWords(now, o.next.card.due), hotkey: o.key }))} />
         </section>
       )}
     </section>

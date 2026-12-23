@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, Copy, FileText, Image, MessageSquare, Mic, PanelLeft, Paperclip, PencilRuler, Plus, RotateCcw, Search, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { Progress } from '../src/ui/Progress'
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button, cx, IconButton, Segmented, Spinner, useDismiss, useFocusNext, useList } from './controls'
 import { ChatList, type ChatGroup } from '../src/ui/ChatList'
@@ -210,8 +211,4 @@ export function Quiz({ questions }: { questions: Question[] }) {
       <div className="au-end"><Button variant="primary" disabled={!done} onClick={() => { setAt(at + 1); setPicked(undefined) }}>Next<ArrowRight size={16} aria-hidden="true" /></Button></div>
     </div>
   )
-}
-
-export function Progress({ label, value, max }: { label: string; value: number; max: number }) {
-  return <div className="au-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><span style={{ transform: `scaleX(${max ? value / max : 0})` }} /></div>
 }

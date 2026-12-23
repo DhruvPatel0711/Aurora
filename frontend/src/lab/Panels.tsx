@@ -1,58 +1,58 @@
 import { CATEGORY_SYMBOL, formatValue, rate } from '../engine/format/format'
 import type { Scene } from '../engine/schema/types.generated'
-import type { VariableStore } from '../engine/variables/store'
+import type { HistoryPoint, Value, VariableStore } from '../engine/variables/store'
+import { cx } from '../ui/cx'
+import { DualMetric, Level, MetricHalf } from '../ui/DualMetric'
+import { MetricCard as Card } from '../ui/MetricCard'
 import { useStoreVersion, useVariable } from './hooks'
 
 type Overlays = NonNullable<Scene['overlays']>
 
-export function MetricCard({ card, store }: { card: NonNullable<Overlays['metricCards']>[number]; store: VariableStore }) {
-  const value = useVariable(store, card.variableRef)
-  const unit = store.defs.get(card.variableRef)?.unit
-  const rating = rate(value, card.thresholds)
+const TONE: Record<string, string> = { success: 'good', warning: 'warn', critical: 'bad' }
+const Rating = ({ of }: { of: ReturnType<typeof rate> }) => of && <span className={cx('au-chip', TONE[of.category])}><span aria-hidden="true">{CATEGORY_SYMBOL[of.category]}</span> {of.label}</span>
+
+/** The last minute, one point a second: enough for a small line, and few steps for the arrow keys. */
+export function perSecond(history: readonly HistoryPoint[], window = 60): [number, number][] {
+  const from = (history.at(-1)?.[0] ?? 0) - window
+  const points = new Map<number, [number, number]>()
+  for (let i = history.length - 1; i >= 0 && history[i][0] >= from; i--) {
+    const [t, v] = history[i]
+    const second = Math.floor(t + 1e-9)
+    if (typeof v === 'number' && !points.has(second)) points.set(second, [t, v])
+  }
+  return [...points.values()].reverse()
+}
+
+/** `live`: a simulation writes the values many times a second. */
+export function MetricCard({ card, store, live }: { card: NonNullable<Overlays['metricCards']>[number]; store: VariableStore; live?: boolean }) {
+  useStoreVersion(store) // the history grows also when the value stays the same
+  const value = store.get(card.variableRef)
+  const def = store.defs.get(card.variableRef)
+  const show = (v: Value) => formatValue(v, card.format, card.precision, card.currency)
+  const past = def?.history ? perSecond(store.history(card.variableRef)) : null
   return (
-    <div className={`metric ${rating ? `cat-${rating.category}` : ''}`}>
-      <div className="metric-label">{card.label}</div>
-      <div className="metric-value" aria-label={`${card.label}: ${formatValue(value, card.format, card.precision, card.currency)}`}>
-        {formatValue(value, card.format, card.precision, card.currency)}
-        {value !== null && unit && card.format !== 'seconds' && card.format !== 'percent' && card.format !== 'money' && <span className="unit"> {unit}</span>}
-      </div>
-      {rating && (
-        <div className="metric-rating">
-          <span aria-hidden="true">{CATEGORY_SYMBOL[rating.category]}</span> {rating.label}
-        </div>
-      )}
-    </div>
+    <Card title={card.label} text={show(value)} live={live} chip={<Rating of={rate(value, card.thresholds)} />}
+      unit={value !== null && card.format !== 'seconds' && card.format !== 'percent' && card.format !== 'money' ? def?.unit : undefined}
+      line={past ? { points: past.map(([, v]) => v), labels: past.map(([t]) => `${Math.round(t)} s`), format: show, chip: (v) => <Rating of={rate(v, card.thresholds)} /> } : undefined} />
   )
 }
 
-export function Gauge({ gauge, store }: { gauge: NonNullable<Overlays['gauges']>[number]; store: VariableStore }) {
+type GaugeSpec = NonNullable<Overlays['gauges']>[number]
+function GaugeHalf({ gauge, store, marks }: { gauge: GaugeSpec; store: VariableStore; marks: boolean }) {
   const value = useVariable(store, gauge.variableRef)
   const rating = rate(value, gauge.thresholds)
-  const span = gauge.max - gauge.min
-  const share = typeof value === 'number' ? Math.min(1, Math.max(0, (value - gauge.min) / span)) : 0
-  const text = value === null ? 'unavailable' : `${Math.round(share * 100)}%${rating ? `, ${rating.label}` : ''}`
+  const share = typeof value === 'number' ? Math.min(1, Math.max(0, (value - gauge.min) / (gauge.max - gauge.min))) : 0
+  const percent = `${Math.round(share * 100)}%`
   return (
-    <div className="gauge">
-      <div className="gauge-head">
-        <span>{gauge.label}</span>
-        <span className={rating ? `cat-${rating.category} gauge-word` : 'gauge-word'}>
-          {rating && <span aria-hidden="true">{CATEGORY_SYMBOL[rating.category]} </span>}
-          {value === null ? '—' : `${Math.round(share * 100)}%`}
-        </span>
-      </div>
-      <div
-        className="gauge-track"
-        role="meter"
-        aria-label={gauge.label}
-        aria-valuemin={gauge.min}
-        aria-valuemax={gauge.max}
-        aria-valuenow={typeof value === 'number' ? value : undefined}
-        aria-valuetext={text}
-      >
-        <div className={`gauge-fill ${rating ? `cat-${rating.category}` : ''}`} style={{ transform: `scaleX(${share})` }} />
-      </div>
-    </div>
+    <MetricHalf value={value === null ? '—' : percent} chip={<Rating of={rating} />} label={gauge.label}
+      bar={<Level share={share} marks={marks} tone={rating?.category} role="meter" aria-label={gauge.label} aria-valuemin={gauge.min} aria-valuemax={gauge.max}
+        aria-valuenow={typeof value === 'number' ? value : undefined} aria-valuetext={value === null ? 'unavailable' : `${percent}${rating ? `, ${rating.label}` : ''}`} />} />
   )
+}
+/** Gauges two to a card: the first with a bar, the second with counted marks. */
+export function Gauges({ gauges, store }: { gauges: GaugeSpec[]; store: VariableStore }) {
+  const pairs = gauges.flatMap((_, i) => (i % 2 ? [] : [gauges.slice(i, i + 2)]))
+  return pairs.map((pair) => <DualMetric key={pair[0].id}>{pair.map((g, i) => <GaugeHalf key={g.id} gauge={g} store={store} marks={i === 1} />)}</DualMetric>)
 }
 
 const W = 420

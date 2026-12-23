@@ -8,6 +8,7 @@ import { Check, HardDriveDownload, Monitor, Moon, Play, Smartphone, Sun, X } fro
 import { useEffect, useState, type ReactNode } from 'react'
 import { setVoicePref, useVoicePref } from '../lab/voice'
 import { ErrorNote } from '../ui/ErrorNote'
+import { SkeletonSwap } from '../ui/Skeleton'
 import { Slider } from '../ui/Slider'
 import { PALETTES, usePalette, useTheme, type Theme } from '../ui/theme'
 import { getProfile, saveProfile, type Profile as Data } from './api'
@@ -63,7 +64,8 @@ export function Profile() {
     setForm({ name: d.name, goals: d.goals, level, levelNote, interests: d.interests, adding: '', style: d.style || 'balanced', language: d.language })
     setDirty(false)
   }
-  useEffect(() => { getProfile().then(load).catch((e) => setError(String(e))) }, [])
+  const fetchIt = () => getProfile().then((d) => { load(d); setError(null) }).catch((e) => setError(String(e)))
+  useEffect(() => { void fetchIt() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (patch: Partial<typeof form>) => { setSaved(false); setDirty(true); setForm((f) => ({ ...f, ...patch })) }
   const addInterest = () => {
     const more = form.adding.split(',').map((x) => x.trim()).filter(Boolean)
@@ -78,13 +80,13 @@ export function Profile() {
     }).then((d) => { load(d); setSaved(true) }).catch((e) => setError(String(e)))
   }
 
-  if (!p) return <main className="profile">{error ? <ErrorNote message={error} onRetry={() => location.reload()} /> : <p className="muted">Loading…</p>}</main>
+  if (!p) return <main className="profile personalization"><h1>Personalization</h1>{error ? <ErrorNote message={error} onRetry={fetchIt} /> : <SkeletonSwap loading lines={8} />}</main>
 
   return (
     <main className="profile personalization">
       <h1>Personalization</h1>
       <p className="hint">The tutor reads this before every answer. It stays on your computer.</p>
-      {error && <ErrorNote message={error} />}
+      {error && <ErrorNote message={error} onDismiss={() => setError(null)} />}
       <Tabs vertical className="settings" label="Sections" value={tab} onChange={setTab} options={TABS.map((t) => ({ id: t, label: t }))}>
           {tab === 'Profile' && (
             <>
@@ -234,7 +236,7 @@ function Devices() {
   const url = dev?.addresses[0]
   return (
     <>
-      {error && <ErrorNote message={error} plain={error} />}
+      {error && <ErrorNote message={error} plain={error} onDismiss={() => setError(null)} />}
       <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi use the tutor. Anyone on that Wi-Fi could, so turn it off on networks you do not trust.">
         <Switch accent label="Phones and tablets can connect" checked={!!dev?.lan} disabled={!dev} onChange={(on) => void toggle(on)} />
         {dev?.lan && url && (

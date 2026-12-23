@@ -2,11 +2,14 @@ import { PickField } from '../ui/PickField'
 import { Segmented } from '../ui/Segmented'
 import '@xyflow/react/dist/style.css'
 import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, useReactFlow, ReactFlowProvider, type Connection, type EdgeChangeset, type Node, type NodeChangeset } from '@xyflow/react'
-import { Clapperboard, MessageSquare, Download, Frame, Upload, History, ListTree, Maximize, Sparkles, LayoutGrid, Redo2, StickyNote, Undo2, X } from 'lucide-react'
+import { Clapperboard, MessageSquare, Download, Frame, Upload, History, ListTree, Maximize, Sparkles, LayoutGrid, Redo2, StickyNote, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listSavedScenes } from './library'
 import { shrink } from '../chat/images'
-import { isPicture, useImports } from '../chat/imports'
+import { ErrorNote } from '../ui/ErrorNote'
+import { UploadRows } from '../ui/FileDrop'
+import { SkeletonCards } from '../ui/Skeleton'
+import { asUpload, isPicture, useImports } from '../chat/imports'
 import { fetchDocuments, type DocumentInfo } from '../chat/socket'
 import type { Scene } from '../engine/schema/types.generated'
 import { LAB_SCENES } from '../lab/scenes'
@@ -245,7 +248,7 @@ function Board({ id }: { id: string }) {
     if (rest.length) void imports.add(rest)
   }
 
-  if (!info) return <main className="board-page"><p className="muted board-loading">{error ?? 'Opening the board…'}</p></main>
+  if (!info) return <main className="board-page"><div className="board-loading">{error ? <ErrorNote message={error} plain={error} onRetry={() => location.reload()} /> : <SkeletonCards />}</div></main>
   const focused = focus ? doc.blocks.find((b) => b.id === focus) : null
 
   return (
@@ -304,15 +307,7 @@ function Board({ id }: { id: string }) {
         </Panel>
         {imports.items.length > 0 && (
           <Panel position="bottom-left" className="board-imports">
-            <ul className="imports" aria-label="Files">
-              {imports.items.map((i) => (
-                <li key={i.key} className={`import ${i.state}`}>
-                  <span className="import-name">{i.name}</span>
-                  <span className="import-state" role={i.state === 'failed' ? 'alert' : 'status'}>{i.state === 'uploading' ? 'Uploading…' : i.state === 'reading' ? 'Reading…' : i.state === 'ready' ? 'Added' : `Could not read it. ${i.detail ?? ''}`}</span>
-                  {(i.state === 'ready' || i.state === 'failed') && <IconButton icon={X} size={12} label={`Dismiss ${i.name}`} onClick={() => imports.dismiss(i.key)} />}
-                </li>
-              ))}
-            </ul>
+            <UploadRows label="Files" uploads={imports.items.map(asUpload)} onRemove={imports.dismiss} onRetry={(key) => void imports.retry(key)} />
           </Panel>
         )}
       </ReactFlow>
