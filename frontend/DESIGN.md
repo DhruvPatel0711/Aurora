@@ -24,7 +24,7 @@ Light is the default look; dark follows the system, or the learner's choice in t
 | `--mark-bg`, `--mark-line` | the cited passage highlight |
 
 Status pairs are used by metric cards, gauges and chips, always with the rating word.
-Contrast (WCAG ratios, measured): `--ink` on `--bg` 16.1; `--muted` on `--bg` 5.4 and on `--panel` 4.9; every status colour on its `-bg` is at least 4.5 (success 4.5, information 4.6, warning 5.0, critical 5.5, neutral 4.8).
+Contrast (WCAG ratios, measured): `--ink` on `--bg` 16.1; `--muted` on `--bg` 5.4 and on `--panel` 4.9; every status colour on its `-bg` is at least 4.5 (success 4.5, information 4.6, warning 5.2, critical 5.5, neutral 4.8).
 
 ## Type
 Instrument Sans (variable, self-hosted) for the interface; Newsreader only for the large page headlines (home, profile, gallery, lab), weight 400. Body 15 px on a 1.5 line, weights 400 and 500 only: hierarchy comes from size and colour, never from bold. Three text roles: `--ink`, `--ink-2`, `--muted` (muted is at least 4.5:1 on every surface, light and dark). Labels are sentence case, no uppercase tracking. Numbers use tabular figures.

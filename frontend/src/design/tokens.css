@@ -18,7 +18,7 @@
   /* status: a strong colour for text and borders, a pale one for backgrounds; always with a word or symbol */
   --success: #2f7a4f; --success-bg: #e6f2ea;
   --information: #4a4a4a; --information-bg: #efefee;
-  --warning: #a16207; --warning-bg: #fdf3de;
+  --warning: #925907; --warning-bg: #fdf3de;
   --critical: #b42318; --critical-bg: #fde7e5;
   --neutral: #666666; --neutral-bg: #efefee;
   --error-text: #b42318; /* the cited passage */
