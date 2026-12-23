@@ -6,6 +6,7 @@ Object.assign(HTMLElement.prototype, {
   hidePopover(this: HTMLElement) { this.style.display = '' },
 })
 Object.assign(HTMLDialogElement.prototype, {
+  show(this: HTMLDialogElement) { this.open = true },
   showModal(this: HTMLDialogElement) { this.open = true },
   close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')) },
 })

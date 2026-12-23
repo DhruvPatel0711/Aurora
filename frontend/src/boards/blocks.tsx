@@ -1,9 +1,8 @@
 import { Handle, NodeResizer, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { FileText, GripHorizontal, Image as ImageIcon, Maximize2, StickyNote, Clapperboard, HelpCircle, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { Bold, Italic, MessageCircleQuestion, Strikethrough, Underline, FileText, GripHorizontal, Image as ImageIcon, Maximize2, StickyNote, Clapperboard, HelpCircle, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Cards } from '../chat/Cards'
 import { Markdown } from '../chat/Markdown'
 import { ErrorNote } from '../ui/ErrorNote'
@@ -15,6 +14,10 @@ import { addBlocks, patchData, removeBlocks, useBoard } from './store'
 import { newId, type Block, type BlockType } from './types'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { toast } from '../ui/Toast'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
+import { MenuAt } from '../ui/Menu'
+import { SelectionTools, useSelected } from '../ui/SelectionAsk'
 
 export type BlockNode = Node<{ block: Block; onFocus: (id: string) => void }, 'block'>
 
@@ -38,29 +41,6 @@ function title(block: Block): string {
   if (block.type === 'material' || block.type === 'image') return String(d.title ?? LABEL[block.type])
   if (block.type === 'note') return String(d.question ?? d.text ?? '').replace(/[#*_`>]/g, '').trim().split('\n')[0].slice(0, 60) || (d.role === 'answer' ? 'Answer' : 'Note')
   return LABEL[block.type]
-}
-
-/** A small menu at the pointer: right-click on a computer, long press on a touch screen. */
-function BlockMenu({ at, items, onClose }: { at: { x: number; y: number }; items: { label: string; run: () => void; danger?: boolean }[]; onClose: () => void }) {
-  const first = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    first.current?.focus()
-    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.block-menu')) onClose() }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', key) }
-  }, [onClose])
-  // in a portal: inside the zoomed canvas, "fixed" would be relative to the moving board
-  return createPortal(
-    <div className="block-menu nodrag" role="menu" style={{ position: 'fixed', left: at.x, top: at.y }}>
-      {items.map((it, i) => (
-        <button key={it.label} ref={i === 0 ? first : undefined} type="button" role="menuitem" className={it.danger ? 'danger' : ''}
-          onClick={() => { onClose(); it.run() }}>{it.label}</button>
-      ))}
-    </div>,
-    document.body,
-  )
 }
 
 /** Where connectors attach: out on the right, in on the left (drawing your own comes later). */
@@ -109,11 +89,11 @@ function Shell({ block, selected, children, actions, onFocus }: { block: Block; 
       {/* the wheel scrolls a block only once it is selected; otherwise it moves the board */}
       <div className={`block-body nodrag${selected ? ' nowheel' : ''}`} data-askable data-block={block.id}><ErrorBoundary what="This block">{children}</ErrorBoundary></div>
       {menu && (
-        <BlockMenu at={menu} onClose={() => setMenu(null)} items={[
-          { label: 'Ask about this block', run: () => window.dispatchEvent(new CustomEvent('board:ask-about', { detail: block.id })) },
-          ...(block.type === 'scene' && onFocus ? [{ label: 'Open full screen', run: () => onFocus(block.id) }] : []),
-          { label: 'Duplicate', run: duplicate },
-          { label: 'Delete', run: remove, danger: true },
+        <MenuAt at={menu} label="Block" onClose={() => setMenu(null)} items={[
+          { label: 'Ask about this block', onPick: () => window.dispatchEvent(new CustomEvent('board:ask-about', { detail: block.id })) },
+          ...(block.type === 'scene' && onFocus ? [{ label: 'Open full screen', onPick: () => onFocus(block.id) }] : []),
+          { label: 'Duplicate', onPick: duplicate },
+          { label: 'Delete', onPick: remove, danger: true },
         ]} />
       )}
     </div>
@@ -166,7 +146,33 @@ function NoteBody({ block }: { block: Block }) {
     if (!editor || editor.isFocused || !saved) return
     if (JSON.stringify(editor.getJSON()) !== JSON.stringify(saved)) editor.commands.setContent(saved, { emitUpdate: false })
   }, [editor, saved])
-  return <EditorContent editor={editor} />
+  return <><EditorContent editor={editor} />{editor && <NoteTools editor={editor} block={block.id} />}</>
+}
+
+const FORMATS = [
+  { mark: 'bold', label: 'Bold', icon: Bold, run: (e: Editor) => e.chain().focus().toggleBold().run() },
+  { mark: 'italic', label: 'Italic', icon: Italic, run: (e: Editor) => e.chain().focus().toggleItalic().run() },
+  { mark: 'underline', label: 'Underline', icon: Underline, run: (e: Editor) => e.chain().focus().toggleUnderline().run() },
+  { mark: 'strike', label: 'Strike through', icon: Strikethrough, run: (e: Editor) => e.chain().focus().toggleStrike().run() },
+]
+/** Over the words selected in a note: how they look, and Ask. It follows the selection itself: drawing the editor
+ *  again at that moment would make it put its own, older selection back. */
+function NoteTools({ editor, block }: { editor: Editor; block: string }) {
+  const [at] = useSelected(useCallback((el: HTMLElement) => {
+    const host = el.closest<HTMLElement>('.note-editor')
+    return host?.closest<HTMLElement>('[data-block]')?.dataset.block === block ? host : null
+  }, [block]))
+  const on = useEditorState({ editor, selector: ({ editor: e }) => FORMATS.map((f) => e.isActive(f.mark)) })
+  if (!at) return null
+  return (
+    <SelectionTools at={at}>
+      {FORMATS.map((f, i) => <IconButton key={f.mark} label={f.label} icon={f.icon} pressed={on[i]} onClick={() => f.run(editor)} />)}
+      <Button variant="ghost" size="sm" icon={MessageCircleQuestion} aria-label="Ask about this" onClick={() => {
+        window.dispatchEvent(new CustomEvent('board:ask-quote', { detail: { text: at.text, block } }))
+        window.getSelection()?.removeAllRanges()
+      }}>Ask</Button>
+    </SelectionTools>
+  )
 }
 
 function SceneBlockBody({ block }: { block: Block }) {

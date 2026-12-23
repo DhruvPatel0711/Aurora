@@ -1,10 +1,10 @@
 import { Swatches } from '../ui/Swatches'
 import { ArrowUpRight, Circle, Eraser, PenLine, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Segmented } from '../ui/Segmented'
 import type { Attached } from './images'
 import { Button } from '../ui/Button'
+import { Focus } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 
 type Tool = 'pen' | 'arrow' | 'circle'
@@ -81,12 +81,11 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
   useEffect(paint)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') setStrokes((s) => s.slice(0, -1))
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [onCancel])
+  }, [])
 
   const at = (e: React.PointerEvent): Pt => {
     const r = canvas.current!.getBoundingClientRect()
@@ -97,8 +96,8 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
     onDone({ mime: 'image/jpeg', data: url.split(',')[1], url }, describeMarks(strokes))
   }
 
-  return createPortal(
-    <div className="visual-focus sketch" role="dialog" aria-modal="true" aria-label="Sketch">
+  return (
+    <Focus open label="Sketch" className="sketch" onClose={onCancel}>
       <div className="sketch-box">
         <div className="sketch-tools">
           <Segmented label="Tool" value={tool} onChange={setTool}
@@ -119,7 +118,6 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
           <Button variant="primary" disabled={!background && !strokes.length} onClick={done}>Attach</Button>
         </div>
       </div>
-    </div>,
-    document.body,
+    </Focus>
   )
 }

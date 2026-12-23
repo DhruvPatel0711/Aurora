@@ -4,6 +4,7 @@ import { type Attached } from './images'
 import type { Import } from './imports'
 import { MaterialPicker, mentionAt } from './MaterialPicker'
 import { MicButton } from './MicButton'
+import { Menu, type MenuItem } from '../ui/Menu'
 import type { DocumentInfo } from './socket'
 
 const KINDS: [RegExp, LucideIcon][] = [
@@ -13,7 +14,6 @@ const KINDS: [RegExp, LucideIcon][] = [
   [/\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i, FileAudio],
   [/\.(mp4|mov|mkv|avi|webm)$/i, FileVideo],
 ]
-export type MenuItem = { id: string; label: string; hint?: string; icon: LucideIcon; onSelect: () => void }
 
 const iconFor = (name: string) => KINDS.find(([re]) => re.test(name))?.[1] ?? FileText
 
@@ -65,16 +65,6 @@ export function Composer({
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const [dragging, setDragging] = useState(false)
-  const [open, setOpen] = useState(false)
-  const plus = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent) => { if (!plus.current?.contains(e.target as Node)) setOpen(false) }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    addEventListener('pointerdown', away)
-    addEventListener('keydown', esc)
-    return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', esc) }
-  }, [open])
   const mention = onFocus ? mentionAt(value) : null
   const pickerKeys = useRef<((e: React.KeyboardEvent) => boolean) | null>(null)
   const pick = (d: DocumentInfo) => {
@@ -82,7 +72,7 @@ export function Composer({
     onChange(value.replace(/@[^\s@]*$/, ''))
     box.current?.focus()
   }
-  const items: MenuItem[] = [{ id: 'files', label: 'Files and pictures', hint: 'or paste or drop them', icon: Paperclip, onSelect: () => picker.current?.click() }, ...menu]
+  const items: MenuItem[] = [{ label: 'Files and pictures', hotkey: 'F', hint: 'or paste or drop them', icon: Paperclip, onPick: () => picker.current?.click() }, ...menu]
 
   useEffect(() => {
     const el = box.current
@@ -184,20 +174,7 @@ export function Composer({
         <div className="composer-bar">
           <input ref={picker} type="file" multiple hidden aria-label="Attach files"
             onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = '' }} />
-          <div className="plus" ref={plus}>
-            <button type="button" className="attach plus-btn" aria-label="Add" aria-haspopup="menu" aria-expanded={open} title="Add files, materials or a sketch" disabled={busy} onClick={() => setOpen((v) => !v)}>
-              <Plus size={18} aria-hidden="true" />
-            </button>
-            {open && (
-              <div className="plus-menu" role="menu" aria-label="Add">
-                {items.map(({ id, label, hint, icon: Icon, onSelect }) => (
-                  <button key={id} type="button" role="menuitem" onClick={() => { setOpen(false); onSelect() }}>
-                    <Icon size={16} aria-hidden="true" /><span>{label}</span>{hint && <span className="hint">{hint}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <Menu label="Add" side="top" className="attach plus-btn" title="Add files, materials or a sketch" disabled={busy} items={items} trigger={<Plus size={18} aria-hidden="true" />} />
           {tools}
           <span className="composer-gap" />
           <MicButton disabled={busy} onText={(t) => onChange(value ? `${value} ${t}` : t)} />

@@ -1,76 +1,67 @@
-import { ArrowUp, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { withQuote } from '../ui/SelectionAsk'
+import { Clapperboard, Frame, Image, MessageCircleQuestion, Library, Search, SquareDashed, StickyNote, X, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { CommandBar as Bar, type Command } from '../ui/CommandBar'
 import { IconButton } from '../ui/IconButton'
+import { withQuote } from '../ui/SelectionAsk'
 
-/** The one place to ask: a bar over the board. Selected blocks are what the question is about. */
-export const COMMANDS = [
-  { name: 'note', hint: 'add a note (text after it is the note)' },
-  { name: 'frame', hint: 'frame around the selected blocks' },
-  { name: 'visual', hint: 'add a visual' },
-  { name: 'picture', hint: 'add a picture' },
-  { name: 'material', hint: 'add a file from the library' },
-  { name: 'find', hint: 'find a block and jump to it' },
-] as const
+export const COMMANDS: { name: string; label: string; hint: string; icon: LucideIcon }[] = [
+  { name: 'note', label: 'Add a note', hint: '/note, then the words of the note', icon: StickyNote },
+  { name: 'frame', label: 'Add a frame', hint: '/frame, around the selected blocks', icon: Frame },
+  { name: 'visual', label: 'Add a visual', hint: '/visual', icon: Clapperboard },
+  { name: 'picture', label: 'Add a picture', hint: '/picture', icon: Image },
+  { name: 'material', label: 'Add a file from the library', hint: '/material', icon: Library },
+  { name: 'find', label: 'Find a block', hint: '/find, then a word from it', icon: Search },
+]
 
-export function CommandBar({ onAsk, onClose, selected, busy, quote, onDropQuote, onCommand, findBlocks, onJump }: {
+type Props = {
+  open: boolean; instant?: boolean
   onAsk: (q: string) => Promise<boolean>; onClose: () => void; selected: number; busy: boolean; quote?: string | null; onDropQuote?: () => void
   onCommand?: (name: string, arg: string) => void
   findBlocks?: (text: string) => { id: string; title: string; type: string }[]
   onJump?: (id: string) => void
-}) {
+}
+/** The one place to ask, over the board: selected blocks are what the question is about. The question is always the
+ *  first row, so Enter asks; "/" or an arrow key reaches the commands. */
+export function CommandBar({ open, instant, onAsk, onClose, selected, busy, quote, onDropQuote, onCommand, findBlocks, onJump }: Props) {
   const [text, setText] = useState('')
   const [failed, setFailed] = useState(false)
-  const box = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { box.current?.focus() }, [])
-  const slash = !quote && text.startsWith('/') ? /^\/(\w*)\s?(.*)$/s.exec(text) : null
-  const command = slash ? COMMANDS.find((c) => c.name === (slash[1] === 'scene' ? 'visual' : slash[1])) : undefined // /scene still works
-  const matches = command?.name === 'find' && findBlocks ? findBlocks(slash![2]) : []
-  const send = async () => {
-    if (slash) {
-      if (command?.name === 'find') { if (matches[0]) onJump?.(matches[0].id); return }
-      if (command) onCommand?.(command.name, slash[2].trim())
-      return
-    }
+  const [was, setWas] = useState(open)
+  if (open !== was) { setWas(open); if (open) { setText(''); setFailed(false) } }
+
+  const slash = !quote && text.startsWith('/') ? /^\/(\w*)(\s?)(.*)$/s.exec(text) : null
+  const typed = slash?.[1] === 'scene' ? 'visual' : slash?.[1] // /scene still works
+  const arg = slash?.[3].trim() ?? ''
+  const row = (c: (typeof COMMANDS)[number]): Command => ({ id: c.name, label: arg && typed === c.name ? `${c.label}: ${arg}` : c.label, hint: c.hint, group: 'On the board', icon: c.icon })
+  const about = selected > 0 ? `About the ${selected} selected block${selected === 1 ? '' : 's'}` : 'About what is in view'
+
+  let rows: Command[]
+  if (slash && typed === 'find' && slash[2]) {
+    rows = (findBlocks?.(slash[3]) ?? []).map((b) => ({ id: `block-${b.id}`, label: b.title, hint: b.type, group: 'Blocks', icon: SquareDashed }))
+  } else if (slash) {
+    rows = COMMANDS.filter((c) => (slash[2] ? c.name === typed : c.name.startsWith(typed!))).map(row)
+  } else {
+    const q = text.trim().toLowerCase()
+    rows = [
+      { id: 'ask', label: busy ? 'Waiting for the answer' : q ? `Ask: ${text.trim()}` : quote ? 'Ask about the quote' : 'Ask the tutor', hint: about, group: 'Ask', icon: MessageCircleQuestion },
+      ...COMMANDS.filter((c) => c.label.toLowerCase().includes(q)).map(row),
+    ]
+  }
+
+  const run = async (c: Command) => {
+    if (c.id.startsWith('block-')) return onJump?.(c.id.slice(6))
+    if (c.id === 'find') return setText('/find ')
+    if (c.id !== 'ask') return onCommand?.(c.id, arg)
     const q = quote ? withQuote(quote, text) : text.trim()
     if (!q || busy) return
     setFailed(false)
     if (!(await onAsk(q))) setFailed(true)
   }
   return (
-    <div className="command-bar" role="dialog" aria-label="Ask the tutor">
-      <p className="command-hint muted">
-        {selected > 0 ? `About the ${selected} selected block${selected === 1 ? '' : 's'}` : 'About what is in view'} · Enter to ask · / for commands · Esc to close
-      </p>
-      {quote && (
-        <div className="quote-chip">
-          <span>{quote}</span>
-          <button type="button" aria-label="Remove the quote" onClick={onDropQuote}><X size={14} aria-hidden="true" /></button>
-        </div>
-      )}
-      <form onSubmit={(e) => { e.preventDefault(); void send() }}>
-        <textarea ref={box} rows={1} value={text} aria-label="Ask the tutor" placeholder={quote ? 'What do you want to know about it?' : 'Ask anything, or ask to change the board'}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose()
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() }
-          }} />
-        <button type="submit" className="send" aria-label={busy ? 'Waiting for the answer' : 'Ask'} disabled={(busy && !slash) || (!text.trim() && !quote)}><ArrowUp size={18} aria-hidden="true" /></button>
-        <IconButton icon={X} label="Close" onClick={onClose} />
-      </form>
-      {slash && !command && (
-        <ul className="command-list" aria-label="Commands">
-          {COMMANDS.filter((c) => c.name.startsWith(slash[1])).map((c) => (
-            <li key={c.name}><button type="button" onClick={() => setText(`/${c.name} `)}><strong>/{c.name}</strong> <span className="muted">{c.hint}</span></button></li>
-          ))}
-        </ul>
-      )}
-      {matches.length > 0 && (
-        <ul className="command-list" aria-label="Matching blocks">
-          {matches.map((m) => <li key={m.id}><button type="button" onClick={() => onJump?.(m.id)}><span className="muted">{m.type}</span> {m.title}</button></li>)}
-        </ul>
-      )}
-      {failed && <p className="hint warn" role="alert">Not connected to the tutor yet. Try again in a moment.</p>}
-    </div>
+    <Bar open={open} instant={instant} onClose={onClose} label="Ask the tutor" query={text} onQuery={setText} commands={rows} onRun={(c) => void run(c)}
+      placeholder={quote ? 'What do you want to know about it?' : 'Ask anything, or / for commands'}
+      empty={slash && typed === 'find' ? (arg ? 'No block has those words.' : 'Type a word from the block.') : 'No such command.'}>
+      {quote && <div className="quote-chip"><span>{quote}</span><IconButton icon={X} size={14} label="Remove the quote" onClick={onDropQuote} /></div>}
+      {failed && <p className="hint warn au-none" role="alert">Not connected to the tutor yet. Try again in a moment.</p>}
+    </Bar>
   )
 }

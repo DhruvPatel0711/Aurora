@@ -124,6 +124,7 @@ export default function App() {
           {boardError && <span className="error" role="alert">{boardError}</span>}
         </div>
         <div className="messages au-scroll" aria-live="polite">
+          {chat.messages.length > 0 && <h1 className="sr-only">Chat</h1>}
           {chat.messages.length === 0 && <><ReviewOffer /><Starters disabled={chat.streaming} onPick={chat.send} /></>}
           {chat.messages.map((m) => (
             <article key={m.id} className={`msg ${m.role}`}>
@@ -170,9 +171,9 @@ export default function App() {
           imports={imports.items} onDismissImport={imports.dismiss}
           focus={focus} onFocus={setFocus}
           menu={[
-            { id: 'ask-file', label: 'Ask about a file', hint: 'or type @ in the message', icon: AtSign, onSelect: () => setDraft((d) => `${d}${d && !d.endsWith(' ') ? ' ' : ''}@`) },
-            { id: 'materials', label: 'Materials', hint: 'what the tutor can read', icon: Library, onSelect: () => setShowMaterials(true) },
-            { id: 'sketch', label: 'Sketch', hint: 'draw something and ask about it', icon: PenLine, onSelect: () => setSketch({}) },
+            { label: 'Ask about a file', hotkey: 'A', hint: 'or type @ in the message', icon: AtSign, onPick: () => setDraft((d) => `${d}${d && !d.endsWith(' ') ? ' ' : ''}@`) },
+            { label: 'Materials', hotkey: 'M', hint: 'what the tutor can read', icon: Library, onPick: () => setShowMaterials(true) },
+            { label: 'Sketch', hotkey: 'S', hint: 'draw something and ask about it', icon: PenLine, onPick: () => setSketch({}) },
           ]}
           onDrawOn={(i) => setSketch({ background: pictures[i].url, replace: i })}
           tools={chat.activeId && materialCount > 0 ? (
@@ -203,12 +204,13 @@ export default function App() {
             setSketch(null)
           }} />
       )}
-      {showMaterials && <Materials conversationId={chat.activeId} ensure={chat.ensureConversation} onClose={() => setShowMaterials(false)} onCount={setMaterialCount} />}
-      <SelectionAsk onAsk={(quote) => {
-        setDraft((d) => withQuote(quote, d) + '\n\n')
+      <Materials open={showMaterials} conversationId={chat.activeId} ensure={chat.ensureConversation} onClose={() => setShowMaterials(false)} onCount={setMaterialCount} />
+      <SelectionAsk onAsk={(quote, _host, question) => {
+        if (question && !chat.streaming) return void chat.send(withQuote(quote, question))
+        setDraft((d) => withQuote(quote, [d.trim(), question].filter(Boolean).join('\n')) + '\n\n')
         window.setTimeout(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.focus(), 0)
       }} />
-      {cited && <PassageViewer source={cited} onClose={() => setCited(null)} />}
+      <PassageViewer source={cited} onClose={() => setCited(null)} />
     </div>
   )
 }

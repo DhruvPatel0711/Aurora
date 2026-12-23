@@ -3,16 +3,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { attachDocument, deleteDocument, detachDocument, fetchChatDocuments, fetchDocuments, uploadToChat, type DocumentInfo } from '../chat/socket'
 import { deleteWithUndo } from '../ui/Toast'
 import { Button } from '../ui/Button'
-import { IconButton } from '../ui/IconButton'
+import { Drawer } from '../ui/Dialog'
 
 const ACCEPT = '.pdf,.docx,.pptx,.txt,.md,.html,.htm'
 
+type Props = { conversationId: string | null; ensure: () => Promise<string>; onCount?: (n: number) => void }
 /**
  * The study materials of ONE conversation: what the tutor may read in this chat. Files are added
  * here (or taken from the library of everything uploaded before) and can be removed from the chat
  * without being deleted, or deleted from the library for good.
  */
-export function Materials({ conversationId, ensure, onClose, onCount }: { conversationId: string | null; ensure: () => Promise<string>; onClose: () => void; onCount?: (n: number) => void }) {
+export const Materials = ({ open, onClose, ...rest }: Props & { open: boolean; onClose: () => void }) => (
+  <Drawer open={open} onClose={onClose} title="Materials for this chat" closeLabel="Close materials"><MaterialsList {...rest} /></Drawer>
+)
+
+function MaterialsList({ conversationId, ensure, onCount }: Props) {
   const [docs, setDocs] = useState<DocumentInfo[]>([])
   const [library, setLibrary] = useState<DocumentInfo[]>([])
   const [busy, setBusy] = useState<string | null>(null)
@@ -41,12 +46,6 @@ export function Materials({ conversationId, ensure, onClose, onCount }: { conver
     const timer = window.setInterval(() => { if (docs.some((d) => d.status === 'processing')) void refresh() }, 1500)
     return () => window.clearInterval(timer)
   }, [docs, refresh])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
-  }, [onClose])
-
   const run = async (label: string, job: (id: string) => Promise<void>) => {
     setBusy(label)
     setError(null)
@@ -66,16 +65,10 @@ export function Materials({ conversationId, ensure, onClose, onCount }: { conver
   const processing = docs.filter((d) => d.status === 'processing').length
 
   return (
-    <aside className={`materials materials-panel${over ? ' over' : ''}`} role="dialog" aria-label="Materials for this chat"
+    <div className={`materials materials-panel${over ? ' over' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) void add(f) }}>
-      <header>
-        <div>
-          <h2>Materials for this chat</h2>
-          <p className="muted small-note">Only these are searched when you ask. Other chats cannot see them.</p>
-        </div>
-        <IconButton icon={X} label="Close materials" onClick={onClose} />
-      </header>
+      <p className="muted small-note">Only these are searched when you ask. Other chats cannot see them.</p>
       <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = '' }} />
       <button type="button" className="drop" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
         <UploadCloud size={20} aria-hidden="true" />
@@ -125,6 +118,6 @@ export function Materials({ conversationId, ensure, onClose, onCount }: { conver
           </ul>
         </>
       )}
-    </aside>
+    </div>
   )
 }

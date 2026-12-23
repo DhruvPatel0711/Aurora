@@ -1,10 +1,16 @@
-import { MessageSquarePlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Copy, Lightbulb, MessageCircleQuestion, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Button } from './Button'
+import { cx } from './cx'
+import { IconButton } from './IconButton'
+import { NO_BOARD } from './popup'
 
 const MAX_QUOTE = 2000
+export type Selected = { text: string; rect: DOMRect; host: HTMLElement }
 
-/** The text selected inside an element marked data-askable, if any, with where it sits on screen. */
-function askableSelection(): { text: string; rect: DOMRect; host: HTMLElement } | null {
+/** The selected text, where it sits on screen, and the element `find` says it belongs to (null: not one of ours). */
+function readSelection(find: (el: HTMLElement) => HTMLElement | null): Selected | null {
   const sel = window.getSelection()
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null
   const text = sel.toString().trim()
@@ -12,51 +18,71 @@ function askableSelection(): { text: string; rect: DOMRect; host: HTMLElement } 
   const range = sel.getRangeAt(0)
   const node = range.commonAncestorContainer
   const el = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement) as HTMLElement | null
-  const host = el?.closest<HTMLElement>('[data-askable]')
+  const host = el && find(el)
   if (!host) return null
   const rect = range.getBoundingClientRect()
   if (!rect.width && !rect.height) return null
   return { text: text.slice(0, MAX_QUOTE), rect, host }
 }
 
-/**
- * Select text in an answer, a note or a card, and a small "Ask about this" button appears above it.
- * One click hands the quote (and the element it came from) to the prompt.
- */
-export function SelectionAsk({ onAsk }: { onAsk: (quote: string, host: HTMLElement) => void }) {
-  const [found, setFound] = useState<ReturnType<typeof askableSelection>>(null)
+/** Follows the selection once the pointer or the key is up; scrolling or the wheel puts it away. */
+export function useSelected(find: (el: HTMLElement) => HTMLElement | null): [Selected | null, () => void] {
+  const [found, setFound] = useState<Selected | null>(null)
   useEffect(() => {
-    const check = () => window.setTimeout(() => setFound(askableSelection()), 0)
+    const check = () => window.setTimeout(() => setFound(readSelection(find)), 0)
     const clear = () => { if (!window.getSelection()?.toString().trim()) setFound(null) }
+    const away = () => setFound(null)
+    const scrolled = (e: Event) => setFound((f) => (f && (e.target as Node).contains(f.host) ? null : f)) // something else scrolling leaves the words where they are
     document.addEventListener('pointerup', check)
     document.addEventListener('keyup', check)
     document.addEventListener('selectionchange', clear)
-    window.addEventListener('scroll', () => setFound(null), true)
+    window.addEventListener('scroll', scrolled, true)
+    window.addEventListener('wheel', away, { capture: true, passive: true })
     return () => {
       document.removeEventListener('pointerup', check)
       document.removeEventListener('keyup', check)
       document.removeEventListener('selectionchange', clear)
+      window.removeEventListener('scroll', scrolled, true)
+      window.removeEventListener('wheel', away, true)
     }
-  }, [])
+  }, [find])
+  return [found, useCallback(() => setFound(null), [])]
+}
+
+/** The bar over the selected text; under it when there is no room above, or a finger's own menu is there. */
+export function SelectionTools({ at, children }: { at: Selected; children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null)
+  const below = at.rect.top < 64 || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
+  useLayoutEffect(() => {
+    const el = bar.current!
+    const half = el.offsetWidth / 2
+    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, at.rect.left + at.rect.width / 2 - half))}px`
+  })
+  return createPortal(
+    // a press on the bar must not take the selection away
+    <div ref={bar} className={cx('au-tools-popover', NO_BOARD, below && 'below')} role="toolbar" aria-label="Selected text" style={{ top: below ? at.rect.bottom : at.rect.top }} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>{children}</div>,
+    at.host.closest('main') ?? document.body, // out of the zoomed board, still in the page's main part
+  )
+}
+
+const askable = (el: HTMLElement) => (el.closest('[contenteditable="true"]') ? null : el.closest<HTMLElement>('[data-askable]')) // an editor has its own bar
+
+/**
+ * Select text in an answer, a note or a card, and a small bar appears above it. Ask hands the quote (and the
+ * element it came from) to the prompt; Explain and Simpler hand it on with the question already written.
+ */
+export function SelectionAsk({ onAsk }: { onAsk: (quote: string, host: HTMLElement, question?: string) => void }) {
+  const [found, close] = useSelected(askable)
   if (!found) return null
-  const top = Math.max(8, found.rect.top - 40)
-  const left = Math.min(window.innerWidth - 170, Math.max(8, found.rect.left + found.rect.width / 2 - 80))
+  const done = () => { window.getSelection()?.removeAllRanges(); close() }
+  const ask = (question?: string) => () => { onAsk(found.text, found.host, question); done() }
   return (
-    <button
-      type="button"
-      className="selection-ask"
-      style={{ top, left }}
-      // keep the selection alive while the button is pressed
-      onPointerDown={(e) => e.preventDefault()}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={() => {
-        onAsk(found.text, found.host)
-        window.getSelection()?.removeAllRanges()
-        setFound(null)
-      }}
-    >
-      <MessageSquarePlus size={14} aria-hidden="true" /> Ask about this
-    </button>
+    <SelectionTools at={found}>
+      <Button variant="ghost" size="sm" icon={MessageCircleQuestion} aria-label="Ask about this" onClick={ask()}>Ask</Button>
+      <Button variant="ghost" size="sm" icon={Lightbulb} onClick={ask('Explain this.')}>Explain</Button>
+      <Button variant="ghost" size="sm" icon={Sparkles} onClick={ask('Say this more simply.')}>Simpler</Button>
+      <IconButton label="Copy" icon={Copy} onClick={() => { void navigator.clipboard?.writeText(found.text).catch(() => {}); done() }} />
+    </SelectionTools>
   )
 }
 

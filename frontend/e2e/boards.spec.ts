@@ -200,7 +200,7 @@ test('select text in an answer, one click puts it in the prompt, and it is sent 
   await expect(page.getByRole('group', { name: /^Note: Remember: chlorophyll/ })).toBeVisible()
   await page.getByRole('button', { name: 'Outline' }).click()
   const outline = page.getByRole('navigation', { name: 'Outline' })
-  await expect(outline.getByRole('button')).toHaveCount(4) // two turns, the note, the close button
+  await expect(outline.getByRole('button')).toHaveCount(3) // two turns and the note
   await outline.getByRole('button', { name: /Remember: chlorophyll/ }).click()
   await page.getByRole('button', { name: 'Close outline' }).click()
 
@@ -323,8 +323,8 @@ test('review, restore points and the offline board page', async ({ page }, info)
   await expect(page.getByRole('group', { name: /^Note: First note/ })).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Block deleted' })).toBeVisible() // with Undo
   await page.getByRole('button', { name: 'History' }).click()
-  page.once('dialog', (d) => void d.accept())
   await page.getByRole('dialog', { name: 'Restore points' }).getByRole('listitem').filter({ hasText: '2 blocks' }).first().getByRole('button', { name: 'Restore' }).click()
+  await page.getByRole('dialog', { name: 'Go back to this point?' }).getByRole('button', { name: 'Go back' }).click()
   await expect(page.getByRole('group', { name: /^Note: First note/ })).toBeVisible()
 
   // the whole board as one offline page

@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react'
+import { Drawer } from '../ui/Dialog'
 import { fetchPassage, type Passage, type Source } from '../chat/socket'
 
-type Props = { source: Source; onClose: () => void }
+/** The place in a file that an answer points to. */
+export function PassageViewer({ source, onClose }: { source: Source | null; onClose: () => void }) {
+  const [last, setLast] = useState(source) // keeps its words while it leaves
+  if (source && source !== last) setLast(source)
+  return (
+    <Drawer open={!!source} onClose={onClose} title={last ? `[${last.n}] ${last.title}` : 'Source'} closeLabel="Close source">
+      {last && <PassageText key={last.chunk_id} source={last} />}
+    </Drawer>
+  )
+}
 
-export function PassageViewer({ source, onClose }: Props) {
+function PassageText({ source }: { source: Source }) {
   const [passage, setPassage] = useState<Passage | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -17,22 +27,8 @@ export function PassageViewer({ source, onClose }: Props) {
     }
   }, [source.chunk_id])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <aside className="passage" role="dialog" aria-label={`Source ${source.n}`}>
-      <header>
-        <strong>
-          [{source.n}] {source.title}
-        </strong>
-        <button type="button" onClick={onClose} aria-label="Close source">
-          ×
-        </button>
-      </header>
+    <div className="passage">
       <p className="where">
         {[source.heading_path, source.page !== null ? `page ${source.page}` : null]
           .filter(Boolean)
@@ -41,6 +37,6 @@ export function PassageViewer({ source, onClose }: Props) {
       {error && <p className="error small">{error}</p>}
       {!passage && !error && <p className="muted">Loading…</p>}
       {passage && <div className="passage-text">{passage.text}</div>}
-    </aside>
+    </div>
   )
 }

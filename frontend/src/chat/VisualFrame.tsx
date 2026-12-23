@@ -1,7 +1,7 @@
 import { Maximize2, Minimize2, PenLine } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { stageStill } from '../lab/shareScene'
-import { createPortal } from 'react-dom'
+import { Focus } from '../ui/Dialog'
 import { IconButton } from '../ui/IconButton'
 
 /** A visual that can come to the centre of the screen: double-click it, the expand button or F; Esc puts it back. */
@@ -10,11 +10,11 @@ export function VisualFrame({ children, className = '', onDraw }: { children: Re
   const frame = useRef<HTMLDivElement>(null)
   const [drawError, setDrawError] = useState<string | null>(null)
   const draw = () => { setDrawError(null); stageStill(frame.current!, 2).then((still) => { setFocused(false); onDraw?.(still) }).catch(() => setDrawError('This visual has no drawing to mark.')) }
+  const was = useRef(false)
   useEffect(() => {
-    if (!focused) return
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setFocused(false) }
-    addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
+    // the visual moved in the page, so the button that had the focus is a new one
+    if (was.current && !focused) frame.current?.querySelector<HTMLElement>('.visual-expand')?.focus({ preventScroll: true })
+    was.current = focused
   }, [focused])
   const toggle = (
     <IconButton icon={focused ? Minimize2 : Maximize2} className="visual-expand" label={focused ? 'Put the visual back' : 'Bring the visual to the centre'} title={focused ? 'Back (Esc)' : 'Centre (double-click)'} onClick={() => setFocused((v) => !v)} />
@@ -35,10 +35,7 @@ export function VisualFrame({ children, className = '', onDraw }: { children: Re
   return (
     <>
       <div className={`visual-frame-placeholder ${className}`} aria-hidden="true" />
-      {createPortal(
-        <div className="visual-focus" role="dialog" aria-modal="true" aria-label="Visual" onClick={(e) => { if (e.target === e.currentTarget) setFocused(false) }}>{body}</div>,
-        document.body,
-      )}
+      <Focus open label="Visual" className="visual-focus" onClose={() => setFocused(false)}>{body}</Focus>
     </>
   )
 }

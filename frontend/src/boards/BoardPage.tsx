@@ -18,10 +18,11 @@ import { EDGE_LABELS, frameAround, nextInDirection, readingOrder, findBlocks, bl
 import { useAutosave } from './useAutosave'
 import { useBoardChat } from './useBoardChat'
 import { CommandBar } from './CommandBar'
-import { SelectionAsk } from '../ui/SelectionAsk'
+import { SelectionAsk, withQuote } from '../ui/SelectionAsk'
 import { toast } from '../ui/Toast'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
+import { Drawer, Focus, Modal } from '../ui/Dialog'
 
 const nodeTypes = { block: BlockView }
 
@@ -55,9 +56,8 @@ function Board({ id }: { id: string }) {
   const [focus, setFocus] = useState<string | null>(null)
   const [picker, setPicker] = useState<'scene' | 'material' | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [asking, setAsking] = useState(false)
-  const [outline, setOutline] = useState(false)
-  const [history, setHistory] = useState(false)
+  const [asking, setAsking] = useState<'press' | 'keys' | null>(null) // opened by the keyboard it comes without motion
+  const [side, setSide] = useState<'history' | 'outline' | null>(null)
   const [edgeEdit, setEdgeEdit] = useState<string | null>(null)
   const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
   const [quote, setQuote] = useState<{ text: string; block: string | null } | null>(null)
@@ -127,8 +127,8 @@ function Board({ id }: { id: string }) {
   // keys: undo, redo and duplicate; text editors keep their own
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (editingText(e.target)) return
-      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); setAsking(true); return }
+      if (editingText(e.target) || document.querySelector('.au-dialog[open]:not(.beside)')) return // a dialog has the screen
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); setAsking('keys'); return }
       if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.startsWith('Arrow')) {
         const current = nodesRef.current.find((n) => n.selected)?.id ?? null
         const dir = e.key.slice(5).toLowerCase() as 'up' | 'down' | 'left' | 'right'
@@ -165,7 +165,7 @@ function Board({ id }: { id: string }) {
 
   // "Ask about this block" from a block's menu: select it and open the command bar
   useEffect(() => {
-    const onAsk = (e: Event) => { jumpTo((e as CustomEvent<string>).detail); setAsking(true) }
+    const onAsk = (e: Event) => { jumpTo((e as CustomEvent<string>).detail); setAsking('press') }
     addEventListener('board:ask-about', onAsk)
     return () => removeEventListener('board:ask-about', onAsk)
   }, [jumpTo])
@@ -183,6 +183,23 @@ function Board({ id }: { id: string }) {
     addEventListener('board:retry', onRetry)
     return () => removeEventListener('board:retry', onRetry)
   }, [chat])
+
+  const askTutor = async (q: string, block?: string | null) => {
+    const chosen = nodesRef.current.filter((n) => n.selected).map((n) => n.id)
+    if (block && !chosen.includes(block)) chosen.push(block) // the quoted block is what it is about
+    return chat.ask(q, chosen, flow.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }))
+  }
+  /** Words selected on the board: with a question they are asked at once, otherwise the bar opens with the quote. */
+  const askAbout = async (text: string, block: string | null, question?: string) => {
+    if (question && !chat.busy && (await askTutor(withQuote(text, question), block))) return
+    setQuote({ text, block })
+    setAsking('press')
+  }
+  useEffect(() => {
+    const onQuote = (e: Event) => { setQuote((e as CustomEvent<{ text: string; block: string }>).detail); setAsking('press') }
+    addEventListener('board:ask-quote', onQuote)
+    return () => removeEventListener('board:ask-quote', onQuote)
+  }, [])
 
   const addFrame = () => {
     const s = useBoard.getState()
@@ -265,14 +282,14 @@ function Board({ id }: { id: string }) {
             options={[{ id: 'chat', label: 'Chat', icon: MessageSquare }, { id: 'board', label: 'Board', icon: LayoutGrid }]} />
           <span className="board-status muted" role="status">{error ?? (useBoard.getState().dirty ? 'Saving…' : 'Saved')}</span>
           <IconButton icon={Undo2} label="Undo" title="Undo (Ctrl+Z)" disabled={!past.length || chat.busy} onClick={undo} />
-          <IconButton icon={History} label="History" aria-pressed={history} title="Restore points" onClick={() => setHistory((v) => !v)} />
+          <IconButton icon={History} label="History" aria-pressed={side === 'history'} title="Restore points" onClick={() => setSide((v) => (v === 'history' ? null : 'history'))} />
           <IconButton icon={Download} label="Export as a web page" title="The whole board as one file that opens offline" onClick={() => void exportBoard(info.id, info.title).catch((e) => useBoard.getState().setError(String(e.message ?? e)))} />
-          <IconButton icon={ListTree} label="Outline" aria-pressed={outline} title="Outline: every block in reading order" onClick={() => setOutline((v) => !v)} />
+          <IconButton icon={ListTree} label="Outline" aria-pressed={side === 'outline'} title="Outline: every block in reading order" onClick={() => setSide((v) => (v === 'outline' ? null : 'outline'))} />
           <IconButton icon={Maximize} label="Show everything" title="Show everything (Shift+1)" onClick={() => void flow.fitView({ padding: '8%', duration: 300 })} />
           <IconButton icon={Redo2} label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!future.length} onClick={redo} />
         </Panel>
         <Panel position="bottom-center" className="board-add" aria-label="Add to the board">
-          <Button size="sm" className="ask" onClick={() => setAsking(true)} title="Ask the tutor (/ or Ctrl+K)"><Sparkles size={14} aria-hidden="true" /> Ask</Button>
+          <Button size="sm" className="ask" onClick={() => setAsking('press')} title="Ask the tutor (/ or Ctrl+K)"><Sparkles size={14} aria-hidden="true" /> Ask</Button>
           <Button size="sm" onClick={() => place('note', { text: '' })}><StickyNote size={14} aria-hidden="true" /> Note</Button>
           <Button size="sm" onClick={() => fileInput.current?.click()} title="Pictures, documents, slides, spreadsheets, audio, video (or drop them on the board)"><Upload size={14} aria-hidden="true" /> Import</Button>
           <Button size="sm" onClick={() => setPicker('scene')}><Clapperboard size={14} aria-hidden="true" /> Visual</Button>
@@ -299,38 +316,34 @@ function Board({ id }: { id: string }) {
         )}
       </ReactFlow>
 
-      {asking && (
-        <CommandBar
-          busy={chat.busy}
-          selected={nodes.filter((n) => n.selected).length}
-          onClose={() => { setAsking(false); setQuote(null) }}
-          quote={quote?.text ?? null}
-          onCommand={(cmd, arg) => {
-            if (cmd === 'note') place('note', { text: arg })
-            else if (cmd === 'frame') addFrame()
-            else if (cmd === 'visual' || cmd === 'scene') setPicker('scene')
-            else if (cmd === 'material') setPicker('material')
-            else if (cmd === 'picture') fileInput.current?.click()
-            setAsking(false)
-          }}
-          findBlocks={(text) => findBlocks(useBoard.getState().doc, text)}
-          onJump={(id) => { setAsking(false); jumpTo(id) }}
-          onDropQuote={() => setQuote(null)}
-          onAsk={async (q) => {
-            const chosen = nodesRef.current.filter((n) => n.selected).map((n) => n.id)
-            if (quote?.block && !chosen.includes(quote.block)) chosen.push(quote.block) // the quoted block is what it is about
-            const centre = flow.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
-            const ok = await chat.ask(q, chosen, centre)
-            if (ok) { setAsking(false); setQuote(null) }
+      <CommandBar
+        open={!!asking}
+        instant={asking === 'keys'}
+        busy={chat.busy}
+        selected={nodes.filter((n) => n.selected).length}
+        onClose={() => { setAsking(null); setQuote(null) }}
+        quote={quote?.text ?? null}
+        onCommand={(cmd, arg) => {
+          if (cmd === 'note') place('note', { text: arg })
+          else if (cmd === 'frame') addFrame()
+          else if (cmd === 'visual' || cmd === 'scene') setPicker('scene')
+          else if (cmd === 'material') setPicker('material')
+          else if (cmd === 'picture') fileInput.current?.click()
+          setAsking(null)
+        }}
+        findBlocks={(text) => findBlocks(useBoard.getState().doc, text)}
+        onJump={(id) => { setAsking(null); jumpTo(id) }}
+        onDropQuote={() => setQuote(null)}
+        onAsk={async (q) => {
+            const ok = await askTutor(q, quote?.block)
+            if (ok) { setAsking(null); setQuote(null) }
             return ok
           }}
-        />
-      )}
-      {history && <HistoryPanel boardId={info.id} onClose={() => setHistory(false)} />}
-      {outline && (
+      />
+      <HistoryPanel boardId={info.id} open={side === 'history'} onClose={() => setSide(null)} />
+      <Drawer open={side === 'outline'} modal={false} title="Outline" closeLabel="Close outline" onClose={() => setSide(null)}>
         <nav className="board-outline" aria-label="Outline">
-          <header><h2>Outline</h2><IconButton icon={X} label="Close outline" onClick={() => setOutline(false)} /></header>
-          <ol>
+          <ol className="pick-list">
             {readingOrder(doc).map(({ block, depth }) => (
               <li key={block.id} style={{ paddingLeft: depth * 14 }}>
                 <button type="button" onClick={() => jumpTo(block.id)}>
@@ -341,31 +354,16 @@ function Board({ id }: { id: string }) {
             {doc.blocks.length === 0 && <li className="muted">The board is empty.</li>}
           </ol>
         </nav>
-      )}
-      {edgeEdit && (() => {
-        const edge = doc.edges.find((e) => e.id === edgeEdit)
-        if (!edge) return null
-        return (
-          <div className="board-picker edge-editor" role="dialog" aria-label="What this connector means">
-            <header><h2>What this connector means</h2><IconButton icon={X} label="Close" onClick={() => setEdgeEdit(null)} /></header>
-            <ul>
-              {EDGE_LABELS.map((l) => (
-                <li key={l}><button type="button" aria-pressed={edge.label === l} onClick={() => { const s = useBoard.getState(); s.commit({ ...s.doc, edges: s.doc.edges.map((e) => (e.id === edge.id ? { ...e, label: l } : e)) }); setEdgeEdit(null) }}>{l}</button></li>
-              ))}
-              <li><button type="button" className="danger" onClick={() => { const s = useBoard.getState(); s.commit({ ...s.doc, edges: s.doc.edges.filter((e) => e.id !== edge.id) }); setEdgeEdit(null) }}>Remove connector</button></li>
-            </ul>
-          </div>
-        )
-      })()}
-      <SelectionAsk onAsk={(text, host) => { setQuote({ text, block: host.dataset.block ?? null }); setAsking(true) }} />
+      </Drawer>
+      <EdgeEditor id={edgeEdit} onClose={() => setEdgeEdit(null)} />
+      <SelectionAsk onAsk={(text, host, question) => askAbout(text, host.dataset.block ?? null, question)} />
       {chat.busy && <p className="board-turn-status" role="status">{chat.status ?? 'The tutor is answering…'}</p>}
-      {picker === 'scene' && <ScenePicker onClose={() => setPicker(null)} onPick={(scene) => { setPicker(null); place('scene', { scene }) }} />}
-      {picker === 'material' && <MaterialPicker onClose={() => setPicker(null)} onPick={(d) => { setPicker(null); place('material', { document_id: d.id, title: d.title }) }} />}
+      <ScenePicker open={picker === 'scene'} onClose={() => setPicker(null)} onPick={(scene) => { setPicker(null); place('scene', { scene }) }} />
+      <MaterialPicker open={picker === 'material'} onClose={() => setPicker(null)} onPick={(d) => { setPicker(null); place('material', { document_id: d.id, title: d.title }) }} />
       {focused && focused.type === 'scene' && (
-        <div className="board-focus au-scroll" role="dialog" aria-label="Scene, full screen" onKeyDown={(e) => e.key === 'Escape' && setFocus(null)}>
-          <IconButton icon={X} size={18} className="board-focus-close" label="Close full screen" autoFocus onClick={() => setFocus(null)} />
+        <Focus open label="Scene, full screen" title={blockTitle(focused)} closeLabel="Close full screen" onClose={() => setFocus(null)}>
           <SceneBody scene={focused.data.scene as Scene} resumeKey={`board:${focused.id}`} />
-        </div>
+        </Focus>
       )}
     </main>
   )
@@ -385,7 +383,32 @@ type Point = { id: string; reason: string; created_at: string; blocks: number }
 const REASON: Record<string, string> = { tutor: 'Before the tutor changed blocks', timer: 'Automatic', manual: 'Saved by you', migration: 'Made from the chat' }
 
 /** Restore points: save one now, or go back to one (that step can itself be undone). */
-function HistoryPanel({ boardId, onClose }: { boardId: string; onClose: () => void }) {
+function HistoryPanel({ boardId, open, onClose }: { boardId: string; open: boolean; onClose: () => void }) {
+  const [going, setGoing] = useState<Point | null>(null)
+  const [asked, setAsked] = useState(false)
+  return (
+    <>
+      <Drawer open={open} modal={false} title="Restore points" onClose={onClose}><HistoryList boardId={boardId} onRestore={(p) => { setGoing(p); setAsked(true) }} /></Drawer>
+      <Modal open={asked} onClose={() => setAsked(false)} title="Go back to this point?" actions={<>
+        <Button variant="ghost" onClick={() => setAsked(false)}>Keep it as it is</Button>
+        <Button variant="primary" data-autofocus onClick={() => { setAsked(false); if (going) void restore(boardId, going).then(onClose).catch(() => toast('That point could not be opened. Try again.')) }}>Go back</Button>
+      </>}>
+        <p>The board will be as it was at {going && when(going)}. You can undo this.</p>
+      </Modal>
+    </>
+  )
+}
+
+const when = (p: Point) => new Date(p.created_at.endsWith('Z') ? p.created_at : `${p.created_at}Z`).toLocaleString()
+async function restore(boardId: string, p: Point) {
+  const r = await fetch(`/api/boards/${boardId}/snapshots/${p.id}`)
+  if (!r.ok) throw new Error('not found')
+  const snap = await r.json()
+  const s = useBoard.getState()
+  s.commit({ ...snap.doc, view: s.doc.view })
+}
+
+function HistoryList({ boardId, onRestore }: { boardId: string; onRestore: (p: Point) => void }) {
   const [points, setPoints] = useState<Point[] | null>(null)
   const load = useCallback(() => { fetch(`/api/boards/${boardId}/snapshots`).then((r) => r.json()).then(setPoints).catch(() => setPoints([])) }, [boardId])
   useEffect(load, [load])
@@ -393,22 +416,14 @@ function HistoryPanel({ boardId, onClose }: { boardId: string; onClose: () => vo
     const { doc } = useBoard.getState()
     void fetch(`/api/boards/${boardId}/snapshots`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'manual', doc }) }).then(load)
   }
-  const restore = async (p: Point) => {
-    if (!confirm(`Go back to the board as it was at ${new Date(p.created_at.endsWith('Z') ? p.created_at : `${p.created_at}Z`).toLocaleString()}? You can undo this.`)) return
-    const snap = await fetch(`/api/boards/${boardId}/snapshots/${p.id}`).then((r) => r.json())
-    const s = useBoard.getState()
-    s.commit({ ...snap.doc, view: s.doc.view })
-    onClose()
-  }
   return (
-    <div className="board-picker board-history" role="dialog" aria-label="Restore points">
-      <header><h2>Restore points</h2><IconButton icon={X} label="Close" onClick={onClose} /></header>
+    <div className="board-history">
       <Button variant="primary" onClick={savePoint}>Save a restore point now</Button>
       <ul>
         {points?.map((p) => (
           <li key={p.id}>
-            <span>{REASON[p.reason] ?? p.reason}<br /><span className="muted">{new Date(p.created_at.endsWith('Z') ? p.created_at : `${p.created_at}Z`).toLocaleString()} · {p.blocks} blocks</span></span>
-            <Button size="sm" onClick={() => void restore(p)}>Restore</Button>
+            <span>{REASON[p.reason] ?? p.reason}<br /><span className="muted">{when(p)} · {p.blocks} blocks</span></span>
+            <Button size="sm" onClick={() => onRestore(p)}>Restore</Button>
           </li>
         ))}
         {points?.length === 0 && <li className="muted">No restore points yet. One is made before the tutor changes your blocks and every ten minutes of work.</li>}
@@ -417,44 +432,46 @@ function HistoryPanel({ boardId, onClose }: { boardId: string; onClose: () => vo
   )
 }
 
-function Picker({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    addEventListener('keydown', k)
-    return () => removeEventListener('keydown', k)
-  }, [onClose])
-  return (
-    <div className="board-picker" role="dialog" aria-label={title}>
-      <header><h2>{title}</h2><IconButton icon={X} label="Close" onClick={onClose} /></header>
-      {children}
-    </div>
-  )
+function ScenePicker({ open, onPick, onClose }: { open: boolean; onPick: (s: Scene) => void; onClose: () => void }) {
+  return <Modal open={open} onClose={onClose} title="Add a visual"><SceneList onPick={onPick} /></Modal>
 }
-
-function ScenePicker({ onPick, onClose }: { onPick: (s: Scene) => void; onClose: () => void }) {
+function SceneList({ onPick }: { onPick: (s: Scene) => void }) {
   const [saved, setSaved] = useState<{ id: string; title: string }[]>([])
   useEffect(() => { listSavedScenes().then(setSaved).catch(() => {}) }, [])
   const lab = useMemo(() => Object.values(LAB_SCENES), [])
   return (
-    <Picker title="Add a visual" onClose={onClose}>
-      {saved.length > 0 && <h3>Your visuals</h3>}
-      <ul>
-        {saved.map((s) => <li key={s.id}><button type="button" onClick={() => void fetch(`/api/scenes/${s.id}`).then((r) => r.json()).then((d) => onPick(d.scene))}>{s.title}</button></li>)}
-      </ul>
+    <div>
+      {saved.length > 0 && <><h3>Your visuals</h3>
+        <ul className="pick-list">
+          {saved.map((s) => <li key={s.id}><button type="button" onClick={() => void fetch(`/api/scenes/${s.id}`).then((r) => r.json()).then((d) => onPick(d.scene))}>{s.title}</button></li>)}
+        </ul></>}
       <h3>Built-in visuals</h3>
-      <ul>{lab.map((s) => <li key={s.href}><button type="button" onClick={() => onPick(s.scene as unknown as Scene)}>{s.label}</button></li>)}</ul>
-    </Picker>
+      <ul className="pick-list">{lab.map((s) => <li key={s.href}><button type="button" onClick={() => onPick(s.scene as unknown as Scene)}>{s.label}</button></li>)}</ul>
+    </div>
   )
 }
 
-function MaterialPicker({ onPick, onClose }: { onPick: (d: DocumentInfo) => void; onClose: () => void }) {
+function MaterialPicker({ open, onPick, onClose }: { open: boolean; onPick: (d: DocumentInfo) => void; onClose: () => void }) {
+  return <Modal open={open} onClose={onClose} title="Add a material from the library"><MaterialList onPick={onPick} /></Modal>
+}
+function MaterialList({ onPick }: { onPick: (d: DocumentInfo) => void }) {
   const [docs, setDocs] = useState<DocumentInfo[] | null>(null)
   useEffect(() => { fetchDocuments().then(setDocs).catch(() => setDocs([])) }, [])
+  if (docs?.length === 0) return <p className="muted">The library is empty. Upload files from the Materials library page.</p>
+  return <ul className="pick-list">{docs?.map((d) => <li key={d.id}><button type="button" onClick={() => onPick(d)}>{d.title}</button></li>)}</ul>
+}
+
+function EdgeEditor({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const edge = useBoard((s) => s.doc.edges.find((e) => e.id === id))
+  const change = (edges: (all: BoardDoc['edges']) => BoardDoc['edges']) => { const s = useBoard.getState(); s.commit({ ...s.doc, edges: edges(s.doc.edges) }); onClose() }
   return (
-    <Picker title="Add a material from the library" onClose={onClose}>
-      {docs?.length === 0 && <p className="muted">The library is empty. Upload files from the Materials library page.</p>}
-      <ul>{docs?.map((d) => <li key={d.id}><button type="button" onClick={() => onPick(d)}>{d.title}</button></li>)}</ul>
-    </Picker>
+    <Modal open={!!edge} onClose={onClose} title="What this connector means" actions={<Button variant="danger-outline" onClick={() => change((all) => all.filter((e) => e.id !== id))}>Remove connector</Button>}>
+      <ul className="pick-list">
+        {EDGE_LABELS.map((l) => (
+          <li key={l}><button type="button" aria-pressed={edge?.label === l} onClick={() => change((all) => all.map((e) => (e.id === id ? { ...e, label: l } : e)))}>{l}</button></li>
+        ))}
+      </ul>
+    </Modal>
   )
 }
 

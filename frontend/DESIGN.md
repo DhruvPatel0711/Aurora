@@ -38,6 +38,10 @@ Space steps: 4, 8, 12, 16, 24 (`--space-1` to `--space-5`).
 - **Lessons:** scene on top, narration and step buttons beside or below, metric cards under. The current step is `aria-current="step"`.
 - **Chat:** user bubble tinted with `--accent-tint`; assistant text on the page; tools' activity folded into one line.
 - **Cards for tool results** (quiz question, grade) use `--surface` with a `--line` border and a status chip.
+- **Shared controls and popups** live once, in `src/ui` with their CSS in `src/ui/components.css`; the app and the showcase both use them. Use these before writing a new one.
+- **Dialogs, drawers and full-screen views** are the native `<dialog>` through `ui/Dialog.tsx`. A drawer dims the page, except on a board (outline, restore points), where the board stays in use beside it. On phones a drawer comes from the bottom and can be dragged shut.
+- **Delete with Undo**: `deleteWithUndo` in `ui/Toast.tsx`. The delete is sent when the toast leaves; pointing at the toast or focusing it holds both.
+- **The command bar asks first**: Enter sends the question; `/` or an arrow key reaches the commands.
 
 ## Quiet chrome, rich moments
 The frame (sidebar, rows, buttons, borders) uses a true grey ramp (no tint), hairlines at 12% of the ink colour, and one orange accent (`#c2410c` light, `#fb8c4a` dark) for the primary action, selection, focus and the thing being learned. Nothing else in the chrome is coloured; status colours appear only with a word or symbol, and scene tones only inside drawings. Colour and detail go into the visual the tutor draws: on the home screen a working graph, in chat the scene, plot, bars or graph. Hover is a surface step, never movement; the only motion is a quick press and the typing dots.

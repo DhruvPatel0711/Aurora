@@ -10,7 +10,12 @@ import { PALETTES, usePalette, useTheme } from '../src/ui/theme'
 import { Activity, Answer, ApprovalCard, Bubble, Chain, ChatSidebar, Composer, ConversationList, FollowUps, PickField, Quiz, Suggestions, type Chat, type Conversation } from './chat'
 import { Alert, AnswerPlayer, BoardCard, BoardRow, DataTable, DualMetric, EmptyState, ErrorCard, ExpandableTable, FileDrop, Flashcards, MarqueeEmpty, MetricCard, PlayerBar, SkeletonCard, SkeletonSwap, TiltCard, type Upload } from './content'
 import { Button, Checkbox, ColourPicker, IconButton, NumberField, QuantityStepper, Rolling, Segmented, Select, Slider, Swatches, Switch, Tabs, VerticalSlider } from './controls'
-import { BottomDrawer, CommandBar, Drawer, Focus, HeldUndoToast, Menu, Modal, NoteEditor, SelectionToolbar, UndoPill, type Command } from './overlays'
+import { HeldUndoToast, NoteEditor } from './overlays'
+import { CommandBar, type Command } from '../src/ui/CommandBar'
+import { Drawer, Focus, Modal } from '../src/ui/Dialog'
+import { Menu } from '../src/ui/Menu'
+import { SelectionAsk } from '../src/ui/SelectionAsk'
+import { deleteWithUndo, Toaster } from '../src/ui/Toast'
 
 // Every number, name and file on this page is a made-up sample.
 const SWATCH: Record<string, string[]> = { ember: ['#c2410c', '#1d4ed8'], meadow: ['#047857', '#c0392b'], dusk: ['#4338ca', '#b45309'], citrus: ['#4d7c0f', '#6d28d9'] }
@@ -240,26 +245,26 @@ function BottomDemo() {
   const [open, setOpen] = useState(false)
   return (
     <><Button onClick={() => setOpen(true)}>Lesson summary</Button>
-      <BottomDrawer open={open} onClose={() => setOpen(false)} title="Lesson summary" actions={<Button variant="primary" onClick={() => setOpen(false)}>Next lesson</Button>}>
+      <Drawer bottom open={open} onClose={() => setOpen(false)} title="Lesson summary" actions={<Button variant="primary" onClick={() => setOpen(false)}>Next lesson</Button>}>
         <ul className="plain">{[['Steps seen', '8 of 8'], ['Questions right', '4 of 5'], ['Time', '12 minutes']].map(([a, b]) => <li key={a}><span className="au-soft">{a}</span>{b}</li>)}</ul>
-      </BottomDrawer></>
+      </Drawer></>
   )
 }
+const fits = (all: Command[], q: string) => all.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(q.trim().toLowerCase()))
 function CompactCommandDemo() {
   const [open, setOpen] = useState(false)
   const [last, setLast] = useState('')
-  return <div className="row"><Button icon={Search} onClick={() => setOpen(true)}>Go to</Button><span role="status" className="au-soft">{last && `Ran: ${last}`}</span><CommandBar compact open={open} onClose={() => setOpen(false)} commands={COMMANDS.slice(0, 4)} onRun={(c) => setLast(c.label)} /></div>
+  const [query, setQuery] = useState('')
+  return <div className="row"><Button icon={Search} onClick={() => { setQuery(''); setOpen(true) }}>Go to</Button><span role="status" className="au-soft">{last && `Ran: ${last}`}</span><CommandBar compact open={open} onClose={() => setOpen(false)} label="Go to" placeholder="Type a place" query={query} onQuery={setQuery} commands={fits(COMMANDS.slice(0, 4), query)} empty={`Nothing matches “${query}”.`} onRun={(c) => { setOpen(false); setLast(c.label) }} /></div>
 }
 function ToastDemo() {
   const all = ['TCP handshake', 'Heart, four chambers', 'Loan calculator']
   const [rows, setRows] = useState(all)
-  const [gone, setGone] = useState<string | null>(null)
-  const done = useCallback(() => setGone(null), [])
+  const remove = (r: string) => deleteWithUndo(`${r} deleted`, () => setRows((now) => now.filter((x) => x !== r)), () => setRows((now) => all.filter((x) => x === r || now.includes(x))), () => Promise.resolve())
   return (
     <div className="stack">
-      <ul className="plain">{rows.map((r) => <li key={r}>{r}<IconButton label={`Delete ${r}`} icon={Trash2} onClick={() => { setRows(rows.filter((x) => x !== r)); setGone(r) }} /></li>)}</ul>
-      {!rows.length && !gone && <div><Button size="sm" onClick={() => setRows(all)}>Bring them back</Button></div>}
-      <UndoPill message={gone && `${gone} deleted`} onUndo={() => { setRows(all.filter((x) => rows.includes(x) || x === gone)); setGone(null) }} onDone={done} />
+      <ul className="plain">{rows.map((r) => <li key={r}>{r}<IconButton label={`Delete ${r}`} icon={Trash2} onClick={() => remove(r)} /></li>)}</ul>
+      {!rows.length && <div><Button size="sm" onClick={() => setRows(all)}>Bring them back</Button></div>}
     </div>
   )
 }
@@ -277,7 +282,7 @@ function DialogDemo() {
   return (
     <div className="row"><Button variant="danger-outline" onClick={() => setOpen('ask')}>Delete board</Button><Button onClick={() => setOpen('focus')}>Open the drawing</Button>
       <Modal open={open === 'ask'} onClose={close} title="Delete this board?" actions={<><Button variant="ghost" onClick={close}>Keep it</Button><Button variant="danger" onClick={close}>Delete board</Button></>}><p className="au-soft">“TCP handshake” has 6 blocks and 2 drawings.</p><p>You can undo this for five seconds. After that it is gone.</p></Modal>
-      <Focus open={open === 'focus'} onClose={close} title="TCP handshake"><Handshake big /></Focus>
+      <Focus open={open === 'focus'} onClose={close} label="TCP handshake" title="TCP handshake"><Handshake big /></Focus>
     </div>
   )
 }
@@ -301,20 +306,21 @@ const COMMANDS: Command[] = [
 function CommandDemo({ setTheme }: ThemeProps) {
   const [open, setOpen] = useState<'press' | 'keys' | null>(null)
   const [last, setLast] = useState('')
+  const [query, setQuery] = useState('')
   useEffect(() => {
-    const on = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) { e.preventDefault(); setOpen('keys') } }
+    const on = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) { e.preventDefault(); setQuery(''); setOpen('keys') } }
     addEventListener('keydown', on)
     return () => removeEventListener('keydown', on)
   }, [])
   return (
-    <div className="row"><Button icon={Search} onClick={() => setOpen('press')}>Commands <kbd>Ctrl K</kbd></Button><span role="status" className="au-soft">{last && `Ran: ${last}`}</span>
-      <CommandBar open={!!open} instant={open === 'keys'} onClose={() => setOpen(null)} commands={COMMANDS} onRun={(c) => { setLast(c.label); if (c.id === 'dark' || c.id === 'light') setTheme(c.id) }} />
+    <div className="row"><Button icon={Search} onClick={() => { setQuery(''); setOpen('press') }}>Commands <kbd>Ctrl K</kbd></Button><span role="status" className="au-soft">{last && `Ran: ${last}`}</span>
+      <CommandBar open={!!open} instant={open === 'keys'} onClose={() => setOpen(null)} label="Commands" placeholder="Type a command or search" query={query} onQuery={setQuery} commands={fits(COMMANDS, query)} empty={`Nothing matches “${query}”.`} onRun={(c) => { setOpen(null); setLast(c.label); if (c.id === 'dark' || c.id === 'light') setTheme(c.id) }} />
     </div>
   )
 }
 function SelectionDemo() {
   const [asked, setAsked] = useState('')
-  return <div className="stack"><SelectionToolbar onAsk={(a, t) => setAsked(`${a}: “${t.length > 60 ? `${t.slice(0, 60)}…` : t}”`)}><p>Select any words here. A small bar appears above them, so you can ask about exactly that part. The handshake uses sequence numbers, which let each side notice when a message is missing.</p></SelectionToolbar><p role="status" className="au-soft">{asked || 'Nothing asked yet'}</p></div>
+  return <div className="stack"><SelectionAsk onAsk={(t, _host, question) => setAsked(`${question ?? 'Ask'} “${t.length > 60 ? `${t.slice(0, 60)}…` : t}”`)} /><p data-askable>Select any words here. A small bar appears above them, so you can ask about exactly that part. The handshake uses sequence numbers, which let each side notice when a message is missing.</p><p role="status" className="au-soft">{asked || 'Nothing asked yet'}</p></div>
 }
 
 /* ---------- content ---------- */
@@ -474,6 +480,7 @@ function Page() {
           <Demo n="32b" name="Scroll bar, secondary" use="Lists, menus, code and tables inside a page"><SecondaryScroll /></Demo>
         </div></section>
       </main>
+      <Toaster />
     </>
   )
 }

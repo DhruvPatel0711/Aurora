@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, CornerDownLeft, Check, ChevronRight, Copy, FileText, Image, MessageSquare, Mic, PanelLeft, Paperclip, PencilRuler, Pin, Plus, RotateCcw, Search, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Button, cx, IconButton, Segmented, Spinner, useDismiss, useFocusNext, useList } from './controls'
-import { Menu } from './overlays'
+import { Menu } from '../src/ui/Menu'
 
 /* ---------- sidebar: chats by day, search, live status, folds to a rail ---------- */
 export type Chat = { id: string; title: string; day: string; state?: 'answering' | 'new' }
@@ -77,7 +77,7 @@ export function Composer({ onSend, starters }: { onSend: (text: string) => void;
       {files.length > 0 && <ul className="au-files">{files.map((f) => <li key={f}><Paperclip size={13} aria-hidden="true" />{f}<button type="button" aria-label={`Remove ${f}`} onClick={() => setFiles(files.filter((x) => x !== f))}>×</button></li>)}</ul>}
       <textarea ref={area} rows={1} aria-label="Message" placeholder={listening ? 'Listening…' : 'What would you like to understand?'} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
       <div className="au-composer-row">
-        <Menu label="Add" side="top" className="au-round" trigger={<Plus size={17} aria-hidden="true" />} items={[
+        <Menu label="Add" side="top" className="au-btn au-round" trigger={<Plus size={17} aria-hidden="true" />} items={[
           { label: 'Add a file', icon: FileText, hotkey: 'F', onPick: add('lecture-04.pdf') },
           { label: 'Add an image', icon: Image, hotkey: 'I', onPick: add('whiteboard.png') },
           { label: 'Draw a sketch', icon: PencilRuler, hotkey: 'S', onPick: add('Sketch 1') },
