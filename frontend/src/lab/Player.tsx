@@ -14,6 +14,7 @@ import { useVariable } from './hooks'
 import { SPEEDS, type usePlayback } from './playback'
 import { setVoicePref, useVoicePref } from './voice'
 import { Button } from '../ui/Button'
+import { Tabs } from '../ui/Tabs'
 import { IconButton } from '../ui/IconButton'
 
 type Playback = ReturnType<typeof usePlayback>
@@ -237,10 +238,7 @@ export function ExplainPanel({
   const objectives = scene.metadata.objectives ?? []
   return (
     <section className="explain" aria-label="Lesson">
-      <div className="tabs" role="tablist" aria-label="Lesson views">
-        <button type="button" role="tab" aria-selected={tab === 'explain'} onClick={() => setTab('explain')}>Explain</button>
-        <button type="button" role="tab" aria-selected={tab === 'scenes'} onClick={() => setTab('scenes')}>Steps · {state.total}</button>
-      </div>
+      <Tabs label="Lesson views" value={tab} onChange={setTab} options={[{ id: 'explain', label: 'Explain' }, { id: 'scenes', label: `Steps · ${state.total}` }]}>
       {tab === 'explain' ? (
         <div className="explain-body">
           <p className="step-count">
@@ -289,6 +287,7 @@ export function ExplainPanel({
           })}
         </ol>
       )}
+      </Tabs>
       {children}
     </section>
   )

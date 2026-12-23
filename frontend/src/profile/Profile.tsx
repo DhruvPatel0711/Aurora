@@ -1,4 +1,5 @@
-import { Segmented, type SegmentOption } from '../ui/Segmented'
+import { Segmented, type Choice } from '../ui/Segmented'
+import { Tabs } from '../ui/Tabs'
 import { Check, HardDriveDownload, Monitor, Moon, Play, Smartphone, Sun, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { setVoicePref, useVoicePref } from '../lab/voice'
@@ -18,7 +19,7 @@ const STYLES: { id: Data['style']; label: string; hint: string; sample: string }
   { id: 'balanced', label: 'Balanced', hint: 'An explanation and an example', sample: 'Binary search looks at the middle of a sorted list and throws away the half that cannot hold the target. For 1,000 items: 500, 250, 125… about 10 looks.' },
   { id: 'thorough', label: 'Thorough', hint: 'Step by step, nothing skipped', sample: 'Start with a sorted list. Step 1: look at the middle item. Step 2: if it is the target, stop; if the target is smaller, keep the left half… and here is why that is log n.' },
 ]
-const THEMES: SegmentOption<Theme>[] = [
+const THEMES: Choice<Theme>[] = [
   { id: 'light', label: 'Light', icon: Sun },
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'system', label: 'Match my computer', icon: Monitor },
@@ -79,13 +80,7 @@ export function Profile() {
       <h1>Personalization</h1>
       <p className="hint">The tutor reads this before every answer. It stays on your computer.</p>
       {error && <ErrorNote message={error} />}
-      <div className="settings">
-        <div className="settings-tabs" role="tablist" aria-label="Sections">
-          {TABS.map((t) => (
-            <button key={t} type="button" role="tab" id={`tab-${t}`} aria-selected={tab === t} aria-controls="settings-panel" onClick={() => setTab(t)}>{t}</button>
-          ))}
-        </div>
-        <section className="settings-panel" id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+      <Tabs vertical className="settings" label="Sections" value={tab} onChange={setTab} options={TABS.map((t) => ({ id: t, label: t }))}>
           {tab === 'Profile' && (
             <>
               <Row label="What should the tutor call you?" help="Your first name, or leave it empty." htmlFor="p-name">
@@ -148,8 +143,7 @@ export function Profile() {
           {tab === 'Appearance' && <Appearance />}
           {tab === 'Voice' && <Voice />}
           {tab === 'Devices and data' && <Devices />}
-        </section>
-      </div>
+      </Tabs>
       {(dirty || saved) && (tab === 'Profile' || tab === 'Learning') && (
         <div className="save-bar">
           {saved ? <span className="ok-note" role="status"><Check size={14} aria-hidden="true" /> Saved. The tutor uses this from your next message.</span> : <span className="muted">Unsaved changes</span>}

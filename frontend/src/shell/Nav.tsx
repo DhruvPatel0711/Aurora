@@ -2,6 +2,7 @@ import { Search, FlaskConical, LayoutGrid, Library, Menu, MessageSquare, Monitor
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTheme, type Theme } from '../ui/theme'
 import { chatHref, chatIdFrom, groupChats, useChats } from './chats'
+import { Segmented } from '../ui/Segmented'
 import { IconButton } from '../ui/IconButton'
 
 const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
@@ -122,11 +123,7 @@ export function Nav() {
         )}
         <div className="nav-foot">
           {wide ? (
-            <div className="theme" role="group" aria-label="Colours">
-              {THEMES.map(({ id, label, icon: Icon }) => (
-                <IconButton icon={Icon} size={15} key={id} label={label} title={label} aria-pressed={theme === id} onClick={() => setTheme(id)} />
-              ))}
-            </div>
+            <Segmented iconOnly label="Colours" options={THEMES} value={theme} onChange={setTheme} />
           ) : (
             <IconButton icon={theme === 'dark' ? Moon : Sun} size={15} label="Change colours" title="Colours" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
           )}

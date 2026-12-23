@@ -98,11 +98,11 @@ test('on a phone the menu opens as a drawer and Escape closes it', () => {
 
 test('the colour choice is applied to the page and remembered', () => {
   render(<Nav />)
-  fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
   expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
   expect(localStorage.getItem('tutor-theme')).toBe('dark')
-  expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
-  fireEvent.click(screen.getByRole('button', { name: 'Match my computer' }))
+  expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+  fireEvent.click(screen.getByRole('radio', { name: 'Match my computer' }))
   expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
 })
 

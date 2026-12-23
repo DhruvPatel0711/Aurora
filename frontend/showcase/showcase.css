@@ -42,17 +42,6 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-swap > :last-child, .au-swap[data-on] > :first-child { opacity: 0; }
 .au-swap[data-on] > :last-child { opacity: 1; }
 
-/* segmented control and tabs */
-.au-seg { position: relative; display: inline-grid; grid-template-columns: repeat(var(--n), 1fr); max-width: 100%; padding: 3px; border-radius: var(--radius-md); background: var(--raised); isolation: isolate; }
-.au-seg.wide { display: grid; width: 100%; }
-.au-thumb { position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--n)); transform: translateX(calc(var(--i) * 100%)); border-radius: 5px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-soft), 0 1px 3px var(--shade-4); transition: transform 200ms var(--ease); }
-.au-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; min-width: 36px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font-size: 0.875rem; white-space: nowrap; }
-.au-seg button:is([aria-checked='true'], [aria-selected='true']) { color: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .au-seg button:hover:not(:disabled) { color: var(--ink); } }
-.au-tabs { display: grid; justify-items: start; gap: var(--space-3); }
-.au-tabpanel { width: 100%; min-height: 3em; border-radius: var(--radius-sm); transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
-@starting-style { .au-tabpanel { opacity: 0; transform: translateY(4px); } }
-
 /* fields */
 .au-field { display: grid; gap: 6px; }
 .au-field > label, .au-label, .au-field-row { font-size: 0.875rem; color: var(--ink-2); }
@@ -379,12 +368,6 @@ fieldset:disabled .au-option { cursor: default; }
 
 /* ===== second picks ===== */
 .au-btn.pill { border-radius: var(--radius-pill); }
-.au-seg.strong .au-thumb { background: var(--ink); box-shadow: none; }
-.au-seg.strong button[aria-checked='true'] { color: var(--bg); }
-.au-tabs.vertical { grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); }
-.vertical .au-seg { grid-template-columns: 1fr; grid-template-rows: repeat(var(--n), 1fr); }
-.vertical .au-seg button { justify-content: flex-start; min-height: 34px; }
-.vertical .au-thumb { inset: 3px 3px auto; width: auto; height: calc((100% - 6px) / var(--n)); transform: translateY(calc(var(--i) * 100%)); }
 
 .au-vslider { --h: 24px; display: grid; justify-items: center; gap: var(--space-2); font-size: 0.875rem; }
 .au-vslider label { color: var(--ink-2); }

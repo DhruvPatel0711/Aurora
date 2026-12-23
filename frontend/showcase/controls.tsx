@@ -1,60 +1,15 @@
-import { Check, ChevronDown, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, Minus, Plus } from 'lucide-react'
 import { cx, vars } from '../src/ui/cx'
 import { fromHex, toHex } from './colour'
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 
 // Chosen components live in src/ui; this file shows them and keeps the ones that were not picked.
 export { cx } from '../src/ui/cx'
 export { Button, Spinner } from '../src/ui/Button'
 export { IconButton } from '../src/ui/IconButton'
 
-/* ---------- segmented control and tabs: equal columns, one thumb that slides ---------- */
-export type Choice<T extends string> = { id: T; label: string; icon?: LucideIcon; disabled?: boolean }
-
-function useRoving<T extends string>(options: Choice<T>[], value: T, onChange: (id: T) => void) {
-  return (e: KeyboardEvent<HTMLElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    if (!step) return
-    e.preventDefault()
-    const from = options.findIndex((o) => o.id === value)
-    for (let j = 1; j <= options.length; j++) {
-      const next = options[(from + step * j + options.length * j) % options.length]
-      if (next.disabled) continue
-      onChange(next.id)
-      e.currentTarget.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus()
-      return
-    }
-  }
-}
-const thumb = <T extends string>(options: Choice<T>[], value: T) => vars({ '--n': options.length, '--i': Math.max(0, options.findIndex((o) => o.id === value)) })
-
-export function Segmented<T extends string>({ label, options, value, onChange, iconOnly, wide, strong }: { label: string; options: Choice<T>[]; value: T; onChange: (id: T) => void; iconOnly?: boolean; wide?: boolean; strong?: boolean }) {
-  return (
-    <div className={cx('au-seg', wide && 'wide', strong && 'strong')} role="radiogroup" aria-label={label} onKeyDown={useRoving(options, value, onChange)} style={thumb(options, value)}>
-      <span className="au-thumb" aria-hidden="true" />
-      {options.map(({ id, label: text, icon: Icon, disabled }) => (
-        <button key={id} type="button" role="radio" data-id={id} aria-checked={id === value} aria-label={text} title={iconOnly ? text : undefined} tabIndex={id === value ? 0 : -1} disabled={disabled} onClick={() => onChange(id)}>
-          {Icon && <Icon size={15} aria-hidden="true" />}{!iconOnly && <span>{text}</span>}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export function Tabs<T extends string>({ label, options, value, onChange, vertical, children }: { label: string; options: Choice<T>[]; value: T; onChange: (id: T) => void; vertical?: boolean; children: ReactNode }) {
-  const id = useId()
-  return (
-    <div className={cx('au-tabs', vertical && 'vertical')}>
-      <div className="au-seg" role="tablist" aria-label={label} aria-orientation={vertical ? 'vertical' : undefined} onKeyDown={useRoving(options, value, onChange)} style={thumb(options, value)}>
-        <span className="au-thumb" aria-hidden="true" />
-        {options.map((o) => (
-          <button key={o.id} type="button" role="tab" id={`${id}-${o.id}`} data-id={o.id} aria-selected={o.id === value} aria-controls={`${id}-panel`} tabIndex={o.id === value ? 0 : -1} disabled={o.disabled} onClick={() => onChange(o.id)}><span>{o.label}</span></button>
-        ))}
-      </div>
-      <div key={value} className="au-tabpanel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${value}`} tabIndex={0}>{children}</div>
-    </div>
-  )
-}
+export { Segmented, type Choice } from '../src/ui/Segmented'
+export { Tabs } from '../src/ui/Tabs'
 
 /* ---------- slider: a native range, with step marks and the value above the handle ---------- */
 export function Slider({ label, min, max, step = 1, value, onChange, marks, format = String }: { label: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void; marks?: boolean; format?: (n: number) => string }) {
