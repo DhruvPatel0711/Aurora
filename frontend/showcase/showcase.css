@@ -214,6 +214,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-ticks i[data-on] { background: var(--accent-2); }
 
 .au-bigtable { display: grid; gap: var(--space-3); }
+.au-why { min-height: 3em; font-size: 0.875rem; color: var(--ink-2); }
 .au-find { display: flex; align-items: center; gap: var(--space-2); max-width: 320px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
 .au-table .au-open { width: 40px; padding: 4px; }
 .au-table .au-detail td { padding-top: 0; white-space: normal; background: none; }

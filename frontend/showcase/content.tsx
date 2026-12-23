@@ -153,7 +153,7 @@ export function ExpandableTable<R extends Row>({ caption, note, columns, rows, d
   const at = Math.min(page, pages - 1)
   return (
     <div className="au-bigtable">
-      <label className="au-find search"><Search size={16} aria-hidden="true" /><input type="search" placeholder="Search" aria-label={`Search: ${caption}`} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0) }} /></label>
+      <label className="au-find au-search"><Search size={16} aria-hidden="true" /><input type="search" placeholder="Search" aria-label={`Search: ${caption}`} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0) }} /></label>
       <div className="au-table" tabIndex={0} role="region" aria-label={caption}>
         <table>
           <caption>{caption}<small>{note}</small></caption>

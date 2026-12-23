@@ -132,3 +132,89 @@ test('the language field lists languages, and takes one that is not listed', asy
   await page.keyboard.press('Enter')
   await expect(field).toHaveValue('Marathi')
 })
+
+for (const theme of ['light', 'dark']) for (const reports of [true, false]) {
+  test(`reading aloud, ${theme}, a voice that ${reports ? 'reports' : 'does not report'} its place`, async ({ page }, info) => {
+    await page.route('**/api/**', (r) => r.fulfill({ json: [] }))
+    await page.route('**/api/tts/status', (r) => r.fulfill({ json: { available: false, voices: [] } }))
+    await page.routeWebSocket('**/ws', (ws) => {
+      ws.onMessage(() => {
+        for (const e of [{ type: 'conversation', id: CHAT }, { type: 'token', text: 'Latency is a delay. Bandwidth is a rate.' }, { type: 'message_done', message_id: 'm1', provider: 'test', model: 'test', fallback_used: false }]) ws.send(JSON.stringify(e))
+      })
+    })
+    await page.addInitScript(([t, on]) => {
+      localStorage.setItem('tutor-theme', t as string)
+      const voice = {
+        getVoices: () => [], cancel: () => {}, pause: () => {}, resume: () => {}, addEventListener: () => {}, removeEventListener: () => {},
+        speak: (u: SpeechSynthesisUtterance) => setTimeout(() => { u.onstart?.({} as SpeechSynthesisEvent); if (on) u.onboundary?.({ charIndex: 0 } as SpeechSynthesisEvent) }, 20), // and it never ends
+      }
+      Object.defineProperty(window, 'speechSynthesis', { value: voice, configurable: true })
+    }, [theme, reports] as const)
+    await page.goto('/')
+    await page.getByLabel('Message').fill('What is latency?')
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Read aloud' }).click()
+    const stop = page.getByRole('button', { name: 'Stop reading' })
+    await expect(stop).toBeVisible()
+    if (reports) await expect(page.locator('.au-said[aria-current]')).toHaveText('Latency is a delay.')
+    else { await page.waitForTimeout(400); await expect(page.locator('.au-said')).toHaveCount(0) }
+    await check(page, 'reading', info)
+    await stop.click()
+    await expect(page.locator('.au-said')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Read aloud' })).toBeVisible()
+  })
+}
+
+test.describe('on a touch phone with less motion', () => {
+  test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' })
+  test('every control is big enough to touch, and nothing waves', async ({ page }, info) => {
+    const now = new Date().toISOString()
+    let finish = () => {}
+    await page.route('**/api/**', (r) => r.fulfill({ json: [] }))
+    await page.route('**/api/profile', (r) => r.fulfill({ json: { preferences: {}, topics: [], misconceptions: [] } }))
+    await page.route('**/api/conversations', (r) => r.fulfill({ json: [{ id: CHAT, title: LONG, updated_at: now, pinned: true }] }))
+    await page.routeWebSocket('**/ws', (ws) => {
+      ws.onMessage(() => {
+        const send = (e: object) => ws.send(JSON.stringify(e))
+        send({ type: 'conversation', id: CHAT })
+        send({ type: 'activity', agent: 'tutor', text: 'Reading your question' })
+        finish = () => {
+          send({ type: 'card', card: { id: 'c', kind: 'choices', question: 'Which level?', options: ['Beginner', 'Advanced'] } })
+          send({ type: 'token', text: 'Latency is a delay.' })
+          send({ type: 'message_done', message_id: 'm1', provider: 'test', model: 'test', fallback_used: false })
+        }
+      })
+    })
+    const small = (selector: string) => page.locator(selector).evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => ({ what: el.getAttribute('aria-label') ?? el.textContent, h: Math.round(el.getBoundingClientRect().height) })).filter((x) => x.h < 44))
+    await page.goto('/')
+    expect(await small('.au-composer button, .au-chips button')).toEqual([])
+    await page.getByLabel('Message').fill('What is latency?')
+    await page.getByRole('button', { name: 'Send' }).click()
+    const wave = page.locator('.au-wave i').first()
+    await expect(wave).toBeVisible()
+    expect(await wave.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+    finish()
+    await expect(page.getByRole('radio', { name: /Beginner/ })).toBeVisible()
+    expect(await small('.au-composer button, .au-chips button, .au-line, .au-activity > button, .au-actions button')).toEqual([])
+    await page.getByRole('button', { name: 'Open the menu' }).click()
+    await page.waitForTimeout(350)
+    expect(await small('.nav a, .nav .au-talks button, .nav .au-search')).toEqual([])
+    await page.getByRole('link', { name: 'Personalization' }).click() // closes the menu too
+    await page.getByRole('combobox', { name: 'Answer in' }).click({ timeout: 5000 })
+    await expect(page.getByRole('option')).toHaveCount(8)
+    expect(await small('[role=option]')).toEqual([])
+    await check(page, 'language', info)
+  })
+})
+
+test('the folded menu shows icons only, in the middle', async ({ page }, info) => {
+  await page.route('**/api/**', (r) => r.fulfill({ json: [] }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Collapse the menu' }).click()
+  await check(page, 'rail', info)
+  const off = await page.locator('.nav .au-side-row').evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => {
+    const nav = el.closest('.nav')!.getBoundingClientRect(), icon = el.querySelector('svg')!.getBoundingClientRect()
+    return { words: (el as HTMLElement).innerText.trim(), off: Math.abs(icon.x + icon.width / 2 - nav.x - nav.width / 2) }
+  }).filter((x) => x.words || x.off > 2))
+  expect(off).toEqual([])
+})

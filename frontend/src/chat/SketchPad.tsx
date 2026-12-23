@@ -105,7 +105,7 @@ export function SketchPad({ background, onDone, onCancel }: { background?: strin
           <Swatches label="Colour" value={color} onChange={setColor} options={colors.map((c, i) => ({ id: c, label: ['Second colour', 'First colour', 'Black'][i], colours: [c] }))} />
           <IconButton icon={Undo2} label="Undo" title="Undo (Ctrl+Z)" disabled={!strokes.length} onClick={() => setStrokes((s) => s.slice(0, -1))} />
           <IconButton icon={Eraser} label="Clear" title="Clear the marks" disabled={!strokes.length} onClick={() => setStrokes([])} />
-          <span className="composer-gap" />
+          <span className="au-grow" />
           <IconButton icon={X} label="Close without attaching" onClick={onCancel} />
         </div>
         <canvas ref={canvas} width={size[0]} height={size[1]} className="sketch-canvas" aria-label={background ? 'The picture: draw on it' : 'A blank page: draw on it'}

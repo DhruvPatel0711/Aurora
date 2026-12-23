@@ -75,7 +75,7 @@ export function Nav() {
           <IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} className="nav-fold" label={collapsed ? 'Expand the menu' : 'Collapse the menu'} title={collapsed ? 'Expand' : 'Collapse'} onClick={() => setCollapsed((c) => !c)} />
           <IconButton icon={X} size={18} className="nav-close" label="Close the menu" onClick={() => setOpen(false)} />
         </div>
-        <a className="au-side-row nav-new" href="#/" title="New chat" aria-current={hash === '' || hash === '#/' ? 'page' : undefined}>
+        <a className="au-side-row" href="#/" title="New chat" aria-current={hash === '' || hash === '#/' ? 'page' : undefined}>
           <Plus size={16} aria-hidden="true" />{wide && <span>New chat</span>}
         </a>
         <ul className="nav-places">
