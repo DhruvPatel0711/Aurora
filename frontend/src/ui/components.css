@@ -74,9 +74,7 @@
 /* fields */
 .au-input::placeholder { color: var(--muted); opacity: 1; }
 .au-field { display: grid; gap: 6px; }
-.au-field > label, .au-label, .au-field-row { font-size: 0.875rem; color: var(--ink-2); }
-.au-field-row { display: flex; justify-content: space-between; gap: var(--space-3); }
-.au-field-row output { color: var(--ink); }
+.au-field > label, .au-label { font-size: 0.875rem; color: var(--ink-2); }
 .au-input, .au-select { width: 100%; color: var(--ink); font: inherit; min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .au-number { display: grid; grid-template-columns: 44px 1fr 44px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
 .au-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
@@ -157,7 +155,6 @@
 .au-select { cursor: pointer; user-select: none; touch-action: manipulation; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); text-align: left; }
 .au-select svg { color: var(--muted); transition: transform 160ms var(--ease); }
 .au-select[aria-expanded='true'] svg { transform: rotate(180deg); }
-.au-selectable { position: relative; }
 .tick-first .au-row { flex-direction: row-reverse; }
 .tick-first .au-row:not([aria-selected='true']) { padding-left: 35px; }
 .au-select:disabled { background: var(--raised); color: var(--muted); cursor: not-allowed; }

@@ -43,6 +43,9 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 /* ===== second picks ===== */
 .au-btn.pill { border-radius: var(--radius-pill); }
 
+.au-field-row { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 0.875rem; color: var(--ink-2); }
+.au-field-row output { color: var(--ink); }
+
 .au-vslider { --h: 24px; display: grid; justify-items: center; gap: var(--space-2); font-size: 0.875rem; }
 .au-vslider label { color: var(--ink-2); }
 .au-vslider input { writing-mode: vertical-lr; direction: rtl; appearance: none; width: 36px; height: 140px; margin: 0; background: none; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }

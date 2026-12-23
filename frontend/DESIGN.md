@@ -34,8 +34,13 @@ Radius: `--radius-sm` 6 (keycaps, tags), `--radius-md` 8 (inputs, buttons, rows)
 Space steps: 4, 8, 12, 16, 24 (`--space-1` to `--space-5`).
 
 ## Patterns
-- **Every asynchronous view has four states:** loading, empty (say what to do next), error (plain words, one action), result.
-- **Lessons:** scene on top, narration and step buttons beside or below, metric cards under. The current step is `aria-current="step"`.
+- **Every asynchronous view has four states:** loading (`ui/Skeleton.tsx`: grey lines or cards in the shape of what comes), empty (`ui/EmptyState.tsx`: three tiles, what to do next, a button), error (`ui/ErrorNote.tsx`: plain words, one Retry that loads the data again, never the page), result.
+- **Lessons:** scene on top, narration beside or below, metric cards under. The current step is `aria-current="step"`. One bar holds play, the line, speed and captions; the line counts steps, not seconds, and its colour runs on while a step is read. The rest sits in the row under it.
+- **Numbers:** `ui/MetricCard.tsx`. The line of the last minute shows only where the scene keeps a history. Digits do not roll while a simulation runs. Gauges go two to a card (`ui/DualMetric.tsx`).
+- **Things to open** (boards, visuals) are cards with a picture (`ui/BoardCard.tsx`). **Things to look up** (the library) are a table (`ui/ExpandableTable.tsx`): search, ten to a page, a row opens for the details, and on phones only the columns that matter most.
+- **Flashcards** turn over (`ui/Flashcard.tsx`); only the side you see can be reached by keyboard or read aloud.
+- **Uploads** (`ui/FileDrop.tsx`): one row per file, and a file stays there until it is dismissed. Retry is offered only when sending the same file again could work. In the message box a file is a chip.
+- **Nothing scrolls sideways on a phone** unless it is a drawing or a formula; code lines wrap.
 - **Chat:** user bubble tinted with `--accent-tint`; assistant text on the page; tools' activity folded into one line.
 - **Cards for tool results** (quiz question, grade) use `--surface` with a `--line` border and a status chip.
 - **Shared controls and popups** live once, in `src/ui` with their CSS in `src/ui/components.css`; the app and the showcase both use them. Use these before writing a new one.

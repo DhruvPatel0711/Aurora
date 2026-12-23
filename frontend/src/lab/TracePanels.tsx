@@ -205,7 +205,7 @@ export function TraceControls({ player, state, scene }: { player: TracePlayer; s
       {sort && kinds.has('values') && (
         <div className="control">
           <label htmlFor="sort-values">List to sort</label>
-          <input id="sort-values" type="text" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && apply()} aria-invalid={error !== null} aria-describedby="sort-values-hint" />
+          <input id="sort-values" className="au-input" type="text" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && apply()} aria-invalid={error !== null} aria-describedby="sort-values-hint" />
           <div className="editor-actions">
             <Button size="sm" onClick={apply}>Use this list</Button>
             <Button size="sm" onClick={() => { const v = randomValues(seed + 1, state.spec.values?.length ?? 7); setSeed(seed + 1); setText(v.join(', ')); setError(null); player.reconfigure({ values: v }) }}>Shuffle</Button>
