@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, ArrowUpRight, Captions, ChevronRight, CircleAlert, CircleCheck, FileAudio, FileImage, FileText, Pause, Play, Plus, RotateCcw, Search, TriangleAlert, Upload, X, type LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Progress } from './chat'
-import { Button, cx, IconButton, Rolling, Select, Spinner, type Option } from './controls'
+import { Button, cx, IconButton, Rolling, Select, Spinner, useFocusNext, type Option } from './controls'
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -200,17 +200,17 @@ export function Flashcards({ cards }: { cards: { front: string; back: string }[]
   const [at, setAt] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const card = cards[at]
-  const flip = useRef<HTMLButtonElement>(null)
-  if (!card) return <div className="au-flash"><div className="au-card au-flash-done"><h3>All {cards.length} cards reviewed</h3><Button icon={RotateCcw} onClick={() => setAt(0)}>Review again</Button></div></div>
+  const box = useFocusNext(at)
+  if (!card) return <div ref={box} className="au-flash"><div className="au-card au-flash-done"><h3>All {cards.length} cards reviewed</h3><Button icon={RotateCcw} onClick={() => setAt(0)}>Review again</Button></div></div>
   return (
-    <div className="au-flash">
+    <div ref={box} className="au-flash">
       <div className="au-progress-row"><Progress label="Cards reviewed" value={at} max={cards.length} /><small>{at + 1} of {cards.length}</small></div>
-      <button key={at} ref={flip} type="button" className="au-flip" data-flipped={flipped || undefined} onClick={() => setFlipped(!flipped)}>
+      <button key={at} type="button" className="au-flip" data-flipped={flipped || undefined} onClick={() => setFlipped(!flipped)}>
         <span className="face" aria-hidden={flipped}><small>Question</small>{card.front}<small>Press to see the answer</small></span>
         <span className="face back" aria-hidden={!flipped}><small>Answer</small>{card.back}<small>Press to see the question</small></span>
       </button>
       <div className="au-grades" role="group" aria-label="How well did you know it?" data-on={flipped || undefined} inert={!flipped}>
-        {GRADES.map((g) => <Button key={g} onClick={() => { setAt(at + 1); setFlipped(false); flip.current?.focus() }}>{g}</Button>)}
+        {GRADES.map((g) => <Button key={g} onClick={() => { setAt(at + 1); setFlipped(false) }}>{g}</Button>)}
       </div>
     </div>
   )

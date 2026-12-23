@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUp, ChevronDown, CornerDownLeft, Check, ChevronRight, Copy, FileText, Image, MessageSquare, Mic, PanelLeft, Paperclip, PencilRuler, Pin, Plus, RotateCcw, Search, Square, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { Button, cx, IconButton, Segmented, Spinner, useDismiss, useList } from './controls'
+import { Button, cx, IconButton, Segmented, Spinner, useDismiss, useFocusNext, useList } from './controls'
 import { Menu } from './overlays'
 
 /* ---------- sidebar: chats by day, search, live status, folds to a rail ---------- */
@@ -248,11 +248,12 @@ export function ApprovalCard({ questions, onDone }: { questions: Approval[]; onD
   const [at, setAt] = useState(0)
   const [all, setAll] = useState(blank)
   const q = questions[at]
-  if (!q) return <div className="au-card au-follow"><p role="status"><strong>✓ Sent</strong></p><ul className="au-sent">{questions.map((x, i) => <li key={x.ask}><small>{x.ask}</small>{answers(x.options, all[i].picked, all[i].own).join(', ')}</li>)}</ul><div className="au-end"><Button size="sm" icon={RotateCcw} onClick={() => { setAll(blank()); setAt(0) }}>Answer again</Button></div></div>
+  const box = useFocusNext(at)
+  if (!q) return <div ref={box} className="au-card au-follow"><p role="status"><strong>✓ Sent</strong></p><ul className="au-sent">{questions.map((x, i) => <li key={x.ask}><small>{x.ask}</small>{answers(x.options, all[i].picked, all[i].own).join(', ')}</li>)}</ul><div className="au-end"><Button size="sm" icon={RotateCcw} onClick={() => { setAll(blank()); setAt(0) }}>Answer again</Button></div></div>
   const ok = ready(all[at].picked, all[at].own, q.options.length)
   const next = () => { if (!ok) return; if (at === questions.length - 1) onDone?.(questions.map((x, i) => answers(x.options, all[i].picked, all[i].own))); setAt(at + 1) }
   return (
-    <form className="au-card au-follow" onSubmit={(e) => { e.preventDefault(); next() }}>
+    <form ref={box} className="au-card au-follow" onSubmit={(e) => { e.preventDefault(); next() }}>
       <fieldset key={at}><legend>{q.ask}{q.many && <small>Choose any number</small>}</legend><NumberedLines name={`${name}${at}`} options={q.options} many={q.many} {...all[at]} ownLabel="Something else" onChange={(picked, own) => setAll(all.map((a, i) => (i === at ? { picked, own } : a)))} /></fieldset>
       <div className="au-pager"><IconButton label="Previous question" icon={ArrowLeft} disabled={at === 0} onClick={() => setAt(at - 1)} />
         <span className="au-dots" role="img" aria-label={`Question ${at + 1} of ${questions.length}`}>{questions.map((x, i) => <i key={x.ask} data-on={i === at || undefined} />)}</span>
@@ -270,8 +271,9 @@ export function Quiz({ questions }: { questions: Question[] }) {
   const [checked, setChecked] = useState(false)
   const [score, setScore] = useState(0)
   const q = questions[at]
+  const box = useFocusNext(at)
   const restart = () => { setAt(0); setScore(0); setChoice(null); setChecked(false) }
-  if (!q) return <div className="au-card au-quiz"><h3>{score} of {questions.length} right</h3><p className="au-soft">{score === questions.length ? 'You have this. Try a harder set next.' : 'Look at the ones you missed, then try again.'}</p><div className="au-end"><Button icon={RotateCcw} onClick={restart}>Start again</Button></div></div>
+  if (!q) return <div ref={box} className="au-card au-quiz"><h3>{score} of {questions.length} right</h3><p className="au-soft">{score === questions.length ? 'You have this. Try a harder set next.' : 'Look at the ones you missed, then try again.'}</p><div className="au-end"><Button icon={RotateCcw} onClick={restart}>Start again</Button></div></div>
   const onKeyDown = (e: KeyboardEvent) => {
     const i = e.key.length === 1 ? e.key.toLowerCase().charCodeAt(0) - 97 : -1
     if (!checked && !e.ctrlKey && !e.metaKey && i >= 0 && i < q.options.length) setChoice(i)
@@ -280,7 +282,7 @@ export function Quiz({ questions }: { questions: Question[] }) {
     if (!checked) { setChecked(true); if (choice === q.right) setScore(score + 1) } else { setAt(at + 1); setChoice(null); setChecked(false) }
   }
   return (
-    <div className="au-card au-quiz" onKeyDown={onKeyDown}>
+    <div ref={box} className="au-card au-quiz" onKeyDown={onKeyDown}>
       <div className="au-progress-row"><Progress label="Questions" value={at + (checked ? 1 : 0)} max={questions.length} /><small>{at + 1} of {questions.length}</small></div>
       <fieldset disabled={checked}>
         <legend>{q.ask}</legend>

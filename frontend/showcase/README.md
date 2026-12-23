@@ -9,4 +9,7 @@
 
 This page is the reference and is not part of the app build.
 
-Four approved picks go against `DESIGN.md` ("Hover is a surface step, never movement"; "Motion explains, never decorates"): the board cards lift (27), the empty state fans out (28), the cards tilt (25b) and the empty rows drift (28b). Decide on these before they go into the app. With reduced motion none of them moves.
+Some approved picks go against `DESIGN.md`. Decide on these before they go into the app:
+
+- "Hover is a surface step, never movement" and "Motion explains, never decorates": the board cards lift (27), the empty state fans out (28), the cards tilt (25b) and the empty rows drift (28b). With reduced motion none of them moves.
+- "Pills only for status dots": the pill buttons (8b), the suggestion and starter chips (6, 2b) and the undo pill (21).

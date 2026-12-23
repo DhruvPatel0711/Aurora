@@ -206,6 +206,17 @@ export function useList(open: boolean, count: number, pick: (i: number) => void)
     },
   }
 }
+/** When `at` moves on, the control that had focus is gone or disabled: this puts focus on the first control of the next one. */
+export function useFocusNext(at: number) {
+  const box = useRef<HTMLElement>(null)
+  const last = useRef(at)
+  useEffect(() => {
+    if (last.current === at) return
+    last.current = at
+    box.current?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
+  }, [at])
+  return (el: HTMLElement | null) => { box.current = el }
+}
 /** Closes a popup when focus or a press lands outside of `ref`. */
 export function useDismiss(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null)
