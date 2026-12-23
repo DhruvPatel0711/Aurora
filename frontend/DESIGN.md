@@ -30,7 +30,7 @@ Contrast (WCAG ratios, measured): `--ink` on `--bg` 16.1; `--muted` on `--bg` 5.
 Instrument Sans (variable, self-hosted) for the interface; Newsreader only for the large page headlines (home, profile, gallery, lab), weight 400. Body 15 px on a 1.5 line, weights 400 and 500 only: hierarchy comes from size and colour, never from bold. Three text roles: `--ink`, `--ink-2`, `--muted` (muted is at least 4.5:1 on every surface, light and dark). Labels are sentence case, no uppercase tracking. Numbers use tabular figures.
 
 ## Shape and space
-Radius: `--radius-sm` 6 (keycaps, tags), `--radius-md` 8 (inputs, buttons, rows), `--radius-lg` 12 (cards, scenes), `--radius-xl` 16 (the message box, the home preview). An inner radius is the outer one minus the padding between them (the 16 px message box holds 8 px buttons). Pills only for status dots.
+Radius: `--radius-sm` 6 (keycaps, tags), `--radius-md` 8 (inputs, buttons, rows), `--radius-lg` 12 (cards, scenes), `--radius-xl` 16 (the message box, the home preview). An inner radius is the outer one minus the padding between them (the 16 px message box holds 8 px buttons). Pills only for status dots, and for the exceptions below.
 Space steps: 4, 8, 12, 16, 24 (`--space-1` to `--space-5`).
 
 ## Patterns
@@ -41,6 +41,14 @@ Space steps: 4, 8, 12, 16, 24 (`--space-1` to `--space-5`).
 
 ## Quiet chrome, rich moments
 The frame (sidebar, rows, buttons, borders) uses a true grey ramp (no tint), hairlines at 12% of the ink colour, and one orange accent (`#c2410c` light, `#fb8c4a` dark) for the primary action, selection, focus and the thing being learned. Nothing else in the chrome is coloured; status colours appear only with a word or symbol, and scene tones only inside drawings. Colour and detail go into the visual the tutor draws: on the home screen a working graph, in chat the scene, plot, bars or graph. Hover is a surface step, never movement; the only motion is a quick press and the typing dots.
+
+## Exceptions the owner chose
+Picked by the owner from the component showcase on 2026-12-23, to be built as shown there. The rules above stay for everything else.
+- **Pill shapes**: suggestion chips under an answer, starter chips, and the undo toast.
+- **Lift on hover**: board cards rise by 2 px. Nothing else moves under the pointer.
+- **Fan**: the three tiles of an empty state spread out under the pointer.
+
+With reduced motion none of them moves.
 
 ## Not allowed
 Purple gradients, glass blur, glow effects, colour-only status, text under 12 px, motion that cannot be turned off.

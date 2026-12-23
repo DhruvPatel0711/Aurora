@@ -24,6 +24,21 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-spin { animation: au-spin 800ms linear infinite; }
 @keyframes au-spin { to { transform: rotate(1turn); } }
 
+/* scroll bars: every box gets the secondary one; the page and .au-scroll get the primary one.
+   They stay the browser's own, so wheel, keys, dragging and touch need no script. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 32px; min-width: 32px; border: 3px solid transparent; border-radius: 5px; background: var(--stroke) padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 2px; background-color: var(--ink-2); }
+:is(html, .au-scroll)::-webkit-scrollbar { width: 16px; height: 16px; }
+:is(html, .au-scroll)::-webkit-scrollbar-track { border: 4px solid transparent; border-radius: 8px; background: var(--track) padding-box; }
+:is(html, .au-scroll)::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 4px solid transparent; border-radius: 8px; background: var(--accent) padding-box; }
+:is(html, .au-scroll)::-webkit-scrollbar-thumb:hover, :is(html, .au-scroll)::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: color-mix(in srgb, var(--ink) 14%, var(--accent)); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--stroke) transparent; }
+  html, .au-scroll { scrollbar-width: auto; scrollbar-color: var(--accent) var(--track); }
+}
+
 /* buttons */
 .au-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--ink); white-space: nowrap; transition: transform 120ms var(--ease), background-color 120ms var(--ease), border-color 120ms var(--ease); }
 .au-btn.sm { min-height: 30px; padding: 0 10px; font-size: 0.875rem; }
@@ -568,6 +583,11 @@ fieldset:disabled .au-option { cursor: default; }
 .quiet[data-over] { background: var(--accent-soft); }
 
 /* the page */
+.scroller { max-height: 210px; padding: var(--space-3) var(--space-4); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.scroller p + p { margin-top: var(--space-3); }
+.scroller.list { padding: 4px 10px; }
+.scroller.code { white-space: pre; font-size: 0.875rem; }
+.demo > header .au-chip { justify-self: start; margin-top: var(--space-1); }
 .centre { text-align: center; }
 .row.even { justify-content: space-evenly; }
 .stack.slim { gap: var(--space-2); }
@@ -629,7 +649,7 @@ main > section { margin-top: var(--space-7); }
   main { padding: var(--space-6) 16px 96px; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .demo { padding: var(--space-4); }
-  .demo > header a { grid-area: 3 / 1; justify-self: start; }
+  .demo > header a { grid-column: 1; grid-row: auto; justify-self: start; }
   .au-side { width: 200px; }
   .app-page { padding: var(--space-3); }
 }

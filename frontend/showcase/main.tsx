@@ -14,10 +14,13 @@ import { BottomDrawer, CommandBar, Drawer, Focus, HeldUndoToast, Menu, Modal, No
 // Every number, name and file on this page is a made-up sample.
 const SWATCH: Record<string, string[]> = { ember: ['#c2410c', '#1d4ed8'], meadow: ['#047857', '#c0392b'], dusk: ['#4338ca', '#b45309'], citrus: ['#4d7c0f', '#6d28d9'] }
 
-function Demo({ n, name, use, from, wide, children }: { n: number | string; name: string; use: string; from: [string, string]; wide?: boolean; children: ReactNode }) {
+/** The owner's picks for the app, 2026-12-23: all but these. */
+const LEFT_OUT = ['2', '4', '5', '7b', '8b', '9b', '11b', '13b', '14b', '15', '20b', '21b', '25b', '26', '27b', '28b', '29b', '31b']
+
+function Demo({ n, name, use, from, wide, children }: { n: number | string; name: string; use: string; from?: [string, string]; wide?: boolean; children: ReactNode }) {
   return (
     <article className={wide ? 'demo wide' : 'demo'} id={`c${n}`}>
-      <header><h3>{n}. {name}</h3><p>{use}</p><a href={`https://21st.dev/${from[1]}`} target="_blank" rel="noreferrer">After {from[0]}</a></header>
+      <header><h3>{n}. {name}</h3><p>{use}</p>{from && <a href={`https://21st.dev/${from[1]}`} target="_blank" rel="noreferrer">After {from[0]}</a>}{!LEFT_OUT.includes(String(n)) && <span className="au-chip good">✓ Chosen</span>}</header>
       <div className="stage">{children}</div>
     </article>
   )
@@ -326,6 +329,12 @@ function CardLoadingDemo() {
   const [loading, setLoading] = useState(true)
   return <div className="stack">{loading ? <SkeletonCard /> : <BoardCard href="#c30b" title="Trees" text="Depth first, breadth first." when="Edited Dec 12" picture={<Tree />} />}<div><Button size="sm" onClick={() => setLoading(!loading)}>{loading ? 'Show the card' : 'Load again'}</Button></div></div>
 }
+const LESSON = ['Opening a connection takes three messages. Each one answers a question that the other side has.', 'The client sends SYN with its starting number. The server now knows that the client can send.', 'The server sends SYN-ACK: its own number, and proof that the first message arrived. The client now knows that both directions work.', 'The client sends ACK. Only now does the server know that its reply arrived, so both sides can send data.', 'If the last message is lost, the server waits a moment and sends its reply again.']
+const PrimaryScroll = () => <div className="scroller au-scroll" tabIndex={0} role="region" aria-label="A long lesson">{LESSON.map((t) => <p key={t}>{t}</p>)}</div>
+const SecondaryScroll = () => (
+  <div className="stack"><div className="scroller list" style={{ maxHeight: 132 }} tabIndex={0} role="region" aria-label="Topics"><ul className="plain">{TOPICS.map((t) => <li key={t.name}>{t.name}</li>)}</ul></div>
+    <div className="scroller code" tabIndex={0} role="region" aria-label="Code">connection = connect(server, port)   # SYN, SYN-ACK and ACK all happen in here, before your first byte is sent</div></div>
+)
 function ErrorDemo() {
   const [shown, setShown] = useState(true)
   return shown ? <ErrorCard title="The tutor could not answer" text="The model is busy. Your question is safe." detail="429 Too Many Requests" onRetry={() => new Promise((r) => setTimeout(r, 1500))} onDismiss={() => setShown(false)} /> : <Button size="sm" onClick={() => setShown(true)}>Show the error again</Button>
@@ -377,7 +386,7 @@ function Page() {
       </header>
       <main>
         <h1>Component showcase</h1>
-        <p className="lead">The 62 components picked for Aurora, working, in four palettes, light and dark. Each kind has two: the first pick, then the second. All names and numbers are samples.</p>
+        <p className="lead">62 components for Aurora and its two scroll bars, working, in four palettes, light and dark. “Chosen” marks the ones picked for the app. Each kind has two: the first pick, then the second. All names and numbers are samples.</p>
 
         <section id="styles"><h2>Styles</h2>
           <div className="grid">
@@ -460,6 +469,8 @@ function Page() {
           <Demo n="30b" name="Loading card" use="The shape of what is coming" from={['Skeleton Loader', '@animbits/components/loaders-skeleton']}><CardLoadingDemo /></Demo>
           <Demo n={31} name="File upload" use="Progress, failure and retry for each file" from={['File Drop', '@infiniterraetincelle/components/file-drop']}><FilesDemo /></Demo>
           <Demo n="31b" name="Quiet file drop" use="A small drop area" from={['File Dropzone', '@amankaushik481/components/file-dropzone']}><FilesDemo quiet /></Demo>
+          <Demo n={32} name="Scroll bar, primary" use="The page, the chat, a lesson"><PrimaryScroll /></Demo>
+          <Demo n="32b" name="Scroll bar, secondary" use="Lists, menus, code and tables inside a page"><SecondaryScroll /></Demo>
         </div></section>
       </main>
     </>
