@@ -23,8 +23,8 @@ export interface BoardState {
   quiet: (next: BoardDoc) => void
   undo: () => void
   redo: () => void
-  /** The server accepted `sent` as `version`; still dirty if the board changed since. */
-  saved: (version: number, sent: BoardDoc, title: string) => void
+  /** The server accepted `sent` as `version`; still dirty if the board or its title changed since. */
+  saved: (version: number, sent: BoardDoc, title: string, sentTitle: string) => void
   setError: (e: string | null) => void
 }
 
@@ -62,7 +62,10 @@ export const useBoard = create<BoardState>((set, get) => ({
     if (!next) return
     set({ doc: { ...next, view: doc.view }, past: [...past, { doc, at: Date.now() }], future: future.slice(1), dirty: true })
   },
-  saved: (version, sent, title) => set((s) => ({ info: s.info && { ...s.info, version, title, doc: sent }, dirty: s.doc !== sent })),
+  saved: (version, sent, title, sentTitle) => set((s) => {
+    const renamed = s.info?.title !== sentTitle
+    return { info: s.info && { ...s.info, version, title: renamed ? s.info.title : title, doc: sent }, dirty: s.doc !== sent || renamed }
+  }),
   setError: (error) => set({ error }),
 }))
 

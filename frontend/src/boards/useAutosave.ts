@@ -6,6 +6,21 @@ const QUIET_MS = 800
 const TIMER_MS = 10 * 60 * 1000 // a restore point every ten minutes of work
 const lastPoint = new Map<string, number>()
 
+let queue: Promise<unknown> = Promise.resolve()
+
+/** Saves the board on screen. One save at a time: each takes the version the one before it was given. */
+export function saveNow(): Promise<void> {
+  const run = queue.then(async () => {
+    const { info, doc, dirty } = useBoard.getState()
+    if (!info || !dirty) return // the save before this one had everything
+    const r = await saveBoard(info.id, info.version, doc, info.title)
+    const now = useBoard.getState()
+    if (now.info?.id === info.id) now.saved(r.version, doc, r.title, info.title)
+  })
+  queue = run.catch(() => {})
+  return run
+}
+
 /** Saves the board a moment after it stops changing; a save that another tab overtook is reported. */
 export function useAutosave() {
   const dirty = useBoard((s) => s.dirty)
@@ -14,11 +29,10 @@ export function useAutosave() {
   useEffect(() => {
     if (!dirty) return
     const t = window.setTimeout(() => {
-      const { info, doc: sent, saved, setError } = useBoard.getState()
+      const { info, doc: sent, setError } = useBoard.getState()
       if (!info) return
-      saveBoard(info.id, info.version, sent, info.title)
-        .then((r) => {
-          saved(r.version, sent, r.title)
+      saveNow()
+        .then(() => {
           setError(null)
           const last = lastPoint.get(info.id)
           if (last === undefined) lastPoint.set(info.id, Date.now()) // start counting from the first save

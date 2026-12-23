@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import httpx
 
 from app import board_context
@@ -93,7 +95,12 @@ async def test_snapshots_are_kept_and_listed():
                     f"/api/boards/{b['id']}/snapshots", json={"reason": "evil", "doc": doc}
                 )
             ).status_code == 422
-            assert len((await c.get(f"/api/boards/{b['id']}/snapshots")).json()) == 1
+            points = (await c.get(f"/api/boards/{b['id']}/snapshots")).json()
+            assert len(points) == 1
+            # times carry their zone, so the browser shows the right hour
+            listed = next(x for x in (await c.get("/api/boards")).json() if x["id"] == b["id"])
+            for t in (points[0]["created_at"], listed["updated_at"]):
+                assert abs((datetime.now(UTC) - datetime.fromisoformat(t)).total_seconds()) < 60
         finally:
             await c.delete(f"/api/boards/{b['id']}")
 

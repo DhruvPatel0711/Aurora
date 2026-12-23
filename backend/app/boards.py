@@ -1,7 +1,7 @@
 """Boards API: one canvas per chat, saved whole with a version number."""
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -196,9 +196,9 @@ async def create_snapshot(board_id: uuid.UUID, body: SnapshotIn):
             )
         )
         days: set = set()
-        cutoff = datetime.now() - timedelta(days=KEEP_DAYS)
+        cutoff = datetime.now(UTC) - timedelta(days=KEEP_DAYS)
         for i, row in enumerate(rows):
-            day = row.created_at.date() if row.created_at else None
+            day = row.created_at.astimezone().date() if row.created_at else None
             keep = i < KEEP_RECENT or (
                 row.created_at and row.created_at > cutoff and day not in days
             )

@@ -14,12 +14,12 @@ import { fetchDocuments, type DocumentInfo } from '../chat/socket'
 import type { Scene } from '../engine/schema/types.generated'
 import { LAB_SCENES } from '../lab/scenes'
 import { SceneBody } from '../lab/SceneBody'
-import { getBoard, saveBoard } from './api'
+import { getBoard } from './api'
 import { BlockView, type BlockNode } from './blocks'
 import { addBlocks, freeSpot, removeBlocks, useBoard } from './store'
 import { newId, SIZE, type Block, type BlockType, type BoardDoc } from './types'
 import { EDGE_LABELS, frameAround, nextInDirection, readingOrder, findBlocks, blockTitle } from './navigate'
-import { useAutosave } from './useAutosave'
+import { saveNow, useAutosave } from './useAutosave'
 import { useBoardChat } from './useBoardChat'
 import { CommandBar } from './CommandBar'
 import { SelectionAsk, withQuote } from '../ui/SelectionAsk'
@@ -367,8 +367,7 @@ function Board({ id }: { id: string }) {
 }
 
 async function exportBoard(id: string, title: string) {
-  const { info, doc, saved } = useBoard.getState()
-  if (info) { const r = await saveBoard(info.id, info.version, doc, info.title); saved(r.version, doc, r.title) } // export what is on screen
+  await saveNow() // export what is on screen
   const r = await fetch(`/api/boards/${id}/export`, { method: 'POST' })
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail ?? 'export failed')
   const url = URL.createObjectURL(await r.blob())
@@ -396,7 +395,7 @@ function HistoryPanel({ boardId, open, onClose }: { boardId: string; open: boole
   )
 }
 
-const when = (p: Point) => new Date(p.created_at.endsWith('Z') ? p.created_at : `${p.created_at}Z`).toLocaleString()
+const when = (p: Point) => new Date(p.created_at).toLocaleString()
 async function restore(boardId: string, p: Point) {
   const r = await fetch(`/api/boards/${boardId}/snapshots/${p.id}`)
   if (!r.ok) throw new Error('not found')

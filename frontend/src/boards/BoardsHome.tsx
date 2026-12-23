@@ -23,7 +23,7 @@ function Preview({ blocks }: { blocks: BoardSummary['blocks'] }) {
   )
 }
 
-const when = (iso: string) => new Date(iso.endsWith('Z') ? iso : `${iso}Z`).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** Every board as a card with a little map of it. */
 export function BoardsHome() {

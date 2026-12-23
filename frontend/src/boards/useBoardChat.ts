@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openSocket, type ServerEvent } from '../chat/socket'
-import { saveBoard } from './api'
+import { saveNow } from './useAutosave'
 import { useChats } from '../shell/chats'
 import { patchBlock, patchData, useBoard } from './store'
 import { addMade, addStep, appendAnswer, applyOps, startTurn, type BoardOp } from './turn'
@@ -103,9 +103,7 @@ export function useBoardChat(onNewBlock: (id: string) => void) {
     onNewBlock(answerId)
     setStatus('Thinking…')
     try {
-      const now = useBoard.getState()
-      const saved = await saveBoard(now.info!.id, now.info!.version, now.doc, now.info!.title)
-      now.saved(saved.version, now.doc, saved.title)
+      await saveNow()
     } catch {
       // the server will use the last saved board; the question still goes through
     }
