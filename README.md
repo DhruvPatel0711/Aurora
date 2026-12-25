@@ -18,16 +18,17 @@
 ## What it does
 
 - **An agent, not one prompt.** A LangGraph tutor decides when to search your materials, make a quiz, solve maths, read a link or draw a visual; a collapsible line under each answer shows the steps it took.
-- **Your materials.** PDFs (scanned pages too, read on your computer by Tesseract), slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading (PDFs by page), embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file.
+- **Your materials.** PDFs (scanned pages too, read on your computer by Tesseract), slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading (PDFs by page), embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file. After an answer, a small model compares each cited sentence with its passage and puts a note under the answer when they disagree.
 - **Visuals.** The model writes a scene (elements, relations, zones, steps, variables); a JSON Schema plus cross-reference checks (Ajv, shared by browser and backend) reject a broken one before it is shown, and the model gets the errors to fix. Isometric or flat, narrated, shareable as one offline HTML file.
 - **Draw and ask.** Circle or point at part of a visual, a picture or a blank page and ask about it. `evals/doodle.py` checks the marks mean something to the model: three vision models each named the marked item in 6 of 6 test pictures.
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
 - **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
+- **More than one server process.** The token count, failed logins, running answers and the queue of files to read are in Postgres, so a second backend shares them, and a file whose server stopped is read by another. Two backends on one computer were tested, not a load balancer.
 - **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
 
-**Checked by** 196 backend tests, 343 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
+**Checked by** 210 backend tests, 343 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check, 60 labelled citations).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 
@@ -78,6 +79,8 @@ npm run dev
 
 After an update, run `uv run alembic upgrade head` in `backend/` first. Then open the app on this computer and create the first account. Forgot a password? `uv run python scripts/reset_password.py USERNAME`, in `backend/`.
 
+To try the app with several people, `uv run python scripts/seed.py --users` (in `backend/`) makes `admin` (the first account, if nobody has claimed it), `anna` and `ben`. Their passwords are made up and saved in `.env` as `SEED_ADMIN_PASSWORD` and so on.
+
 The app speaks plain http, which is fine on this computer. On Wi-Fi, passwords travel unencrypted, and putting it on the internet needs HTTPS first.
 
 ## Use it from Claude (MCP)
@@ -126,6 +129,8 @@ The retrieval tests need Ollama running; they skip themselves otherwise.
 ```powershell
 cd backend; uv run python ../evals/run.py
 ```
+
+`uv run python ../evals/citations.py` measures the citation check on 60 hand-labelled sentences. On 25 December 2026, 18 of its 18 warnings were right, and it caught 18 of 20 contradictions. The set is small and was written with the project, so read this as a sanity check.
 
 ## Layout
 
