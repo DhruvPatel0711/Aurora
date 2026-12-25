@@ -3,9 +3,14 @@ and its board. Safe to run twice; `--remove` deletes it again (the board goes wi
 
     uv run python scripts/seed.py            # from backend/
     uv run python scripts/seed.py --remove
+    uv run python scripts/seed.py --users    # accounts: admin (the owner), anna and ben
+
+`--users` makes up the passwords and keeps them in `.env` as SEED_<NAME>_PASSWORD. Anna and Ben get
+the demo chat. An account that already has a password is left as it is.
 """
 
 import asyncio
+import secrets
 import sys
 from pathlib import Path
 
@@ -13,12 +18,15 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parents[1])
 )  # run from anywhere: `app` is in backend/
 
+from dotenv import dotenv_values
 from sqlalchemy import delete, select
 
+from app.auth import hash_password
 from app.board_migrate import board_for_chat
 from app.cards import new_card
+from app.config import ROOT
 from app.db import Session
-from app.models import Conversation, Message
+from app.models import Conversation, Message, User
 from app.users import OWNER_ID, acting_as
 
 TITLE = "Demo: how binary search works"
@@ -124,6 +132,40 @@ async def remove() -> None:
     print(f"removed {result.rowcount} demo chat(s) and their boards")
 
 
+def password_for(name: str) -> str:
+    key, env = f"SEED_{name.upper()}_PASSWORD", ROOT / ".env"
+    known = dotenv_values(env).get(key)
+    if known:
+        return known
+    made = secrets.token_urlsafe(12)
+    with env.open("a", encoding="utf-8") as f:
+        f.write(f"\n{key}={made}\n")
+    return made
+
+
+async def seed_users() -> None:
+    for name in ("admin", "anna", "ben"):
+        async with Session() as db:
+            user = await db.scalar(select(User).where(User.username == name))
+            if user is None and name == "admin":
+                user = await db.get(User, OWNER_ID)
+            if user and user.password_hash:
+                print(f"{user.username}: already there, left as it is")
+                continue
+            if user is None:
+                user = User()
+                db.add(user)
+            user.username, user.password_hash = name, hash_password(password_for(name))
+            await db.commit()
+        print(f"{name}: created, password in .env")
+        if name != "admin":
+            with acting_as(user.id):
+                await seed()
+
+
 if __name__ == "__main__":
     with acting_as(OWNER_ID):
-        asyncio.run(remove() if "--remove" in sys.argv else seed())
+        if "--users" in sys.argv:
+            asyncio.run(seed_users())
+        else:
+            asyncio.run(remove() if "--remove" in sys.argv else seed())
