@@ -45,8 +45,8 @@ async def lifespan(app: FastAPI):
         open=False,
     ) as pool:
         await pool.open()
+        # its tables are made by `alembic upgrade head` (migrations/env.py): the app may not
         saver = AsyncPostgresSaver(pool)  # ty: ignore[invalid-argument-type]
-        await saver.setup()  # creates its own tables on first run
         app.state.graph = build_graph(saver)
         backups = asyncio.create_task(daily_backups())
         voice = asyncio.create_task(warm_voice())

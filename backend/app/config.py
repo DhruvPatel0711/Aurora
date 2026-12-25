@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     database_url: str
+    # The user that owns the tables, for migrations only (scripts/limit_db_user.py sets it). Empty:
+    # database_url owns them.
+    database_owner_url: str = ""
     groq_api_key: str = ""
     gemini_api_key: str = ""
     ollama_base_url: str = "http://localhost:11434"

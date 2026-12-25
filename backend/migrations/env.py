@@ -2,6 +2,7 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from langgraph.checkpoint.postgres import PostgresSaver
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
@@ -37,7 +38,9 @@ def include_object(obj, name, type_, reflected, compare_to):
     return not (type_ == "table" and reflected and name in _LANGGRAPH_TABLES)
 
 
-config.set_main_option("sqlalchemy.url", settings.database_url)
+OWNER_URL = settings.database_owner_url or settings.database_url
+# a % in a password is special in this file format
+config.set_main_option("sqlalchemy.url", OWNER_URL.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -101,6 +104,9 @@ def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
 
     asyncio.run(run_async_migrations())
+    # LangGraph's own tables: made here and not when the app starts, which may not create tables
+    with PostgresSaver.from_conn_string(OWNER_URL.replace("+asyncpg", "")) as saver:
+        saver.setup()
 
 
 if context.is_offline_mode():

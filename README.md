@@ -79,6 +79,11 @@ npm run dev
 
 After an update, run `uv run alembic upgrade head` in `backend/` first. Then open the app on this computer and create the first account. Forgot a password? `uv run python scripts/reset_password.py USERNAME`, in `backend/`.
 
+Two optional scripts for the database, both run in `backend/`:
+
+- `uv run python scripts/check_restore.py` restores the newest backup into a temporary, separate Postgres server, compares the row counts, and deletes it again. Uploaded files (`data/uploads/`) are not in the backups.
+- `uv run python scripts/limit_db_user.py` gives the app a database user that can read and write rows but cannot create, change or drop tables. It asks for the password of the `postgres` user. Migrations keep using the owner.
+
 To try the app with several people, `uv run python scripts/seed.py --users` (in `backend/`) makes `admin` (the first account, if nobody has claimed it), `anna` and `ben`. Their passwords are made up and saved in `.env` as `SEED_ADMIN_PASSWORD` and so on.
 
 The app speaks plain http, which is fine on this computer. On Wi-Fi, passwords travel unencrypted, and putting it on the internet needs HTTPS first.
