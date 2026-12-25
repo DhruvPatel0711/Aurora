@@ -18,7 +18,7 @@
 ## What it does
 
 - **An agent, not one prompt.** A LangGraph tutor decides when to search your materials, make a quiz, solve maths, read a link or draw a visual; a collapsible line under each answer shows the steps it took.
-- **Your materials.** PDFs, slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading (PDFs by page), embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file.
+- **Your materials.** PDFs (scanned pages too, read on your computer by Tesseract), slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading (PDFs by page), embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file.
 - **Visuals.** The model writes a scene (elements, relations, zones, steps, variables); a JSON Schema plus cross-reference checks (Ajv, shared by browser and backend) reject a broken one before it is shown, and the model gets the errors to fix. Isometric or flat, narrated, shareable as one offline HTML file.
 - **Draw and ask.** Circle or point at part of a visual, a picture or a blank page and ask about it. `evals/doodle.py` checks the marks mean something to the model: three vision models each named the marked item in 6 of 6 test pictures.
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
@@ -26,7 +26,7 @@
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`.
 
-**Checked by** 172 backend tests, 339 frontend unit tests, 63 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
+**Checked by** 180 backend tests, 339 frontend unit tests, 63 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 
@@ -55,6 +55,7 @@
 6. **Share page** (optional). `cd frontend`, then `npm run build:share`. A scene can then be saved as one HTML file that opens offline.
 7. **Natural voice** (optional). Download `kokoro-v1.0.onnx` (about 325 MB) and `voices-v1.0.bin` (about 28 MB) from the [kokoro-onnx releases](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) into `data/models/`. The page then offers a voice picker; without the files it keeps using the browser's own voice. On an NVIDIA card the backend uses CUDA automatically (about 3x faster than real time); otherwise the CPU is about 2x slower than real time.
 8. **PDF and Excel values** (optional). Install [LibreOffice](https://www.libreoffice.org) (`winget install TheDocumentFoundation.LibreOffice`). PDF export and calculated Excel totals need it.
+9. **Scanned PDFs** (optional). Install [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) (`winget install UB-Mannheim.TesseractOCR`, `brew install tesseract` or `apt install tesseract-ocr`). It reads English pages; without it, the Library names the pages that were not read.
 
 ## Run
 

@@ -10,9 +10,20 @@ from app.models import Chunk, Document
 from app.rag.chunk import chunk_sections
 from app.rag.embed import embed_documents
 from app.rag.media import describe_image
-from app.rag.parse import parse_file, parse_url
+from app.rag.ocr import tesseract
+from app.rag.parse import Section, parse_file, parse_url
 
 log = logging.getLogger(__name__)
+
+
+def unread_note(sections: list[Section]) -> str | None:
+    """Tell the learner which pages the tutor does not know, instead of skipping them silently."""
+    pages = [str(s.page) for s in sections if not s.text and s.page]
+    if not pages:
+        return None
+    named = ", ".join(pages[:10]) + (f" and {len(pages) - 10} more" if len(pages) > 10 else "")
+    fix = "" if tesseract() else " Install Tesseract (see the README) and add the file again."
+    return f"Not read, because they are pictures without readable text: page {named}.{fix}"
 
 
 async def ingest_document(document_id: uuid.UUID) -> None:
@@ -36,9 +47,12 @@ async def ingest_document(document_id: uuid.UUID) -> None:
 
         chunks = chunk_sections(sections)
         if not chunks:
-            raise ValueError(
-                "no readable text found (scanned PDFs need OCR, which is not supported)"
-            )
+            if kind == "pdf" and tesseract() is None:
+                raise ValueError(
+                    "No text found. If these are scanned pages, install Tesseract (see the README) "
+                    "and add the file again."
+                )
+            raise ValueError("no readable text found")
 
         # The heading path is part of what the chunk is about, so embed it with the text.
         embeddings = await embed_documents(
@@ -65,6 +79,7 @@ async def ingest_document(document_id: uuid.UUID) -> None:
             )
             doc.n_chunks = len(chunks)
             doc.status = "ready"
+            doc.error = unread_note(sections)
             await db.commit()
     except Exception as e:  # noqa: BLE001 - any failure is shown to the user on the document
         log.exception("ingestion failed for %s", document_id)

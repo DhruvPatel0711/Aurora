@@ -48,6 +48,7 @@ _SLIDE = re.compile(r"<!--\s*Slide number:\s*(\d+)\s*-->")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 
 MAX_PAGE_BYTES = 10 * 1024 * 1024
+SCANNED_CHARS = 50  # a PDF page with less text than this is also read as a picture
 # Generic client name: some sites (e.g. Wikipedia) reject the default python-requests agent.
 USER_AGENT = "TutorBot/0.1 (local learning tool)"
 
@@ -128,14 +129,24 @@ def _markitdown(source: str) -> str:
 def _parse_pdf(path: Path) -> list[Section]:
     from pdfminer.high_level import extract_text
 
+    from app.rag.ocr import read_pages
+
     sections: list[Section] = []
-    # pdfminer separates pages with a form feed.
-    for number, page_text in enumerate(extract_text(str(path)).split("\f"), start=1):
+    # pdfminer ends every page with a form feed.
+    pages = extract_text(str(path)).removesuffix("\f").split("\f")
+    # Almost no text: a scan (perhaps with a scanner app's stamp on it) or a nearly empty page.
+    scanned = [n for n, t in enumerate(pages, start=1) if len("".join(t.split())) < SCANNED_CHARS]
+    read = read_pages(path, scanned) if scanned else {}
+    for n, seen in read.items():
+        pages[n - 1] = max(pages[n - 1], seen, key=len)
+    for number, page_text in enumerate(pages, start=1):
         paragraphs = [
             " ".join(block.split()) for block in re.split(r"\n\s*\n", page_text) if block.strip()
         ]
         if paragraphs:
             sections.append(Section("\n\n".join(paragraphs), "", number))
+        elif number in read:
+            sections.append(Section("", "", number))  # a picture nobody could read: ingest says so
     return sections
 
 

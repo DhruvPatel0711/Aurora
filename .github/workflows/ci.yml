@@ -51,6 +51,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Install Tesseract, which reads scanned PDF pages
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
       - name: Lint, migrate, test
         working-directory: backend
         run: |
