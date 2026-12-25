@@ -9,6 +9,7 @@ import asyncio
 import logging
 import os
 import shutil
+import subprocess
 import time
 from datetime import datetime
 from urllib.parse import unquote, urlparse
@@ -37,16 +38,16 @@ async def backup_once(force: bool = False) -> str | None:
         return None
     url = urlparse(settings.database_url.replace("+asyncpg", ""))
     target = DIR / f"tutor-{datetime.now():%Y%m%d-%H%M}.dump"
-    proc = await asyncio.create_subprocess_exec(
+    # a thread: the event loop psycopg needs on Windows cannot start programs itself
+    command = [
         pg_dump, "-Fc", "-h", url.hostname or "127.0.0.1", "-p", str(url.port or 5432),
         "-U", unquote(url.username or ""), "-d", url.path.lstrip("/"), "-f", str(target),
-        env={**os.environ, "PGPASSWORD": unquote(url.password or "")},
-        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
-    )  # fmt: skip
-    _, err = await proc.communicate()
+    ]  # fmt: skip
+    env = {**os.environ, "PGPASSWORD": unquote(url.password or "")}
+    proc = await asyncio.to_thread(subprocess.run, command, env=env, capture_output=True)
     if proc.returncode != 0:
         target.unlink(missing_ok=True)
-        log.warning("daily backup failed: %s", err.decode(errors="replace")[:300])
+        log.warning("daily backup failed: %s", proc.stderr.decode(errors="replace")[:300])
         return None
     for old in _dumps()[:-KEEP]:
         old.unlink(missing_ok=True)

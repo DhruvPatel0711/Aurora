@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 
 from app import backup
@@ -16,17 +17,16 @@ async def test_a_dump_a_day_the_seven_newest_kept_and_the_pre_wipe_copy_left_alo
         p.write_bytes(b"x")
         os.utime(p, (time.time() - (10 - day) * 86400,) * 2)
 
-    class Done:
-        returncode = 0
+    # A real program, started the way the app starts pg_dump: faking the start hid that it could
+    # not work on Windows at all.
+    real_run = backup.subprocess.run
 
-        async def communicate(self):
-            return b"", b""
+    def run(command, **kw):
+        target = command[command.index("-f") + 1]
+        write = "import sys; open(sys.argv[1], 'wb').write(b'x')"
+        return real_run([sys.executable, "-c", write, target], **kw)
 
-    async def fake_exec(*args, **kw):
-        (tmp_path / args[args.index("-f") + 1].split("\\")[-1].split("/")[-1]).write_bytes(b"x")
-        return Done()
-
-    monkeypatch.setattr(backup.asyncio, "create_subprocess_exec", fake_exec)
+    monkeypatch.setattr(backup.subprocess, "run", run)
     name = await backup.backup_once()
     assert name and name.startswith("tutor-2")
     assert len(backup._dumps()) == 7 and keep_me.exists()
