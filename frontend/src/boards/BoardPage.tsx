@@ -2,7 +2,7 @@ import { PickField } from '../ui/PickField'
 import { Segmented } from '../ui/Segmented'
 import '@xyflow/react/dist/style.css'
 import { Background, BackgroundVariant, MiniMap, Panel, ReactFlow, useReactFlow, ReactFlowProvider, type Connection, type EdgeChangeset, type Node, type NodeChangeset } from '@xyflow/react'
-import { Clapperboard, MessageSquare, Download, Frame, Upload, History, ListTree, Maximize, Sparkles, LayoutGrid, Redo2, StickyNote, Undo2 } from 'lucide-react'
+import { Clapperboard, MessageSquare, Download, Frame, Upload, History, ListTree, Maximize, Sparkles, LayoutGrid, Redo2, Square, StickyNote, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { listSavedScenes } from './library'
 import { shrink } from '../chat/images'
@@ -354,7 +354,12 @@ function Board({ id }: { id: string }) {
       </Drawer>
       <EdgeEditor id={edgeEdit} onClose={() => setEdgeEdit(null)} />
       <SelectionAsk onAsk={(text, host, question) => askAbout(text, host.dataset.block ?? null, question)} />
-      {chat.busy && <p className="board-turn-status" role="status">{chat.status ?? 'The tutor is answering…'}</p>}
+      {chat.busy && (
+        <div className="board-turn-status">
+          <span role="status">{chat.status ?? 'The tutor is answering…'}</span>
+          {chat.stop && <IconButton icon={Square} size={12} label="Stop the answer" onClick={chat.stop} />}
+        </div>
+      )}
       <ScenePicker open={picker === 'scene'} onClose={() => setPicker(null)} onPick={(scene) => { setPicker(null); place('scene', { scene }) }} />
       <MaterialPicker open={picker === 'material'} onClose={() => setPicker(null)} onPick={(d) => { setPicker(null); place('material', { document_id: d.id, title: d.title }) }} />
       {focused && focused.type === 'scene' && (

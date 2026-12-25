@@ -59,13 +59,13 @@ export function ConversationList({ chats, active, onOpen, onPin }: { chats: Conv
 }
 
 /* ---------- message box, with starters under it when they are given ---------- */
-export function Composer({ onSend, starters }: { onSend: (text: string) => void; starters?: { label: string; text: string }[] }) {
+export function Composer({ onSend, onStop, starters }: { onSend: (text: string) => void; onStop?: () => void; starters?: { label: string; text: string }[] }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState<string[]>([])
   const [depth, setDepth] = useState<'short' | 'deep'>('short')
   const [listening, setListening] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
-  const send = () => { if (!text.trim()) return; onSend(text.trim()); setText(''); setFiles([]); area.current?.focus() }
+  const send = () => { if (onStop || !text.trim()) return; onSend(text.trim()); setText(''); setFiles([]); area.current?.focus() }
   const add = (name: string) => () => setFiles((f) => (f.includes(name) ? f : [...f, name]))
   const start = (s: string) => { setText(s); area.current?.focus() }
   return (<>
@@ -81,7 +81,9 @@ export function Composer({ onSend, starters }: { onSend: (text: string) => void;
         <Segmented label="Answer length" value={depth} onChange={setDepth} options={[{ id: 'short', label: 'Short' }, { id: 'deep', label: 'In depth' }]} />
         <span className="au-grow" />
         <IconButton label={listening ? 'Stop listening' : 'Speak'} icon={listening ? Square : Mic} className={cx('au-round', listening && 'au-live')} aria-pressed={listening} onClick={() => setListening(!listening)} />
-        <button type="submit" className="au-btn primary au-round" aria-label="Send" disabled={!text.trim()}><ArrowUp size={17} aria-hidden="true" /></button>
+        {onStop
+          ? <button key="stop" type="button" className="au-btn primary au-round" aria-label="Stop the answer" title="Stop the answer" onClick={(e) => { if (e.detail < 2) { onStop(); area.current?.focus() } }}><Square size={14} fill="currentColor" aria-hidden="true" /></button>
+          : <button key="send" type="submit" className="au-btn primary au-round" aria-label="Send" disabled={!text.trim()}><ArrowUp size={17} aria-hidden="true" /></button>}
       </div>
     </form>
     {starters && <Chips centre label="Ways to start" chips={starters.map((s) => ({ label: s.label, onPick: () => start(s.text) }))} />}

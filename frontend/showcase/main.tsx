@@ -79,7 +79,13 @@ function LongListDemo() {
 }
 function ComposerDemo() {
   const [sent, setSent] = useState<string[]>([])
-  return <div className="stack end">{sent.slice(-2).map((s, i) => <Bubble key={`${sent.length}-${i}`}>{s}</Bubble>)}<Composer onSend={(s) => setSent([...sent, s])} /></div>
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { // pretends to answer, so Stop can be tried
+    if (!busy) return
+    const t = setTimeout(() => setBusy(false), 6000)
+    return () => clearTimeout(t)
+  }, [busy])
+  return <div className="stack end">{sent.slice(-2).map((s, i) => <Bubble key={`${sent.length}-${i}`}>{s}</Bubble>)}<Composer onSend={(s) => { setSent([...sent, s]); setBusy(true) }} onStop={busy ? () => setBusy(false) : undefined} /><p role="status" className="au-soft">{busy ? 'Answering…' : ''}</p></div>
 }
 const FIRST = 'Both sides must prove they can send and hear. Two messages prove it for one side only, so a third is needed.'
 const SECOND = 'Think of a phone call: “Can you hear me?” “Yes, can you hear me?” “Yes.” Only after the third line do both people know the call works.'
@@ -423,7 +429,7 @@ function Page() {
         <section id="chat"><h2>Chat</h2><div className="grid">
           <Demo n={1} name="Sidebar" use="Chats by day, search, live status" from={['Chat Sidebar', '@aadixc0de/components/chat-sidebar']}><SidebarDemo /></Demo>
           <Demo n="1b" name="Conversation list" use="Pin a chat to keep it on top" from={['Conversation List', '@arihantcodes_1f7b8c4d/components/conversation-list']}><ConversationsDemo /></Demo>
-          <Demo n={2} name="Message box" use="Enter sends, Shift and Enter adds a line" from={['AI Chat Input Field', '@belalamrofficial/components/ai-chat-input-field']}><ComposerDemo /></Demo>
+          <Demo n={2} name="Message box" use="Enter sends, Shift and Enter adds a line, and Send becomes Stop while it answers" from={['AI Chat Input Field', '@belalamrofficial/components/ai-chat-input-field']}><ComposerDemo /></Demo>
           <Demo n="2b" name="Message box with starters" use="A starter writes the first words" from={['Claude-style Chat Input', '@sensewood8/components/claude-style-chat-input']}><StartersDemo /></Demo>
           <Demo n={3} name="File mentions" use="Type @ to filter your files" from={['Autocomplete', '@coss.com/components/coss-autocomplete']}><MentionField label="Ask about your files" placeholder="Type @ to name a file" noun="file" items={[{ name: 'lecture-04.pdf', kind: 'PDF' }, { name: 'lecture-05.pdf', kind: 'PDF' }, { name: 'whiteboard.png', kind: 'Image' }, { name: 'a-very-long-file-name-from-the-shared-course-folder-final-2.docx', kind: 'Word' }]} /></Demo>
           <Demo n="3b" name="Long list" use="Type to filter, or scroll" from={['Autocomplete', '@amankaushik481/components/autocomplete']}><LongListDemo /></Demo>

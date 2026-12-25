@@ -78,3 +78,19 @@ test('leaving the chat page mid-answer leaves the spinner to the server', async 
   expect(useChats.getState().answering).toBeNull()
   expect(useChats.getState().list.find((c) => c.id === A)?.answering).toBe(true)
 })
+
+test('an answer can be stopped only from the chat it belongs to, and its words stay', async () => {
+  const { result } = await asked()
+  await act(async () => { await result.current.open(B) })
+  expect(result.current.stop).toBeUndefined()
+  await act(async () => { await result.current.open(A) })
+  expect(result.current.stop).toBeDefined()
+
+  const again = await asked()
+  act(() => again.result.current.stop?.())
+  expect(JSON.parse(FakeSocket.last.send.mock.lastCall![0])).toEqual({ type: 'stop' })
+  act(() => FakeSocket.last.say({ type: 'message_done', message_id: 'a9', provider: null, model: null, fallback_used: false }))
+  expect(again.result.current.messages.at(-1)).toMatchObject({ id: 'a9', content: 'Be' })
+  expect(again.result.current.stop).toBeUndefined()
+  expect(again.result.current.error).toBeNull()
+})

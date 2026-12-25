@@ -166,7 +166,7 @@ export default function App() {
           <div ref={bottom} />
         </div>
 
-        <Composer starters={chat.messages.length === 0 ? STARTERS : undefined} value={draft} onChange={setDraft} onSend={submit} busy={chat.streaming} pictures={pictures} pictureError={pictureError}
+        <Composer starters={chat.messages.length === 0 ? STARTERS : undefined} value={draft} onChange={setDraft} onSend={submit} onStop={chat.stop} busy={chat.streaming} pictures={pictures} pictureError={pictureError}
           onRemovePicture={(i) => setPictures((p) => p.filter((_, j) => j !== i))}
           imports={imports.items.filter((i) => i.chat === chat.activeId)} onDismissImport={imports.dismiss} onRetryImport={(key) => void imports.retry(key)}
           focus={focus} onFocus={setFocus}

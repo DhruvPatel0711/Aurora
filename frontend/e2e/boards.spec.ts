@@ -371,3 +371,36 @@ test('a block menu on right-click; boards stay off phones; review works on a pho
   await expect(page.getByLabel('Message')).toBeVisible()
   await page.request.delete(`/api/boards/${b.id}`)
 })
+
+test('an answer on a board can be stopped, and what it wrote stays', async ({ page }, info) => {
+  test.skip(!(await backendUp(page)), 'needs the backend')
+  await page.routeWebSocket('**/ws', (ws) => {
+    ws.onMessage((raw) => {
+      const send = (e: object) => ws.send(JSON.stringify(e))
+      if (JSON.parse(String(raw)).type === 'stop') return send({ type: 'message_done', message_id: 'm1', provider: 'test', model: 'test', fallback_used: false })
+      send({ type: 'status', text: 'Thinking…' })
+      send({ type: 'token', text: 'Light scatters' })
+    })
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/boards')
+  await page.getByRole('button', { name: 'New board' }).click()
+  await expect(page.getByLabel('Board title')).toBeVisible()
+  const id = page.url().split('/board/')[1]
+  try {
+    await page.keyboard.press('/')
+    await page.getByRole('textbox', { name: 'Ask the tutor' }).fill('Why is the sky blue?')
+    await page.keyboard.press('Enter')
+    const answer = page.getByRole('group', { name: /^Note: Why is the sky blue/ })
+    await expect(answer).toContainText('Light scatters')
+    const stop = page.getByRole('button', { name: 'Stop the answer' })
+    await page.screenshot({ path: info.outputPath('answering.png') })
+    expect(await violations(page), 'board while answering').toEqual([])
+    await stop.click()
+    await expect(stop).toHaveCount(0)
+    await expect(answer).toContainText('Light scatters')
+    await expect(answer.locator('.note-cursor')).toHaveCount(0)
+  } finally {
+    await page.request.delete(`/api/boards/${id}`)
+  }
+})

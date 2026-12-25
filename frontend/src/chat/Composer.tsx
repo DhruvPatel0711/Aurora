@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowUp, Check, FileText, Paperclip, Plus, RotateCcw, X, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowUp, Check, FileText, Paperclip, Plus, RotateCcw, Square, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { type Attached } from './images'
 import type { Import } from './imports'
@@ -25,6 +25,7 @@ export function Composer({
   value,
   onChange,
   onSend,
+  onStop,
   busy,
   pictures,
   onFiles,
@@ -43,6 +44,7 @@ export function Composer({
   value: string
   onChange: (v: string) => void
   onSend: () => void
+  onStop?: () => void // given while an answer this page asked for is being written
   busy: boolean
   pictures: Attached[]
   onFiles: (files: File[]) => void
@@ -185,9 +187,14 @@ export function Composer({
           {tools}
           <span className="au-grow" />
           <MicButton disabled={busy} onText={(t) => onChange(value ? `${value} ${t}` : t)} />
-          <button type="submit" className="au-btn primary au-round" aria-label={busy ? 'Waiting for the answer' : 'Send'} title="Send (Enter)" disabled={busy || (!value.trim() && pictures.length === 0)} aria-busy={busy}>
+          {onStop ? (
+            // the second click of a double click on Send lands here: not a stop
+            <button key="stop" type="button" className="au-btn primary au-round" aria-label="Stop the answer" title="Stop the answer" onClick={(e) => { if (e.detail < 2) { onStop(); box.current?.focus() } }}>
+              <Square size={14} fill="currentColor" aria-hidden="true" />
+            </button>
+          ) : <button key="send" type="submit" className="au-btn primary au-round" aria-label={busy ? 'Waiting for the answer' : 'Send'} title="Send (Enter)" disabled={busy || (!value.trim() && pictures.length === 0)} aria-busy={busy}>
             <ArrowUp size={18} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
       </form>
       {starters && <Chips centre label="Ways to start" chips={starters.map((s) => ({ label: s.label, icon: s.icon, onPick: () => start(s.text) }))} />}

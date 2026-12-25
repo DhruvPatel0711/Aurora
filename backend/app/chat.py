@@ -1,5 +1,6 @@
 """Chat API: REST for history, WebSocket for streaming replies."""
 
+import asyncio
 import re
 import uuid
 from datetime import datetime
@@ -165,11 +166,14 @@ async def chat_socket(ws: WebSocket):
         await ws.close(code=1008)  # a page on another website: refused before anything is read
         return
     await ws.accept()
+    inbox: asyncio.Queue[tuple[object, asyncio.Event] | None] = asyncio.Queue()
+    listening = asyncio.create_task(_listen(ws, inbox))
     try:
-        while True:
+        while (heard := await inbox.get()) is not None:
+            raw, stop = heard
             try:
-                msg = UserMessageIn.model_validate(await ws.receive_json())
-            except (ValidationError, ValueError) as e:
+                msg = UserMessageIn.model_validate(raw)
+            except ValidationError as e:
                 await ws.send_json({"type": "error", "message": f"bad message: {e}"})
                 continue
             if msg.type != "user_message":
@@ -198,11 +202,35 @@ async def chat_socket(ws: WebSocket):
                     continue
                 await ws.send_json({"type": "board_context", "seen": board["seen"]})
             conversation_id = uuid.UUID(board["conversation_id"]) if board else msg.conversation_id
-            await _answer(ws, conversation_id, content, images, board, msg.documents)
+            await _answer(ws, conversation_id, content, images, board, msg.documents, stop)
             if ws.application_state != WebSocketState.CONNECTED:
                 return  # the page closed while the answer was being written
     except WebSocketDisconnect:
         pass
+    finally:
+        listening.cancel()
+
+
+async def _listen(ws: WebSocket, inbox: asyncio.Queue) -> None:
+    """Keep reading while an answer is written, so {"type": "stop"} is heard at once. Anything else
+    waits its turn in the inbox with its own stop signal: a late stop cannot end the next answer.
+    A closed page is not a stop: the answer in progress is finished and saved."""
+    stop = asyncio.Event()
+    try:
+        while True:
+            try:
+                raw = await ws.receive_json()
+            except (ValueError, KeyError):  # not JSON, or not text: refused with the other bad ones
+                raw = None
+            if isinstance(raw, dict) and raw.get("type") == "stop":
+                stop.set()
+                continue
+            stop = asyncio.Event()
+            inbox.put_nowait((raw, stop))
+    except (WebSocketDisconnect, RuntimeError):
+        pass
+    finally:
+        inbox.put_nowait(None)
 
 
 async def _board_for_turn(
@@ -238,6 +266,7 @@ async def _answer(
     images: list[dict] | None = None,
     board: dict | None = None,
     documents: list[uuid.UUID] | None = None,
+    stop: asyncio.Event | None = None,
 ) -> None:
     async with Session() as db:
         conv = await db.get(Conversation, conversation_id) if conversation_id else None
@@ -265,7 +294,7 @@ async def _answer(
         conv_id = conv.id
     answering.add(conv_id)
     try:
-        done = await _write_answer(ws, conv_id, content, rows, images, board, picked)
+        done = await _write_answer(ws, conv_id, content, rows, images, board, picked, stop)
     finally:
         answering.discard(conv_id)
     await _tell(ws, done)
@@ -279,6 +308,7 @@ async def _write_answer(
     images: list[dict] | None,
     board: dict | None,
     picked: list[uuid.UUID],
+    stop: asyncio.Event | None,
 ) -> dict:
     """Run the turn and save the answer; returns the last event for the page."""
 
@@ -301,6 +331,7 @@ async def _write_answer(
             images or [],
             board,
             focus=picked,
+            stop=stop,
         )
     except Exception as e:  # noqa: BLE001 - report to the learner, keep the socket open
         return {"type": "error", "message": f"The tutor could not answer: {e}"}

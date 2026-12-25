@@ -1,12 +1,14 @@
 """Run one learner message through the graph and stream what happens."""
 
+import asyncio
 import re
 import uuid
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from contextlib import aclosing
 from dataclasses import dataclass, field
 
-from langchain_core.messages import BaseMessage, HumanMessage, RemoveMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, RemoveMessage
 from sqlalchemy import func, select
 
 from app import memory
@@ -16,6 +18,7 @@ from app.models import Chunk, ConversationDocument, Document
 from app.rag.embed import embed_query
 
 Emit = Callable[[dict], Awaitable[None]]
+STOPPED = "You stopped this answer"
 
 
 @dataclass
@@ -127,54 +130,80 @@ async def run_turn(
     images: list[dict] | None = None,
     board: dict | None = None,
     focus: list[uuid.UUID] | None = None,
+    stop: asyncio.Event | None = None,
 ) -> TurnResult:
     """`history` holds earlier messages from the database; it only seeds a thread that has no
-    checkpoint yet (for example a conversation from before the graph existed)."""
+    checkpoint yet (for example a conversation from before the graph existed). Setting `stop`
+    ends the turn early and keeps what was written so far."""
     config = {"configurable": {"thread_id": str(conversation_id)}, "recursion_limit": 30}
     snapshot = await graph.aget_state(config)
     before = snapshot.values.get("messages") if snapshot.values else None
     seed = [] if before else history
     known_ids = {m.id for m in before or []}
 
-    # materials picked for this message narrow the search to them; otherwise all of the chat's
-    allowed = focus or await conversation_documents(conversation_id)
-    materials = await ready_materials(allowed) if allowed else []
-    turn_input = {
-        "messages": [*seed, human_message(content, images or [])],
-        "sources": [],
-        "steps": 0,
-        "materials": materials,
-        "document_ids": [str(d) for d in allowed],
-        "profile": await memory.profile_summary(),
-        "conversation_id": str(conversation_id),
-        "hint": await materials_hint(content, allowed) if materials else None,
-        "board": board,
-    }
+    turn = [*seed, human_message(content, images or [])]
     result = TurnResult()
     segment = ""  # text of the Tutor call in progress; a tool call after it discards it
+
+    async def play() -> None:
+        nonlocal segment
+        # materials picked for this message narrow the search to them; otherwise all of the chat's
+        allowed = focus or await conversation_documents(conversation_id)
+        materials = await ready_materials(allowed) if allowed else []
+        turn_input = {
+            "messages": turn,
+            "sources": [],
+            "steps": 0,
+            "materials": materials,
+            "document_ids": [str(d) for d in allowed],
+            "profile": await memory.profile_summary(),
+            "conversation_id": str(conversation_id),
+            "hint": await materials_hint(content, allowed) if materials else None,
+            "board": board,
+        }
+        # closed here, so a stopped graph cannot write its state after _keep_partial does
+        async with aclosing(graph.astream(turn_input, config, stream_mode="custom")) as events:
+            async for event in events:
+                kind = event.get("type")
+                if kind == "token":
+                    segment += event["text"]
+                elif kind == "reset":
+                    segment = ""
+                elif kind == "activity":
+                    result.activity.append({"agent": event["agent"], "text": event["text"]})
+                elif kind == "lesson":
+                    result.lesson = event["scene"]
+                elif kind == "card":
+                    result.cards.append(event["card"])
+                elif kind == "sources":
+                    result.sources = event["items"]
+                elif kind == "model":
+                    result.provider = event["provider"]
+                    result.model = event["model"]
+                    result.fallback_used = event["fallback_used"]
+                await emit(event)
+
+    playing = asyncio.create_task(play())
+    stopping = asyncio.create_task((stop or asyncio.Event()).wait())
     try:
-        async for event in graph.astream(turn_input, config, stream_mode="custom"):
-            kind = event.get("type")
-            if kind == "token":
-                segment += event["text"]
-            elif kind == "reset":
-                segment = ""
-            elif kind == "activity":
-                result.activity.append({"agent": event["agent"], "text": event["text"]})
-            elif kind == "lesson":
-                result.lesson = event["scene"]
-            elif kind == "card":
-                result.cards.append(event["card"])
-            elif kind == "sources":
-                result.sources = event["items"]
-            elif kind == "model":
-                result.provider = event["provider"]
-                result.model = event["model"]
-                result.fallback_used = event["fallback_used"]
-            await emit(event)
-    except Exception:
+        await asyncio.wait({playing, stopping}, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        stopping.cancel()
+        stopped = playing.cancel()  # False when the turn had already ended by itself
+    outcome = (await asyncio.gather(playing, return_exceptions=True))[0]
+    if outcome is not None and stopped:
+        step = {"agent": "tutor", "text": STOPPED}
+        result.activity.append(step)
+        await emit({"type": "activity", **step})
+        result.text = normalize_citations(segment)
+        await _keep_partial(graph, config, known_ids, turn, result.text)
+        if not result.text.strip():
+            result.text = f"*{STOPPED}.*"
+            await emit({"type": "token", "text": result.text})
+        return result
+    if outcome is not None:
         await _rollback(graph, config, known_ids)
-        raise
+        raise outcome
     result.text = normalize_citations(segment)
     if result.sources and not re.search(r"\[\d{1,2}\]", result.text):
         # The answer used the Researcher's passages but cites none: list them so they are clickable.
@@ -184,6 +213,24 @@ async def run_turn(
         result.text += suffix
         result.citations_added = True
     return result
+
+
+async def _keep_partial(
+    graph, config: dict, known_ids: set, turn: list[BaseMessage], text: str
+) -> None:
+    """After a stop, leave the question and what was written in the agent's memory, so "go on"
+    works. Tool traffic goes: a tool call without its result would break every later call."""
+    said = f"{text}\n\n[The learner stopped this answer here.]".strip()
+    try:
+        snapshot = await graph.aget_state(config)
+        ours = {m.id for m in turn if m.id}
+        added = [m.id for m in snapshot.values.get("messages", []) if m.id not in known_ids]
+        drop = [RemoveMessage(id=i) for i in added if i and i not in ours]
+        await graph.aupdate_state(
+            config, {"messages": [*drop, *turn, AIMessage(said)]}, as_node="finalize"
+        )
+    except Exception:  # noqa: BLE001 - the answer is still saved for the page; keep the thread valid
+        await _rollback(graph, config, known_ids)
 
 
 async def _rollback(graph, config: dict, known_ids: set) -> None:

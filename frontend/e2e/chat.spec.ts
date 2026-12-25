@@ -218,3 +218,40 @@ test('the folded menu shows icons only, in the middle', async ({ page }, info) =
   }).filter((x) => x.words || x.off > 2))
   expect(off).toEqual([])
 })
+
+for (const theme of ['light', 'dark']) for (const width of [1280, 375]) {
+  test(`stopping an answer keeps its words and the draft, ${theme}, ${width} px`, async ({ page }, info) => {
+    const heard: { type: string; content?: string }[] = []
+    await page.route('**/api/**', (r) => r.fulfill({ json: [] }))
+    await page.routeWebSocket('**/ws', (ws) => {
+      ws.onMessage((m) => {
+        const said = JSON.parse(String(m))
+        heard.push(said)
+        const send = (e: object) => ws.send(JSON.stringify(e))
+        if (said.type === 'stop') return send({ type: 'message_done', message_id: 'm1', provider: 'test', model: 'test', fallback_used: false })
+        send({ type: 'conversation', id: CHAT })
+        send({ type: 'token', text: 'Latency is the delay' })
+      })
+    })
+    await page.addInitScript((t) => localStorage.setItem('tutor-theme', t), theme)
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const box = page.getByLabel('Message')
+    await box.fill('What is latency?')
+    await page.getByRole('button', { name: 'Send' }).dblclick() // the second click must not stop it
+    await expect(page.getByText('Latency is the delay')).toBeVisible()
+    await box.fill('and bandwidth?')
+    await page.keyboard.press('Enter') // still answering: not sent
+    await check(page, 'answering', info)
+    expect(heard.map((h) => h.type)).toEqual(['user_message'])
+
+    await page.getByRole('button', { name: 'Stop the answer' }).click()
+    await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled()
+    await expect(page.getByText('Latency is the delay')).toBeVisible()
+    await expect(box).toHaveValue('and bandwidth?')
+    await expect(box).toBeFocused()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.keyboard.press('Enter')
+    await expect.poll(() => heard.map((h) => h.content ?? h.type)).toEqual(['What is latency?', 'stop', 'and bandwidth?'])
+  })
+}

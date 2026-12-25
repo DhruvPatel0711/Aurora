@@ -1,5 +1,6 @@
 """Pins, new-answer marks and ratings: what the chat list and the Tutor get to know."""
 
+import asyncio
 import types
 import uuid
 
@@ -83,6 +84,95 @@ async def test_an_answer_is_finished_after_the_page_closes_and_is_new_until_open
     assert messages[-1]["content"] == "Hello"
     await client.put(f"/api/conversations/{talk}/seen")
     assert (await row(client, talk))["unread"] is False
+
+
+class OpenPage(ClosedPage):
+    """A page that stays open: what it says is queued, what it hears is kept."""
+
+    application_state = WebSocketState.CONNECTED
+    headers: dict = {}
+    client = None
+
+    def __init__(self):
+        self.says: asyncio.Queue = asyncio.Queue()
+        self.heard: list[dict] = []
+
+    async def accept(self):
+        pass
+
+    async def receive_json(self):
+        said = await self.says.get()
+        if said is None:
+            raise WebSocketDisconnect(1001)
+        return said
+
+    async def send_json(self, event):
+        self.heard.append(event)
+
+    async def until(self, kind: str, times: int = 1):
+        async with asyncio.timeout(10):
+            while [e["type"] for e in self.heard].count(kind) < times:  # noqa: ASYNC110
+                await asyncio.sleep(0.01)
+
+
+async def test_a_stop_ends_only_the_answer_it_was_meant_for(client, talk, monkeypatch):
+    async def fake_turn(graph, conv_id, content, history, emit, *args, stop, **kwargs):
+        await emit({"type": "token", "text": "Hel"})
+        if content != "quick":
+            await stop.wait()
+        return types.SimpleNamespace(
+            text=f"{content}: {stop.is_set()}", sources=[], activity=[], lesson=None, cards=[],
+            provider="p", model="m", fallback_used=False,
+        )  # fmt: skip
+
+    monkeypatch.setattr(chat, "run_turn", fake_turn)
+    page = OpenPage()
+
+    def ask(content):
+        page.says.put_nowait(
+            {"type": "user_message", "content": content, "conversation_id": str(talk)}
+        )
+
+    page.says.put_nowait({"type": "stop"})  # nothing is being written: ignored
+    socket = asyncio.create_task(chat.chat_socket(page))  # ty: ignore[invalid-argument-type]
+    ask("first")
+    await page.until("token")
+    page.says.put_nowait({"type": "stop"})
+    page.says.put_nowait({"type": "stop"})  # twice, and one more after the answer has ended
+    await page.until("message_done")
+    page.says.put_nowait({"type": "stop"})
+    ask("quick")
+    await page.until("message_done", 2)
+    page.says.put_nowait(None)
+    await asyncio.wait_for(socket, 5)
+    assert not [e for e in page.heard if e["type"] == "error"]
+    saved = (await client.get(f"/api/conversations/{talk}/messages")).json()
+    assert [m["content"] for m in saved[1:]] == ["first", "first: True", "quick", "quick: False"]
+
+
+async def test_closing_the_page_is_not_a_stop(client, talk, monkeypatch):
+    go_on = asyncio.Event()
+
+    async def fake_turn(graph, conv_id, content, history, emit, *args, stop, **kwargs):
+        await emit({"type": "token", "text": "Hel"})
+        await go_on.wait()
+        return types.SimpleNamespace(
+            text=f"stopped: {stop.is_set()}", sources=[], activity=[], lesson=None, cards=[],
+            provider="p", model="m", fallback_used=False,
+        )  # fmt: skip
+
+    monkeypatch.setattr(chat, "run_turn", fake_turn)
+    page = OpenPage()
+    socket = asyncio.create_task(chat.chat_socket(page))  # ty: ignore[invalid-argument-type]
+    page.says.put_nowait({"type": "user_message", "content": "hi", "conversation_id": str(talk)})
+    await page.until("token")
+    page.says.put_nowait(None)
+    await asyncio.sleep(0.05)
+    assert not socket.done()
+    go_on.set()
+    await asyncio.wait_for(socket, 5)
+    saved = (await client.get(f"/api/conversations/{talk}/messages")).json()
+    assert saved[-1]["content"] == "stopped: False"
 
 
 async def test_a_failed_turn_does_not_leave_the_chat_answering(client, talk, monkeypatch):

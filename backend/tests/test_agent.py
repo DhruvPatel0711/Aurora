@@ -1,6 +1,7 @@
 """Agent graph tests with a scripted fake model: no network, no API quota, and LLM call
 logging is stubbed out."""
 
+import asyncio
 import uuid
 
 import pytest
@@ -158,6 +159,71 @@ async def test_a_turn_never_runs_more_than_the_tool_cap(setup):
     assert len(ran) <= MAX_TOOL_CALLS
     assert result.text.strip()  # it still ends with an answer for the learner
     assert model.seen_tool_names[-1] == [] or len(model.seen_tool_names) <= MAX_TOOL_CALLS + 1
+
+
+class HangingModel(ScriptedModel):
+    """Says its first words, then never finishes."""
+
+    async def _astream(self, messages, stop=None, run_manager=None, **kwargs):
+        for word in ("SYN ", "opens"):
+            yield ChatGenerationChunk(message=AIMessageChunk(content=word))
+        await asyncio.Event().wait()
+
+
+async def thread(graph, conv) -> list[tuple[str, str]]:
+    state = await graph.aget_state({"configurable": {"thread_id": str(conv)}})
+    return [(m.type, m.content) for m in state.values["messages"]]
+
+
+NOTE = "[The learner stopped this answer here.]"
+
+
+@pytest.mark.parametrize("blocked_page", [False, True])
+async def test_stopping_keeps_the_words_and_the_chat_goes_on(setup, monkeypatch, blocked_page):
+    graph, conv, play = setup
+    await play([AIMessage("Hello.")], "hi")
+    monkeypatch.setattr(llm, "build_model", lambda route: HangingModel(script=[]))
+    stop = asyncio.Event()
+
+    async def emit(e: dict):
+        if e.get("text") == "opens":
+            stop.set()
+            if blocked_page:  # stopped while an event is still on its way to the page
+                await asyncio.Event().wait()
+
+    async with asyncio.timeout(5):
+        result = await runner.run_turn(graph, conv, "what is SYN?", [], emit, stop=stop)
+    assert result.text == "SYN opens"
+    assert result.activity[-1]["text"] == runner.STOPPED
+    kept = [("human", "what is SYN?"), ("ai", f"SYN opens\n\n{NOTE}")]
+    assert (await thread(graph, conv))[2:] == kept
+    again, _, _ = await play([AIMessage("...a connection.")], "go on")
+    assert again.text == "...a connection."
+    assert (await thread(graph, conv))[2:4] == kept
+
+
+async def test_stopping_during_a_tool_leaves_no_half_finished_call(setup, monkeypatch):
+    graph, conv, play = setup
+    stop = asyncio.Event()
+
+    async def slow_search(question, history, status, only=None):
+        stop.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(agent_tools, "retrieve", slow_search)
+    ask = AIMessage("", tool_calls=[call("search_materials", question="why syn")])
+    monkeypatch.setattr(llm, "build_model", lambda route: ScriptedModel(script=[ask]))
+
+    async def emit(e: dict):
+        pass
+
+    earlier = [HumanMessage("old question"), AIMessage("old answer")]
+    async with asyncio.timeout(5):
+        result = await runner.run_turn(graph, conv, "why SYN?", earlier, emit, stop=stop)
+    assert result.text == f"*{runner.STOPPED}.*"
+    assert await thread(graph, conv) == [
+        ("human", "old question"), ("ai", "old answer"), ("human", "why SYN?"), ("ai", NOTE),
+    ]  # fmt: skip
 
 
 async def test_a_failed_turn_leaves_the_thread_usable(setup):

@@ -222,6 +222,11 @@ export function useChat() {
     )
   }, [])
 
+  /** End the answer early. The server keeps what was written and finishes the turn as usual. */
+  const stop = useCallback(() => {
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ type: 'stop' }))
+  }, [])
+
   const open = useCallback(async (id: string | null) => {
     // leaving a conversation: let the memory keeper read it (it skips anything already read)
     if (activeRef.current === id && id !== null) return // already open (a new chat just got its id)
@@ -259,6 +264,7 @@ export function useChat() {
   }, [])
 
   const answering = useChats((s) => s.answering)
-  const here = elsewhere || (streaming && answering === activeId) // the answer belongs to the chat on screen
-  return { ensureConversation, updateCard, conversations, activeId, messages, streaming: streaming || elsewhere, here, connected, error, status: here ? status : null, steps: here ? steps : [], pointer, detour, send, open }
+  const mine = streaming && answering === activeId // asked from this page, so it can be stopped here
+  const here = elsewhere || mine // the answer belongs to the chat on screen
+  return { ensureConversation, updateCard, conversations, activeId, messages, streaming: streaming || elsewhere, here, connected, error, status: here ? status : null, steps: here ? steps : [], pointer, detour, send, stop: mine ? stop : undefined, open }
 }

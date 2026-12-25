@@ -30,3 +30,20 @@ test('any pasted file is handed on, and files being read show their state and wh
   expect(dismiss).toHaveBeenCalledWith('b')
   expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
 })
+
+test('while an answer is written, Send becomes Stop: it keeps the draft, and a double click on Send is not a stop', () => {
+  const send = vi.fn(), stop = vi.fn()
+  const box = (onStop?: () => void) => <Composer value="next question" onChange={() => {}} onSend={send} onStop={onStop} busy={!!onStop} pictures={[]} onFiles={() => {}} onRemovePicture={() => {}} />
+  const { rerender } = render(box(stop))
+  expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+  const button = screen.getByRole('button', { name: 'Stop the answer' })
+  fireEvent.click(button, { detail: 2 })
+  expect(stop).not.toHaveBeenCalled()
+  fireEvent.click(button, { detail: 1 })
+  expect(stop).toHaveBeenCalledTimes(1)
+  expect(send).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('Message')).toHaveFocus()
+  rerender(box())
+  expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  expect(screen.getByLabelText('Message')).toHaveValue('next question')
+})

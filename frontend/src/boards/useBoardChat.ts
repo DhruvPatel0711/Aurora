@@ -14,6 +14,7 @@ export function useBoardChat(onNewBlock: (id: string) => void) {
   const turn = useRef<{ id: string; answerId: string; snapshotted: boolean } | null>(null)
   const [connected, setConnected] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
+  const [sent, setSent] = useState(false) // the board is saved before the question goes out; only then is there an answer to stop
   const busy = useBoard((s) => s.turn !== null)
 
   const change = (fn: (doc: BoardDoc) => BoardDoc) => {
@@ -30,6 +31,7 @@ export function useBoardChat(onNewBlock: (id: string) => void) {
     useBoard.getState().setTurn(null)
     useChats.getState().setAnswering(null)
     setStatus(null)
+    setSent(false)
   }, [])
 
   const onEvent = useCallback((raw: ServerEvent | Extra) => {
@@ -107,12 +109,19 @@ export function useBoardChat(onNewBlock: (id: string) => void) {
     } catch {
       // the server will use the last saved board; the question still goes through
     }
+    if (!turn.current) return true // the connection dropped while saving: the block says so and offers Retry
     ws.current.send(JSON.stringify({
       type: 'user_message', content: question, board_id: s.info.id,
       selected: selected.filter((x) => x !== answerId), center: [center.x, center.y],
     }))
+    setSent(true)
     return true
   }, [onNewBlock])
 
-  return { ask, busy, status, connected }
+  /** End the answer early; what is already on the board stays. */
+  const stop = useCallback(() => {
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ type: 'stop' }))
+  }, [])
+
+  return { ask, stop: busy && sent ? stop : undefined, busy, status, connected }
 }
