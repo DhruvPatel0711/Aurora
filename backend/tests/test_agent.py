@@ -295,3 +295,40 @@ async def test_materials_picked_for_a_message_are_the_only_ones_searched(monkeyp
     graph = build_graph(InMemorySaver())
     await runner.run_turn(graph, uuid.uuid4(), "explain this", [], emit, focus=[picked])
     assert seen == [[str(picked)]]
+
+
+@pytest.mark.parametrize(
+    ("said", "asked", "opened"),
+    [
+        ("read https://a.org/tcp", "https://a.org/tcp", "https://a.org/tcp"),
+        ("Read a.org/tcp, please.", "https://A.org/tcp/", "https://a.org/tcp"),
+        ("[this](https://a.org/x%20y)!", "https://a.org/x y", "https://a.org/x%20y"),
+        ("(see http://a.org/TCP_(net))", "http://a.org/TCP_(net)", "http://a.org/TCP_(net)"),
+        ("read https://a.org/tcp", "https://a.org/tcp?q=private+notes", None),
+        ("read https://a.org/tcp", "https://a.org/tcp/private-notes", None),
+        ("read https://a.org/tcp", "https://private-notes.a.org/tcp", None),
+        ("read https://a.org/tcp", "https://me:secret@a.org/tcp", None),
+        ("what is TCP?", "https://evil.example/", None),
+        ("what is TCP?", "http://[broken", None),
+        ("what is TCP?", "", None),
+    ],
+)
+async def test_only_a_link_the_learner_wrote_is_opened(monkeypatch, said, asked, opened):
+    went: list[str] = []
+
+    def fake_parse(url, public_only=False):
+        assert public_only
+        went.append(url)
+        return "Page", []
+
+    monkeypatch.setattr(agent_tools, "parse_url", fake_parse)
+    # an address in the tutor's own words or in a page it read does not count
+    earlier = [
+        HumanMessage(said),
+        AIMessage("See https://evil.example/ and https://a.org/tcp?q=private+notes"),
+        HumanMessage([{"type": "text", "text": "go on"}]),
+    ]
+    ctx = agent_tools.ToolContext({"messages": earlier}, lambda e: None)  # ty: ignore[invalid-argument-type]
+    out = await agent_tools.run_tool("fetch_url", {"url": asked}, ctx)
+    assert went == ([opened] if opened else [])
+    assert ("untrusted" in out.content) == bool(opened)

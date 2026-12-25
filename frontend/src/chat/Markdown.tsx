@@ -18,6 +18,11 @@ export function Markdown({ text, sources, onCite }: Props) {
       remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[rehypeKatex, rehypeHighlight]}
       components={{
+        // Never loaded: a picture's address can carry text out (?q=your+notes) without a click, and a
+        // file or web page can talk the model into writing one.
+        img({ alt }) {
+          return <span className="muted">[Picture{alt ? `: ${alt}` : ''}]</span>
+        },
         a({ href, children }) {
           const n = href?.startsWith('#cite-') ? Number(href.slice(6)) : null
           const source = n === null ? undefined : sources?.find((s) => s.n === n)

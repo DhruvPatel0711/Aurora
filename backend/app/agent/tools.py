@@ -1,10 +1,11 @@
 """Tools the Tutor can call. Each is a thin wrapper around a specialist."""
 
 import asyncio
+import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlsplit
 
 from langchain_core.messages import AIMessage, AnyMessage, BaseMessage, HumanMessage
 from langchain_core.tools import StructuredTool
@@ -139,7 +140,11 @@ SEARCH = _tool(
     "passages to cite, or says nothing relevant was found.",
     SearchMaterialsArgs,
 )
-FETCH = _tool("fetch_url", "Read the text of a web page the learner linked to.", FetchUrlArgs)
+FETCH = _tool(
+    "fetch_url",
+    "Read the text of a web page whose link the learner pasted in a message. Copy it exactly.",
+    FetchUrlArgs,
+)
 QUIZ = _tool(
     "start_quiz",
     "Ask the Assessor for a quiz of 5 to 8 questions on a topic, answered in one card.",
@@ -369,11 +374,48 @@ async def _search_materials(args: dict, ctx: ToolContext) -> ToolOutcome:
     )
 
 
+def _with_scheme(address: str) -> str:
+    return address if re.match(r"https?://", address, re.I) else f"https://{address}"
+
+
+def _same_page(address: str) -> tuple[str, str, str]:
+    """What two spellings of one address share: http or https, a slash at the end, %20."""
+    parts = urlsplit(_with_scheme(address))
+    return parts.netloc.lower(), unquote(parts.path).rstrip("/"), parts.query
+
+
+def _learner_link(url: str, messages: list[AnyMessage]) -> str | None:
+    """The address as the learner wrote it in one of their messages, or None."""
+    wanted = _same_page(url)
+    for m in reversed(messages):
+        if not isinstance(m, HumanMessage):
+            continue
+        for word in re.split(r"[\s<>\"`]+|\]\(", str(m.text)):
+            word = word.lstrip("([{'*")
+            while word and (
+                word[-1] in ".,;:!?'*]}" or (word[-1] == ")" and word.count(")") > word.count("("))
+            ):
+                word = word[:-1]
+            try:
+                if "." in word and _same_page(word) == wanted:
+                    return _with_scheme(word)
+            except ValueError:  # looks like an address but is not one
+                continue
+    return None
+
+
 async def _fetch_url(args: dict, ctx: ToolContext) -> ToolOutcome:
-    url = str(args.get("url", "")).strip()
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
-        return ToolOutcome("fetch_url needs a full http:// or https:// address.")
+    # An address can carry text out (evil.example/?q=your+notes), and a file or page can talk the
+    # model into writing one. So the learner's own link is opened, never one the model made.
+    try:
+        url = _learner_link(str(args.get("url", "")).strip(), ctx.state["messages"])
+    except ValueError:
+        url = None
+    if url is None:
+        return ToolOutcome(
+            "fetch_url opens only links the learner wrote in their own messages, and this is not "
+            "one of them. If the page would help, ask the learner to paste its link."
+        )
     ctx.status("Reading the page…")
     try:
         title, sections = await asyncio.to_thread(parse_url, url, True)
