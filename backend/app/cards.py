@@ -123,7 +123,7 @@ def new_card(kind: str, **fields) -> dict:
 
 class RecordIn(BaseModel):
     topic: str
-    verdict: Literal["correct", "partially_correct", "incorrect"]
+    verdict: memory.Verdict
     misconception: str | None = None
     conversation_id: uuid.UUID | None = None
 

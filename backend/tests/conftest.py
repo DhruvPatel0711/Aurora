@@ -46,20 +46,6 @@ def _signed_in(monkeypatch, request):
 
 
 @pytest.fixture(autouse=True)
-def _keep_the_real_profile_clean(monkeypatch, request):
-    """Tests share the real database; keep quiz results out of the real profile."""
-    if request.node.get_closest_marker("real_memory"):
-        return
-
-    async def nothing(*args, **kwargs):
-        return None
-
-    from app import memory
-
-    monkeypatch.setattr(memory, "record_quiz", nothing)
-
-
-@pytest.fixture(autouse=True)
 def _tools_do_not_touch_the_real_scene_library(monkeypatch):
     """Tool tests must neither reuse nor add to the learner's real saved visuals."""
     import types

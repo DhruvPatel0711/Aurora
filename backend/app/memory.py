@@ -26,7 +26,8 @@ from app.users import current_id
 MAX_MISCONCEPTIONS = 20
 MAX_INTERESTS = 10
 MAX_TOPICS = 60
-VERDICT_SCORE = {"correct": 1.0, "partly_correct": 0.5, "incorrect": 0.0}
+Verdict = Literal["correct", "partially_correct", "incorrect"]  # what a grader may say
+VERDICT_SCORE: dict[Verdict, float] = {"correct": 1.0, "partially_correct": 0.5, "incorrect": 0.0}
 SIGNAL_NUDGE = {"covered": 0.0, "struggled": -0.15, "mastered": 0.15}
 
 
@@ -221,12 +222,13 @@ async def profile_summary() -> str:
 
 
 async def record_quiz(
-    topic: str, verdict: str, misconception: str | None, conversation_id: uuid.UUID | None = None
+    topic: str,
+    verdict: Verdict,
+    misconception: str | None,
+    conversation_id: uuid.UUID | None = None,
 ) -> None:
     """A graded answer: update the topic's mastery and keep the evidence."""
-    score = VERDICT_SCORE.get(verdict)
-    if score is None:
-        return
+    score = VERDICT_SCORE[verdict]
     async with Session() as db:
         profile = await get_profile(db)
         if conversation_id and await db.get(Conversation, conversation_id) is None:

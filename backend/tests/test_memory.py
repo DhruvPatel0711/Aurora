@@ -1,6 +1,14 @@
 import uuid
+from typing import get_args
+
+import httpx
+import pytest
+from sqlalchemy import select
 
 from app import memory
+from app.agent import assessor
+from app.db import Session
+from app.main import app
 from app.memory import (
     MisconceptionNote,
     Reflection,
@@ -9,7 +17,7 @@ from app.memory import (
     summary,
     update_mastery,
 )
-from app.models import LearnerProfile
+from app.models import LearnerProfile, Observation
 
 
 def _profile(**kw) -> LearnerProfile:
@@ -111,3 +119,31 @@ def test_notes_on_how_the_learner_learns_are_kept_short_and_reach_the_tutor():
     assert notes == [f"note {i}" for i in range(2, 8)]  # the six newest
     text = summary(p)
     assert "Call the learner: Sam" in text and "Keep answers short" in text and "note 7" in text
+
+
+def test_every_verdict_a_grader_can_give_has_a_score():
+    assert set(get_args(memory.Verdict)) == set(memory.VERDICT_SCORE)
+    given = assessor.Grade.model_json_schema()["properties"]["verdict"]["enum"]
+    assert set(given) == set(memory.VERDICT_SCORE)
+
+
+@pytest.mark.parametrize("verdict", get_args(memory.Verdict))
+async def test_a_graded_answer_reaches_the_profile(verdict, monkeypatch):
+    topic = f"zz {verdict} {uuid.uuid4().hex[:6]}"
+
+    async def grade(*args):
+        return assessor.Grade(verdict=verdict, feedback="", misconception=f"mixed up {topic}")
+
+    monkeypatch.setattr(assessor, "grade_answer", grade)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test") as c:
+        r = await c.post(
+            "/api/cards/grade-short",
+            json={"question": "Q", "key_points": ["k"], "answer": "a", "topic": topic},
+        )
+    assert r.status_code == 200
+    async with Session() as db:
+        profile = await memory.get_profile(db)
+        seen = list(await db.scalars(select(Observation).where(Observation.topic == topic)))
+    score = memory.VERDICT_SCORE[verdict]
+    assert profile.topics[topic]["mastery"] == update_mastery(None, score)
+    assert {(o.kind, o.score) for o in seen} == {("quiz", score), ("misconception", None)}

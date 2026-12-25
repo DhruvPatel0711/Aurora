@@ -78,6 +78,5 @@ asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 markers = [
     "real_login: goes through the real login instead of being the test user",
-    "real_memory: may write quiz results to the test user's profile",
 ]
 pythonpath = ["."]

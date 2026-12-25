@@ -1,16 +1,15 @@
 """The Assessor: writes quiz questions and grades the learner's answers."""
 
-from typing import Literal
-
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 from app.llm import complete_structured
+from app.memory import Verdict
 from app.prompts import load_prompt
 
 
 class Grade(BaseModel):
-    verdict: Literal["correct", "partially_correct", "incorrect"]
+    verdict: Verdict
     feedback: str
     misconception: str | None = None
 
