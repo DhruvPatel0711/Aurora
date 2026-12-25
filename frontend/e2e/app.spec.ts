@@ -69,8 +69,8 @@ test('every lesson plays from its first scene to its last with Next, and the num
 
 test('the player: guided mode reads on its own, pause stops it, speed and captions and keys work', async ({ page }) => {
   await page.goto('/#/lab/dns')
-  const voice = page.getByRole('button', { name: /Narration voice/ })
-  if (await voice.count()) if ((await voice.getAttribute('aria-pressed')) === 'true') await voice.click() // silent: timed by reading
+  await page.getByRole('button', { name: 'Narration voice on' }).click() // silent: steps are timed by reading, not by how fast speech is made
+  await expect(page.getByRole('button', { name: 'Narration voice off' })).toBeVisible()
   await choose(page, 'Speed', '2×')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.explain .step-count')).toContainText('Step 2 of 6', { timeout: 20_000 })
