@@ -14,11 +14,13 @@ from starlette.websockets import WebSocketState
 
 from app import board_context
 from app.agent.runner import run_turn
+from app.auth import session_user
 from app.board_doc import check
 from app.db import Session
 from app.guard import device_allowed, local_origin
 from app.models import Board, Conversation, ConversationDocument, Document, Message
 from app.scenes import validate_scene
+from app.users import become
 
 router = APIRouter()
 
@@ -165,12 +167,20 @@ async def chat_socket(ws: WebSocket):
     if not local_origin(ws.headers.get("origin")) or not device_allowed(ws):
         await ws.close(code=1008)  # a page on another website: refused before anything is read
         return
+    user = await session_user(ws)
+    if user is None:
+        await ws.close(code=1008)
+        return
+    become(user)  # before any task starts: each one copies who it works for
     await ws.accept()
     inbox: asyncio.Queue[tuple[object, asyncio.Event] | None] = asyncio.Queue()
     listening = asyncio.create_task(_listen(ws, inbox))
     try:
         while (heard := await inbox.get()) is not None:
             raw, stop = heard
+            if await session_user(ws) != user:  # logged out, or the account is gone
+                await ws.close(code=1008)
+                return
             try:
                 msg = UserMessageIn.model_validate(raw)
             except ValidationError as e:

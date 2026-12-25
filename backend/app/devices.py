@@ -11,14 +11,15 @@ import socket
 from datetime import datetime
 
 import segno
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app import backup
+from app.auth import owner_only
 from app.config import ROOT
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(owner_only)])
 FILE = ROOT / "data" / "devices.json"
 APP_PORT = 5173  # Vite, which serves the page and proxies the API
 

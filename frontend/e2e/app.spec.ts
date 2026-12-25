@@ -44,6 +44,7 @@ test('home: a question, four things to try, and a working graph that answers to 
 
 test('the gallery lists every scene, and every scene opens and draws without errors', async ({ page }) => {
   await page.goto('/#/gallery')
+  await page.locator('.gallery a[href^="#/lab"]').first().waitFor()
   const hrefs = await page.locator('.gallery a[href^="#/lab"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))
   expect(hrefs.length).toBeGreaterThanOrEqual(10)
   for (const href of hrefs) {

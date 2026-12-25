@@ -3,9 +3,14 @@ import shutil
 import httpx
 import pytest
 
-from app import skills
+from app import skills, users
 from app.agent import tools
 from app.main import app
+
+
+def made():
+    return skills.exports_dir(users.current_id())
+
 
 DOC = {
     "format": "docx",
@@ -83,7 +88,7 @@ def test_document_skill_makes_a_real_word_file():
     assert r.ok and r.file_name and r.file_name.endswith(".docx"), r.message
     from docx import Document
 
-    path = skills.EXPORTS_DIR / str(r.file_id) / r.file_name
+    path = made() / str(r.file_id) / r.file_name
     doc = Document(str(path))
     assert any(p.text == "The idea" for p in doc.paragraphs) and len(doc.tables) == 1
 
@@ -110,7 +115,7 @@ def test_slides_skill_makes_a_16x9_deck_with_notes():
     assert r.ok, r.message
     from pptx import Presentation
 
-    deck = Presentation(str(skills.EXPORTS_DIR / str(r.file_id) / str(r.file_name)))
+    deck = Presentation(str(made() / str(r.file_id) / str(r.file_name)))
     assert len(deck.slides) == 3 and deck.slide_width > deck.slide_height * 1.7
     assert deck.slides[1].notes_slide.notes_text_frame.text == "Say why."
 
@@ -120,7 +125,7 @@ def test_spreadsheet_skill_writes_real_formulas_and_blocks_csv_injection():
     assert r.ok, r.message
     from openpyxl import load_workbook
 
-    ws = load_workbook(str(skills.EXPORTS_DIR / str(r.file_id) / str(r.file_name)))["Plan"]
+    ws = load_workbook(str(made() / str(r.file_id) / str(r.file_name)))["Plan"]
     assert ws["B4"].value == "=SUM(B2:B3)" and ws.freeze_panes == "A2"
     spec = {
         **SHEET,
@@ -128,7 +133,7 @@ def test_spreadsheet_skill_writes_real_formulas_and_blocks_csv_injection():
         "sheets": [{**SHEET["sheets"][0], "rows": [['=HYPERLINK("x")', 1]]}],
     }
     c = skills.run_script(skills.discover(), "export-spreadsheet", "render.py", spec)
-    text = (skills.EXPORTS_DIR / str(c.file_id) / str(c.file_name)).read_text(encoding="utf-8-sig")
+    text = (made() / str(c.file_id) / str(c.file_name)).read_text(encoding="utf-8-sig")
     assert "'=HYPERLINK" in text and text.startswith("Topic,Hours")
 
 
@@ -199,7 +204,7 @@ def test_excel_totals_carry_their_calculated_values():
     assert r.ok and '"values_cached": true' in r.message, r.message
     from openpyxl import load_workbook
 
-    path = str(skills.EXPORTS_DIR / str(r.file_id) / str(r.file_name))
+    path = str(made() / str(r.file_id) / str(r.file_name))
     assert load_workbook(path)["Plan"]["B4"].value == "=SUM(B2:B3)"  # still a formula
     assert load_workbook(path, data_only=True)["Plan"]["B4"].value == 3.5  # and it has its value
 
@@ -220,15 +225,12 @@ def test_unicode_survives_the_trip_into_the_file():
         skills.discover(), "export-document", "render.py", {**DOC, "title": text, "sections": []}
     )
     assert d.ok, d.message
-    assert (
-        Document(str(skills.EXPORTS_DIR / str(d.file_id) / str(d.file_name))).paragraphs[0].text
-        == text
-    )
+    assert Document(str(made() / str(d.file_id) / str(d.file_name))).paragraphs[0].text == text
     s = skills.run_script(
         skills.discover(),
         "export-slides",
         "render.py",
         {"title": "T", "slides": [{"title": text, "bullets": [text]}]},
     )
-    deck = Presentation(str(skills.EXPORTS_DIR / str(s.file_id) / str(s.file_name)))
+    deck = Presentation(str(made() / str(s.file_id) / str(s.file_name)))
     assert deck.slides[1].shapes.title.text == text

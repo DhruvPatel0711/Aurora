@@ -14,7 +14,7 @@ from app.models import LearnerProfile
 
 def _profile(**kw) -> LearnerProfile:
     return LearnerProfile(
-        id=1, level_notes="", goals="", topics={}, misconceptions=[], interests=[], **kw
+        level_notes="", goals="", topics={}, misconceptions=[], interests=[], **kw
     )
 
 

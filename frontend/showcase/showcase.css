@@ -113,6 +113,12 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--radi
 .au-alert.warn { background: var(--warning-bg); color: var(--warning); }
 .au-alert.good { background: var(--success-bg); color: var(--success); }
 
+/* the account settings: in the app these rows are part of the Personalization page (index.css) */
+.setting { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+.setting-label .hint { margin: var(--space-1) 0 0; font-size: 0.85rem; color: var(--muted); }
+.setting-control { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+@media (max-width: 640px) { .setting { grid-template-columns: 1fr; gap: var(--space-2); } }
+
 /* the page */
 .scroller { max-height: 210px; padding: var(--space-3) var(--space-4); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .scroller p + p { margin-top: var(--space-3); }

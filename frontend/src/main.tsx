@@ -4,6 +4,9 @@ import '@fontsource-variable/instrument-sans'
 import '@fontsource-variable/newsreader'
 import './index.css'
 import Root from './Root.tsx'
+import { watchForLogout } from './auth/auth'
+
+watchForLogout()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

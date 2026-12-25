@@ -19,6 +19,7 @@ from app.llm import complete_structured
 from app.mathsolve import same_answer
 from app.models import Message
 from app.prompts import load_prompt
+from app.users import OWNER_ID, current_id
 
 router = APIRouter()
 
@@ -233,11 +234,15 @@ async def download_file(file_id: str, name: str):
     """A file a skill made. Only names inside that export's own folder can be fetched."""
     from fastapi.responses import FileResponse
 
-    from app.skills import EXPORTS_DIR
+    from app.skills import EXPORTS_DIR, exports_dir
 
-    folder = (EXPORTS_DIR / file_id).resolve()
+    if not re.fullmatch(r"[a-f0-9]{12}", file_id):
+        raise HTTPException(404, "file not found")
+    folder = (exports_dir(current_id()) / file_id).resolve()
+    if current_id() == OWNER_ID and not folder.is_dir():
+        folder = (EXPORTS_DIR / file_id).resolve()  # made before there were accounts
     path = (folder / name).resolve()
-    if not re.fullmatch(r"[a-f0-9]{12}", file_id) or path.parent != folder or not path.is_file():
+    if path.parent != folder or not path.is_file():
         raise HTTPException(404, "file not found")
     return FileResponse(path, filename=path.name)
 

@@ -3,19 +3,48 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Computed, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import Computed, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.users import current_id, current_or_none
 
 
 class Base(DeclarativeBase):
     type_annotation_map = {datetime: DateTime(timezone=True)}
 
 
+class User(Base):
+    """An account. The first one (users.OWNER_ID) has no name or password until it is claimed."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    username: Mapped[str | None] = mapped_column(String(30), unique=True)  # lower case
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LoginSession(Base):
+    """One logged-in browser. The cookie holds the token; only its hash is kept here."""
+
+    __tablename__ = "login_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_id
+    )
     title: Mapped[str] = mapped_column(String(200))
     langgraph_thread_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -65,6 +94,9 @@ class LlmCall(Base):
     __tablename__ = "llm_calls"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_or_none
+    )
     task: Mapped[str] = mapped_column(String(50))
     agent: Mapped[str | None] = mapped_column(String(50))
     provider: Mapped[str] = mapped_column(String(20))
@@ -82,11 +114,13 @@ class LlmCall(Base):
 
 
 class LearnerProfile(Base):
-    """What the Tutor knows about the one learner. A single row, editable by the learner."""
+    """What the Tutor knows about a learner: one row each, editable by the learner."""
 
     __tablename__ = "learner_profile"
 
-    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, default=current_id
+    )
     level_notes: Mapped[str] = mapped_column(Text, default="", server_default="")
     goals: Mapped[str] = mapped_column(Text, default="", server_default="")
     # {topic: {"mastery": 0..1, "evidence": n, "last_seen": iso}}
@@ -110,6 +144,9 @@ class Observation(Base):
     __tablename__ = "observations"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_id
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("conversations.id", ondelete="SET NULL"), index=True
     )
@@ -176,11 +213,15 @@ class SavedScene(Base):
     """A visual the tutor built, kept so the same topic can be shown again without generating it."""
 
     __tablename__ = "saved_scenes"
+    __table_args__ = (UniqueConstraint("user_id", "digest"),)  # same scene saved once
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_id
+    )
     title: Mapped[str] = mapped_column(String(200))
     kit: Mapped[str] = mapped_column(String(40), default="")
-    digest: Mapped[str] = mapped_column(String(64), unique=True)  # same scene saved once
+    digest: Mapped[str] = mapped_column(String(64))
     scene: Mapped[Any] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -203,6 +244,9 @@ class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_id
+    )
     kind: Mapped[str] = mapped_column(String(20))  # pdf | docx | pptx | text | html | url
     title: Mapped[str] = mapped_column(String(300))
     source: Mapped[str] = mapped_column(String(1000))  # original file name or URL

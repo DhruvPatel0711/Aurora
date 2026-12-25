@@ -1,6 +1,7 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react'
 import App from './App.tsx'
 import { Nav } from './shell/Nav'
+import { Gate } from './auth/Gate'
 
 const BoardsHome = lazy(() => import('./boards/BoardsHome').then((m) => ({ default: m.BoardsHome })))
 const BoardPage = lazy(() => import('./boards/BoardPage').then((m) => ({ default: m.BoardPage })))
@@ -18,7 +19,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import { Toaster } from './ui/Toast'
 
 export default function Root() {
-  return <><Nav /><div className="page"><ErrorBoundary what="This page"><Page /></ErrorBoundary></div><Toaster /></>
+  return <Gate><Nav /><div className="page"><ErrorBoundary what="This page"><Page /></ErrorBoundary></div><Toaster /></Gate>
 }
 
 // Pages, chosen by the address after "#": a chat (default, or #/c/<id>), boards, scenes and the rest.

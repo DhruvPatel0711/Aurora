@@ -12,6 +12,7 @@ from app.rag.embed import embed_documents
 from app.rag.media import describe_image
 from app.rag.ocr import tesseract
 from app.rag.parse import Section, parse_file, parse_url
+from app.users import OWNER_ID, current_id
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +36,12 @@ async def ingest_document(document_id: uuid.UUID) -> None:
             kind, source, stored = doc.kind, doc.source, doc.stored_path
 
         if kind == "url":
-            title, sections = await asyncio.to_thread(parse_url, source)
+            title, sections = await asyncio.to_thread(
+                # only the owner may have this computer and its network read
+                parse_url,
+                source,
+                current_id() != OWNER_ID,
+            )
         elif kind == "image":
             assert stored is not None
             seen, sections = await describe_image(Path(stored))

@@ -19,6 +19,7 @@ from app.board_migrate import board_for_chat
 from app.cards import new_card
 from app.db import Session
 from app.models import Conversation, Message
+from app.users import OWNER_ID, acting_as
 
 TITLE = "Demo: how binary search works"
 ANSWER = (
@@ -124,4 +125,5 @@ async def remove() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(remove() if "--remove" in sys.argv else seed())
+    with acting_as(OWNER_ID):
+        asyncio.run(remove() if "--remove" in sys.argv else seed())

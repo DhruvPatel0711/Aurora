@@ -17,6 +17,8 @@ import { BoardCard } from '../src/ui/BoardCard'
 import { Chips } from '../src/ui/Chips'
 import { EmptyState } from '../src/ui/EmptyState'
 import { ErrorNote } from '../src/ui/ErrorNote'
+import { Account } from '../src/auth/Account'
+import { LoginForm } from '../src/auth/LoginForm'
 import { ExpandableTable } from '../src/ui/ExpandableTable'
 import { FileDrop, UploadRows, type Upload } from '../src/ui/FileDrop'
 import { FollowUps } from '../src/ui/FollowUps'
@@ -41,6 +43,9 @@ function Demo({ n, name, use, from, wide, children }: { n: number | string; name
     </article>
   )
 }
+
+const sampleOk = () => new Promise<null>((done) => { setTimeout(() => done(null), 500) })
+const sampleLogin = (_mode: string, _name: string, password: string) => new Promise<string | null>((done) => { setTimeout(() => done(password === 'letmein12' ? null : 'Wrong username or password.'), 500) })
 
 /* ---------- chat ---------- */
 const CHATS: Chat[] = [
@@ -500,6 +505,8 @@ function Page() {
           <Demo n="31b" name="Quiet file drop" use="A small drop area" from={['File Dropzone', '@amankaushik481/components/file-dropzone']}><FilesDemo quiet /></Demo>
           <Demo n={32} name="Scroll bar, primary" use="The page, the chat, a lesson"><PrimaryScroll /></Demo>
           <Demo n="32b" name="Scroll bar, secondary" use="Lists, menus, code and tables inside a page"><SecondaryScroll /></Demo>
+          <Demo n={33} name="Log in" use="Any password but “letmein12” is refused here"><LoginForm onSubmit={sampleLogin} /></Demo>
+          <Demo n="33b" name="Account" use="Log out, new password, delete" wide><Account username="sam" onLogOut={sampleOk} onChangePassword={sampleOk} onDelete={(p) => sampleLogin('login', 'sam', p)} /></Demo>
         </div></section>
       </main>
       <Toaster />

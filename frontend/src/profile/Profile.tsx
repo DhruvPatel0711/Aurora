@@ -14,9 +14,11 @@ import { PALETTES, usePalette, useTheme, type Theme } from '../ui/theme'
 import { getProfile, saveProfile, type Profile as Data } from './api'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
+import { Account } from '../auth/Account'
+import { changePassword, deleteAccount, logOut, useAuth } from '../auth/auth'
 
 const LANGUAGES = ['English', 'Hindi', 'Gujarati', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese'].map((name) => ({ id: name, name }))
-const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data'] as const
+const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data', 'Account'] as const
 type Tab = (typeof TABS)[number]
 
 const LEVELS = ['New to it', 'Some basics', 'Comfortable', 'Advanced', 'Expert']
@@ -52,6 +54,7 @@ function Row({ label, help, htmlFor, children }: { label: string; help?: string;
 /** Personalization: what the tutor knows about you, how it answers, how the app looks and sounds, and this computer's devices and backups. */
 export function Profile() {
   const [p, setP] = useState<Data | null>(null)
+  const me = useAuth((s) => s.me)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('Profile')
   const [form, setForm] = useState({ name: '', goals: '', level: 2, levelNote: '', interests: [] as string[], adding: '', style: 'balanced' as Data['style'], language: '' })
@@ -85,7 +88,7 @@ export function Profile() {
   return (
     <main className="profile personalization">
       <h1>Personalization</h1>
-      <p className="hint">The tutor reads this before every answer. It stays on your computer.</p>
+      <p className="hint">The tutor reads this before every answer.</p>
       {error && <ErrorNote message={error} onDismiss={() => setError(null)} />}
       <Tabs vertical className="settings" label="Sections" value={tab} onChange={setTab} options={TABS.map((t) => ({ id: t, label: t }))}>
           {tab === 'Profile' && (
@@ -149,6 +152,7 @@ export function Profile() {
           {tab === 'Appearance' && <Appearance />}
           {tab === 'Voice' && <Voice />}
           {tab === 'Devices and data' && <Devices />}
+          {tab === 'Account' && <Account username={me?.username ?? ''} onLogOut={logOut} onChangePassword={changePassword} onDelete={deleteAccount} />}
       </Tabs>
       {(dirty || saved) && (tab === 'Profile' || tab === 'Learning') && (
         <div className="save-bar">
@@ -214,14 +218,16 @@ function Voice() {
 }
 
 function Devices() {
+  const owner = useAuth((s) => s.me?.owner ?? true) // the phone switch and backups are for whoever runs this computer
   const [dev, setDev] = useState<{ lan: boolean; addresses: string[] } | null>(null)
   const [bk, setBk] = useState<{ count: number; last: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
+    if (!owner) return
     fetch('/api/devices').then((r) => r.json()).then(setDev).catch((e) => setError(String(e)))
     fetch('/api/backups').then((r) => r.json()).then(setBk).catch(() => {})
-  }, [])
+  }, [owner])
   const toggle = async (lan: boolean) => {
     const r = await fetch('/api/devices', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lan }) })
     if (r.ok) setDev(await r.json())
@@ -237,7 +243,7 @@ function Devices() {
   return (
     <>
       {error && <ErrorNote message={error} plain={error} onDismiss={() => setError(null)} />}
-      <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi use the tutor. Anyone on that Wi-Fi could, so turn it off on networks you do not trust.">
+      {owner && <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi open the tutor and log in. Anyone on that Wi-Fi can create an account and use up your free model quota, and passwords travel over it unencrypted, so turn this off on networks you do not trust.">
         <Switch accent label="Phones and tablets can connect" checked={!!dev?.lan} disabled={!dev} onChange={(on) => void toggle(on)} />
         {dev?.lan && url && (
           <div className="phone-link">
@@ -249,14 +255,14 @@ function Devices() {
             </div>
           </div>
         )}
-      </Row>
+      </Row>}
       <Row label="What leaves this computer" help="Nothing else is sent to a model.">
-        <p className="data-note">To answer you, the tutor sends these to an AI model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and what it knows about you from this page. What you say into the microphone goes to Groq to be written down. A local Ollama model sends nothing. Your chats, boards, files and this page are stored only on this computer.</p>
+        <p className="data-note">To answer you, the tutor sends these to an AI model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and what it knows about you from this page. What you say into the microphone goes to Groq to be written down. A local Ollama model sends nothing. Your chats, boards, files and this page are stored only on the computer running the tutor. Other accounts cannot see them, but whoever runs that computer can open its database and backups.</p>
       </Row>
-      <Row label="Backups" help="A copy of everything, made once a day while the app runs; the newest seven are kept.">
+      {owner && <Row label="Backups" help="A copy of everything, all accounts included, made once a day while the app runs; the newest seven are kept.">
         <p>{bk?.last ? `Last backup: ${new Date(bk.last).toLocaleString()} (${bk.count} kept)` : 'No daily backup yet.'}</p>
         <Button disabled={busy} aria-busy={busy} onClick={() => void backUp()}><HardDriveDownload size={14} aria-hidden="true" /> {busy ? 'Backing up…' : 'Back up now'}</Button>
-      </Row>
+      </Row>}
     </>
   )
 }

@@ -54,7 +54,7 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
 
     if url:
         parsed = urlparse(url.strip())
-        # Single-user local app, so private addresses are allowed; only http(s) is accepted.
+        # ingest.py decides which addresses this person may have read; only http(s) is accepted.
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise HTTPException(422, "url must start with http:// or https://")
         doc = Document(id=doc_id, kind="url", title=url.strip()[:300], source=url.strip()[:1000])

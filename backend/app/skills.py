@@ -19,9 +19,16 @@ from pathlib import Path
 import yaml
 
 from app.config import ROOT
+from app.users import current_id
 
 SKILLS_DIR = ROOT / "skills"
 EXPORTS_DIR = ROOT / "data" / "exports"
+
+
+def exports_dir(user_id: uuid.UUID) -> Path:
+    return EXPORTS_DIR / str(user_id)
+
+
 AUDIT_LOG = ROOT / "data" / "skill_audit.jsonl"
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SCRIPT_TIMEOUT = 120
@@ -151,7 +158,7 @@ def run_script(skills: dict[str, Skill], name: str, script: str, spec: dict) -> 
     if len(payload) > MAX_SPEC_BYTES:
         return ScriptResult(False, "The spec is too large.")
     file_id = uuid.uuid4().hex[:12]
-    out_dir = EXPORTS_DIR / file_id
+    out_dir = exports_dir(current_id()) / file_id
     out_dir.mkdir(parents=True, exist_ok=True)
     audit("run", name, script=script, bytes=len(payload))
     try:

@@ -1,8 +1,9 @@
 # One live tutor turn over the WebSocket, for manual checks: uv run python ../evals/live_turn.py "question" [image.png]
-import asyncio, json, sys, base64
+# Log in first: put the aurora_session cookie from the browser in the AURORA_SESSION variable.
+import asyncio, json, os, sys, base64
 import websockets
 async def ask(text, images=None, conv=None, timeout=300):
-    async with websockets.connect("ws://localhost:8000/ws", max_size=None) as ws:
+    async with websockets.connect("ws://localhost:8000/ws", max_size=None, additional_headers={"Cookie": f"aurora_session={os.environ['AURORA_SESSION']}"}) as ws:
         msg = {"type": "user_message", "content": text}
         if images: msg["images"] = images
         if conv: msg["conversation_id"] = conv

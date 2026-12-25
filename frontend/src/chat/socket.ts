@@ -1,4 +1,5 @@
 // Messages the backend sends over the WebSocket (and the REST shapes the UI reads).
+import { checkLogin } from '../auth/auth'
 import type { Scene } from '../engine/schema/types.generated'
 
 export type ServerEvent =
@@ -79,7 +80,10 @@ export function openSocket(onEvent: (e: ServerEvent) => void, onClose: () => voi
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
   const ws = new WebSocket(`${proto}://${location.host}/ws`)
   ws.onmessage = (m) => onEvent(JSON.parse(m.data) as ServerEvent)
-  ws.onclose = onClose
+  ws.onclose = () => {
+    onClose()
+    void checkLogin() // the server also closes it when the session has ended
+  }
   return ws
 }
 

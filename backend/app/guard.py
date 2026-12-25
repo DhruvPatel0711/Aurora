@@ -1,9 +1,10 @@
 """Keep other websites out of the local tutor, and keep the tutor's own fetches off this machine.
 
-The app listens on localhost with no accounts. Browsers do not stop a page on another site from
-opening a WebSocket to it or sending it a form post, so every changing request and every socket
-must come from a page served on localhost (or from no page at all: scripts and tests send no
-Origin). And the model's fetch_url must not be steered into reading this machine or the LAN.
+Accounts (auth.py) decide who someone is; this decides where a request may come from. Browsers
+do not stop a page on another site from opening a WebSocket to the app or sending it a form post,
+so every changing request and every socket must come from a page served on localhost (or from no
+page at all: scripts and tests send no Origin).
+And the model's fetch_url must not be steered into reading this machine or the LAN.
 """
 
 import ipaddress
@@ -59,18 +60,21 @@ def client_address(conn) -> str:
     direct = conn.client.host if conn.client else "127.0.0.1"
     forwarded = conn.headers.get("x-forwarded-for")
     if forwarded and _this_machine(direct):
-        return forwarded.split(",")[0].strip()
+        # Vite adds the real address at the end; what comes before it is whatever the device sent
+        return forwarded.split(",")[-1].strip()
     return direct
+
+
+def this_computer(conn) -> bool:
+    host = client_address(conn)
+    return _this_machine(host) or host == "testclient"
 
 
 def device_allowed(conn) -> bool:
     """This computer always; another device only on a private network and while phones are on."""
     from app.devices import lan_allowed
 
-    host = client_address(conn)
-    if _this_machine(host) or host == "testclient":
-        return True
-    return lan_allowed() and _private_ip(host)
+    return this_computer(conn) or (lan_allowed() and _private_ip(client_address(conn)))
 
 
 async def same_machine_only(request: Request, call_next):

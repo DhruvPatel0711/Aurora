@@ -21,6 +21,7 @@ from app.db import Session
 from app.llm import complete_structured
 from app.models import Conversation, LearnerProfile, Message, Observation
 from app.prompts import load_prompt
+from app.users import current_id
 
 MAX_MISCONCEPTIONS = 20
 MAX_INTERESTS = 10
@@ -118,10 +119,10 @@ def apply_reflection(profile: LearnerProfile, r: Reflection) -> None:
 
 
 async def get_profile(db: AsyncSession) -> LearnerProfile:
-    profile = await db.get(LearnerProfile, 1)
+    profile = await db.get(LearnerProfile, current_id())
     if profile is None:
         profile = LearnerProfile(
-            id=1,
+            user_id=current_id(),
             level_notes="",
             goals="",
             topics={},
@@ -228,6 +229,8 @@ async def record_quiz(
         return
     async with Session() as db:
         profile = await get_profile(db)
+        if conversation_id and await db.get(Conversation, conversation_id) is None:
+            conversation_id = None  # the page names the chat: not a real one, or not theirs
         old = (profile.topics or {}).get(_name(topic), {}).get("mastery")
         _touch(profile, topic, mastery=update_mastery(old, score))
         db.add(

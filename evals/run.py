@@ -27,6 +27,7 @@ from app.db import Session  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Document  # noqa: E402
 from app.rag.ingest import ingest_document  # noqa: E402
+from app.users import OWNER_ID, acting_as  # noqa: E402
 
 CORPUS = HERE.parent / "backend" / "tests" / "corpus"
 PAUSE_SECONDS = 6  # eases the free tier's per-minute token limit between cases
@@ -185,4 +186,5 @@ def render(results: list[dict], stamp: str) -> str:
 if __name__ == "__main__":
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else ""))
+    with acting_as(OWNER_ID):
+        asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else ""))

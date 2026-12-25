@@ -1,6 +1,6 @@
 # Component showcase
 
-62 interactive components in 31 kinds, two of each, and two scroll bars (32 for the page, 32b for boxes inside it), in four palettes, light and dark. All names and numbers on the page are samples.
+62 interactive components in 31 kinds, two of each, the login and account forms (33, 33b), and two scroll bars (32 for the page, 32b for boxes inside it), in four palettes, light and dark. All names and numbers on the page are samples.
 
 - **Look at it**: open `aurora-showcase.html`. It is one file and needs nothing else.
 - **Pick from it**: "Chosen" marks what the owner picked for the app on 2026-12-23 (`LEFT_OUT` in `main.tsx` lists the rest). Each kind has a first pick (`4`) and a second (`4b`). Every card links to the 21st.dev component it follows. The code here is our own.

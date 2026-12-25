@@ -23,10 +23,11 @@
 - **Draw and ask.** Circle or point at part of a visual, a picture or a blank page and ask about it. `evals/doodle.py` checks the marks mean something to the model: three vision models each named the marked item in 6 of 6 test pictures.
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
+- **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
-- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`.
+- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
 
-**Checked by** 180 backend tests, 339 frontend unit tests, 63 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
+**Checked by** 196 backend tests, 343 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 
@@ -75,6 +76,10 @@ cd frontend
 npm run dev
 ```
 
+After an update, run `uv run alembic upgrade head` in `backend/` first. Then open the app on this computer and create the first account. Forgot a password? `uv run python scripts/reset_password.py USERNAME`, in `backend/`.
+
+The app speaks plain http, which is fine on this computer. On Wi-Fi, passwords travel unencrypted, and putting it on the internet needs HTTPS first.
+
 ## Use it from Claude (MCP)
 
 `mcp/` is an MCP server that lets Claude draw with Aurora's scene engine, and needs only Node 20+: no Python, no database, no running app. Claude says what a diagram shows (parts, links, steps, narration); the server checks it with the app's own rules, and:
@@ -101,7 +106,7 @@ claude mcp add aurora --scope user -- npx -y aurora-mcp
 
 or to Claude Desktop's `claude_desktop_config.json`: `{ "mcpServers": { "aurora": { "command": "npx", "args": ["-y", "aurora-mcp"] } } }`. To run it from this repository instead: `npm ci --prefix frontend; npm ci --prefix mcp; npm run build --prefix mcp`, then point the command at `mcp/dist/server.js`. For a one-click Claude Desktop install, pack it as an MCP Bundle with `npx @anthropic-ai/mcpb pack mcp` (the manifest is `mcp/manifest.json`).
 
-Every tool call is written to `~/Aurora/logs/mcp-calls.jsonl` (one JSON line: time, tool, arguments, result or error, milliseconds), for finding problems later. Settings: `AURORA_HOME` (where diagrams and the log go), `AURORA_MCP_LOG` (`off` turns the log off), `AURORA_API_URL` (a running Aurora, e.g. `http://localhost:8000`, to also save each diagram in its library). Tests: `cd mcp; npm test`.
+Every tool call is written to `~/Aurora/logs/mcp-calls.jsonl` (one JSON line: time, tool, arguments, result or error, milliseconds), for finding problems later. Settings: `AURORA_HOME` (where diagrams and the log go), `AURORA_MCP_LOG` (`off` turns the log off), `AURORA_API_URL` (a running Aurora, e.g. `http://localhost:8000`, to also save each diagram in the library of the first account). Tests: `cd mcp; npm test`.
 
 ## Checks
 
@@ -109,7 +114,7 @@ Every tool call is written to `~/Aurora/logs/mcp-calls.jsonl` (one JSON line: ti
 cd backend; uv run ruff check .; uv run ruff format --check .; uv run ty check app; uv run pytest
 cd frontend; npm run lint; npm run typecheck; npm test
 npm run bench   # benchmarks A to F (jsdom)
-npm run e2e     # browser tests with Playwright, using the Edge you already have (start `npm run dev` first)
+npm run e2e     # browser tests with Playwright, using the Edge you already have (start the backend first; they use a throwaway account)
 ```
 
 The retrieval tests need Ollama running; they skip themselves otherwise.
