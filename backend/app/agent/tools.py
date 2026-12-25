@@ -19,9 +19,9 @@ from app.lessons.generate import generate_visual
 from app.mathsolve import OPERATIONS, MathError
 from app.mathsolve import solve as solve_math
 from app.rag.answer import retrieve
+from app.rag.citations import PASSAGE_CHARS
 from app.rag.parse import parse_url
 
-PASSAGE_CHARS = 1800  # per passage sent to the Tutor; keeps one turn inside the token budget
 PAGE_CHARS = 6000
 
 

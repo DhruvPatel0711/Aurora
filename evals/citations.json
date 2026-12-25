@@ -1,0 +1,529 @@
+[
+ {
+  "passages": [
+   {
+    "file": "networks.md",
+    "heading": "DNS"
+   },
+   {
+    "file": "networks.md",
+    "heading": "UDP"
+   },
+   {
+    "file": "networks.md",
+    "heading": "HTTP"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "DNS turns names like example.com into IP addresses.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "If nothing is cached, the resolver starts by asking a root server.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "A cached answer is kept forever once it has been looked up.",
+    "cites": 1,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "DNS lookups normally use TCP, because a reply must not be lost.",
+    "cites": 2,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "Websites use cookies because HTTP does not remember earlier requests.",
+    "cites": 3,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "networks.md",
+    "heading": "TCP three-way handshake"
+   },
+   {
+    "file": "networks.md",
+    "heading": "UDP"
+   },
+   {
+    "file": "networks.md",
+    "heading": "Congestion control"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "The handshake goes SYN, then SYN-ACK, then ACK.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "Setting up a connection costs two full round trips before data can flow.",
+    "cites": 1,
+    "backed": false,
+    "kind": "number"
+   },
+   {
+    "text": "Sequence numbers let TCP notice lost segments and send them again.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "Online games often choose UDP, since late data is worse than missing data.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "In slow start the window grows by one segment every round trip.",
+    "cites": 3,
+    "backed": false,
+    "kind": "contradicts"
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "networks.md",
+    "heading": "TLS and HTTPS"
+   },
+   {
+    "file": "networks.md",
+    "heading": "HTTP"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "The server shows who it is with a certificate that a trusted authority signed.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The page data itself is encrypted with asymmetric cryptography.",
+    "cites": 1,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "HTTPS is HTTP sent through a TLS connection.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "TLS 1.3 was published in 2018.",
+    "cites": 1,
+    "backed": false,
+    "kind": "not in passage"
+   },
+   {
+    "text": "A status code of 500 means the page was not found.",
+    "cites": 2,
+    "backed": false,
+    "kind": "swapped"
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "networks.md",
+    "heading": "IP addressing and routing"
+   },
+   {
+    "file": "networks.md",
+    "heading": "Network address translation"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "An IPv6 address is four times as long as an IPv4 address.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "BGP carries routing information between autonomous systems.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "NAT rewrites the destination address of outgoing packets.",
+    "cites": 2,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "NAT was invented because IPv4 addresses were running out.",
+    "cites": 2,
+    "backed": false,
+    "kind": "not in passage"
+   },
+   {
+    "text": "With NAT, a whole household can appear under one public address.",
+    "cites": 2,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "networks.md",
+    "heading": "Congestion control"
+   },
+   {
+    "file": "networks.md",
+    "heading": "TCP three-way handshake"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "TCP reads a lost packet as a sign that the network is congested.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "When loss happens, TCP cuts its window in half.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The server answers the first SYN with a plain ACK.",
+    "cites": 2,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "The client sends SYN with its first sequence number.",
+    "cites": 1,
+    "backed": false,
+    "kind": "wrong passage"
+   },
+   {
+    "text": "AIMD helps connections share a link fairly evenly.",
+    "cites": 1,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "biology.md",
+    "heading": "Overview"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Light-dependent reactions"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Calvin cycle"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "Photosynthesis happens in chloroplasts and stores energy in glucose.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "It takes six carbon dioxide and six water molecules to make one glucose.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The oxygen given off comes from splitting carbon dioxide.",
+    "cites": 2,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "The Calvin cycle runs in the thylakoid membranes.",
+    "cites": 3,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "RuBisCO joins carbon dioxide to a sugar with five carbons.",
+    "cites": 3,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "biology.md",
+    "heading": "Glycolysis"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Krebs cycle"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Electron transport chain"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "Glycolysis works without oxygen, in the cytoplasm.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "Glycolysis gives a net gain of four ATP per glucose.",
+    "cites": 1,
+    "backed": false,
+    "kind": "number"
+   },
+   {
+    "text": "The carbon dioxide you breathe out is made in the Krebs cycle.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "At the end of the chain, oxygen takes the electrons and water forms.",
+    "cites": 3,
+    "backed": true
+   },
+   {
+    "text": "Respiration yields about 36 to 38 ATP per glucose.",
+    "cites": 3,
+    "backed": false,
+    "kind": "number"
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "biology.md",
+    "heading": "Fermentation"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Limiting factors"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Glycolysis"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "Yeast turns pyruvate into ethanol and carbon dioxide.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "Fermentation exists to make extra ATP when oxygen is short.",
+    "cites": 1,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "Lactic acid is what makes muscles sore the next day.",
+    "cites": 1,
+    "backed": false,
+    "kind": "not in passage"
+   },
+   {
+    "text": "In bright light, carbon dioxide or temperature sets the limit.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "Great heat slows photosynthesis because enzymes lose their shape.",
+    "cites": 2,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "biology.md",
+    "heading": "Light-dependent reactions"
+   },
+   {
+    "file": "biology.md",
+    "heading": "Electron transport chain"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "A proton gradient powers ATP synthase in the light reactions.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "Photosystem II makes the NADPH.",
+    "cites": 1,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "NADH and FADH2 deliver the electrons to the chain.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "The chain sits in the outer mitochondrial membrane.",
+    "cites": 2,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "Chlorophyll looks green because it reflects green light.",
+    "cites": 1,
+    "backed": false,
+    "kind": "not in passage"
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "history.md",
+    "heading": "Causes"
+   },
+   {
+    "file": "history.md",
+    "heading": "Estates-General and the National Assembly"
+   },
+   {
+    "file": "history.md",
+    "heading": "The storming of the Bastille"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "Helping the American Revolution added to French debt.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The Third Estate paid almost no tax, unlike the clergy and nobles.",
+    "cites": 1,
+    "backed": false,
+    "kind": "swapped"
+   },
+   {
+    "text": "Voting by estate meant the first two could outvote the Third.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "The crowd attacked the Bastille to free hundreds of prisoners.",
+    "cites": 3,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "France still marks 14 July as its national day.",
+    "cites": 3,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "history.md",
+    "heading": "Declaration of the Rights of Man"
+   },
+   {
+    "file": "history.md",
+    "heading": "Constitutional monarchy"
+   },
+   {
+    "file": "history.md",
+    "heading": "The Reign of Terror"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "The Declaration said that all men are born free with equal rights.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The Declaration was inspired by the United States Declaration of Independence.",
+    "cites": 1,
+    "backed": false,
+    "kind": "not in passage"
+   },
+   {
+    "text": "The royal family was caught at Varennes in June 1791.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "France became a republic in 1791.",
+    "cites": 2,
+    "backed": false,
+    "kind": "number"
+   },
+   {
+    "text": "Around 17,000 people were executed during the Terror.",
+    "cites": 3,
+    "backed": true
+   }
+  ]
+ },
+ {
+  "passages": [
+   {
+    "file": "history.md",
+    "heading": "The Directory"
+   },
+   {
+    "file": "history.md",
+    "heading": "The rise of Napoleon"
+   },
+   {
+    "file": "history.md",
+    "heading": "The Reign of Terror"
+   }
+  ],
+  "sentences": [
+   {
+    "text": "The Directory was a group of five men set up by the 1795 constitution.",
+    "cites": 1,
+    "backed": true
+   },
+   {
+    "text": "The Directory solved the economic crisis but was unpopular.",
+    "cites": 1,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "Napoleon took power in a coup in November 1799.",
+    "cites": 2,
+    "backed": true
+   },
+   {
+    "text": "Napoleon removed equality before the law when he became Emperor.",
+    "cites": 2,
+    "backed": false,
+    "kind": "contradicts"
+   },
+   {
+    "text": "Robespierre was guillotined in July 1794.",
+    "cites": 1,
+    "backed": false,
+    "kind": "wrong passage"
+   }
+  ]
+ }
+]

@@ -1,6 +1,7 @@
 import uuid
 
 from app.rag.chunk import MAX_TOKENS, chunk_sections, count_tokens
+from app.rag.citations import cited_sentences
 from app.rag.parse import Section, kind_for, split_markdown
 from app.rag.search import _or_query, rrf
 
@@ -62,3 +63,18 @@ def test_kind_for_known_and_unknown_files():
     assert kind_for("Notes.PDF") == "pdf"
     assert kind_for("slides.pptx") == "pptx"
     assert kind_for("virus.exe") is None
+
+
+def test_cited_sentences_are_found_in_prose_lists_and_tables():
+    text = (
+        "TCP came in 1974. It uses three steps [1]. It costs one trip. [1][2] Nothing here.\n"
+        "- **1. SYN** opens it [2].\n"
+        "| Step | Meaning |\n|---|---|\n| **2. ACK** | Ends it.<br>Data flows [3] |\n"
+        "```\ncode [1].\n```\n*Sources consulted:* [1]"
+    )
+    assert cited_sentences(text) == [
+        ("It uses three steps.", [1]),
+        ("It costs one trip.", [1, 2]),
+        ("1) SYN opens it.", [2]),
+        ("2) ACK; Ends it. Data flows", [3]),
+    ]

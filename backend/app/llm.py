@@ -70,6 +70,7 @@ ROUTES: dict[str, list[Route]] = {
     "assess": _HELPER,  # own rate-limit bucket: the Tutor already uses the big model
     "rag_rewrite": _HELPER,
     "rag_grade": _HELPER,
+    "citation_check": _HELPER,
     "lesson_scene": _SCENE,
     "lesson_critic": _HELPER,
     "lesson_plan": _HELPER,

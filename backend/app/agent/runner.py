@@ -15,10 +15,12 @@ from app import memory
 from app.agent.text import normalize_citations
 from app.db import Session
 from app.models import Chunk, ConversationDocument, Document
+from app.rag.citations import check_answer
 from app.rag.embed import embed_query
 
 Emit = Callable[[dict], Awaitable[None]]
 STOPPED = "You stopped this answer"
+CHECK_TIMEOUT = 20  # seconds; a finished answer does not wait longer for its citation check
 
 
 @dataclass
@@ -183,8 +185,9 @@ async def run_turn(
                     result.fallback_used = event["fallback_used"]
                 await emit(event)
 
+    stopping_early = stop or asyncio.Event()
     playing = asyncio.create_task(play())
-    stopping = asyncio.create_task((stop or asyncio.Event()).wait())
+    stopping = asyncio.create_task(stopping_early.wait())
     try:
         await asyncio.wait({playing, stopping}, return_when=asyncio.FIRST_COMPLETED)
     finally:
@@ -212,7 +215,33 @@ async def run_turn(
         await emit({"type": "token", "text": suffix})
         result.text += suffix
         result.citations_added = True
+    elif result.sources:
+        await _check_citations(result, emit, stopping_early)
     return result
+
+
+async def _check_citations(result: TurnResult, emit: Emit, stop: asyncio.Event) -> None:
+    """Add a note under the answer when a cited sentence does not match its passage."""
+    await emit({"type": "status", "text": "Checking the citations…"})
+    checking = asyncio.create_task(check_answer(result.text, result.sources))
+    stopping = asyncio.create_task(stop.wait())
+    try:
+        await asyncio.wait(
+            {checking, stopping}, timeout=CHECK_TIMEOUT, return_when=asyncio.FIRST_COMPLETED
+        )
+    finally:
+        stopping.cancel()
+        checking.cancel()
+    outcome = (await asyncio.gather(checking, return_exceptions=True))[0]
+    if isinstance(outcome, BaseException) or not outcome[0]:
+        return  # a bonus: the answer stands without it
+    done, note = outcome
+    step = {"agent": "researcher", "text": done}
+    result.activity.append(step)
+    await emit({"type": "activity", **step})
+    if note:
+        await emit({"type": "token", "text": note})
+        result.text += note
 
 
 async def _keep_partial(

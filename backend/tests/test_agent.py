@@ -15,6 +15,7 @@ from app.agent import runner
 from app.agent import tools as agent_tools
 from app.agent.graph import build_graph
 from app.agent.state import MAX_TOOL_CALLS
+from app.rag import citations
 from app.rag.answer import Retrieval
 from app.rag.search import Hit
 
@@ -332,3 +333,55 @@ async def test_only_a_link_the_learner_wrote_is_opened(monkeypatch, said, asked,
     out = await agent_tools.run_tool("fetch_url", {"url": asked}, ctx)
     assert went == ([opened] if opened else [])
     assert ("untrusted" in out.content) == bool(opened)
+
+
+@pytest.mark.parametrize("problem", ["contradicts", "adds", "error", "slow", "stopped"])
+async def test_only_a_contradicted_citation_puts_a_warning_under_the_answer(problem, monkeypatch):
+    chunk = uuid.uuid4()
+
+    class Rows:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            pass
+
+        async def execute(self, query):
+            return [(chunk, "Setup costs one round trip.")]
+
+    async def judge(claims, passages):
+        assert claims == [("Setup costs two trips.", [1])]
+        assert passages == {1: "Setup costs one round trip."}
+        if problem == "error":
+            raise RuntimeError("all models failed")
+        if problem in ("slow", "stopped"):
+            await asyncio.sleep(60)
+        why = "it says *one* [trip](http://x)"
+        return {0: citations.Unbacked(sentence=1, why=why, problem=problem)}
+
+    monkeypatch.setattr(citations, "Session", Rows)
+    monkeypatch.setattr(citations, "unbacked", judge)
+    monkeypatch.setattr(runner, "CHECK_TIMEOUT", 0.05 if problem == "slow" else 5)
+    stop = asyncio.Event()
+    if problem == "stopped":
+        stop.set()
+    text = "Setup costs two trips [1]."
+    result = runner.TurnResult(text=text, sources=[{"n": 1, "chunk_id": str(chunk)}])
+    events = []
+
+    async def emit(event):
+        events.append(event)
+
+    await runner._check_citations(result, emit, stop)
+    if problem == "contradicts":
+        assert result.text.startswith(text + "\n\n*This may not match its source.")
+        assert result.text.endswith("“Setup costs two trips.” [1]: it says one triphttp://x")
+        assert events[-1] == {"type": "token", "text": result.text[len(text) :]}
+    else:
+        assert result.text == text
+    steps = [a["text"] for a in result.activity]
+    compared = "Compared 1 cited sentence with your files"
+    assert steps == {
+        "contradicts": [compared],
+        "adds": [compared + "; 1 says more than the passage"],
+    }.get(problem, [])
