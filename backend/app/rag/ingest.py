@@ -5,6 +5,8 @@ import logging
 import uuid
 from pathlib import Path
 
+from sqlalchemy import delete
+
 from app.db import Session
 from app.models import Chunk, Document
 from app.rag.chunk import chunk_sections
@@ -66,9 +68,11 @@ async def ingest_document(document_id: uuid.UUID) -> None:
         )
 
         async with Session() as db:
-            doc = await db.get(Document, document_id)
+            doc = await db.get(Document, document_id, with_for_update=True)
             if doc is None:  # deleted while ingesting
                 return
+            # a second attempt replaces what the first one left
+            await db.execute(delete(Chunk).where(Chunk.document_id == document_id))
             if title:
                 doc.title = title[:300]
             db.add_all(

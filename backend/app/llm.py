@@ -12,10 +12,11 @@ from typing import cast
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from pydantic import BaseModel
+from sqlalchemy import delete, func, insert, select, text, update
 
 from app.config import settings
-from app.db import Session
-from app.models import LlmCall
+from app.db import Session, engine
+from app.models import LlmCall, TokenSpend
 
 log = logging.getLogger(__name__)
 
@@ -123,27 +124,36 @@ REPLY_RESERVE = {"lesson_scene": 2500, "tutor_agent": 1500, "tutor_chat": 1500}
 class MinuteBudget:
     """Our own count of one model's tokens over the last minute. A call waits here until its
     estimate fits, instead of being sent, refused with a 429 and retried: two big requests in
-    one minute (a scene and its repair) are more than Groq's free tier allows."""
+    one minute (a scene and its repair) are more than Groq's free tier allows. The count is in
+    the database, because every server process spends from the same quota."""
 
-    def __init__(self, limit: int) -> None:
-        self.limit = limit
-        self.spent: list[list[float]] = []  # [time, tokens], oldest first
+    def __init__(self, model: str, limit: int, window: float = 60) -> None:
+        self.model, self.limit, self.window = model, limit, window
         self.lock = asyncio.Lock()
 
-    def used(self, now: float) -> float:
-        self.spent = [e for e in self.spent if now - e[0] < 60]
-        return sum(e[1] for e in self.spent)
+    async def _try(self, tokens: float) -> tuple[int | None, float]:
+        """(the booked entry, 0), or (None, seconds until the oldest entry leaves the window)."""
+        mine = TokenSpend.model == self.model
+        async with engine.begin() as db:  # the lock is held for a moment, never while waiting
+            await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:m))"), {"m": self.model})
+            age = func.extract("epoch", func.clock_timestamp() - TokenSpend.at)
+            await db.execute(delete(TokenSpend).where(mine, age >= self.window))
+            used, oldest = (
+                await db.execute(select(func.sum(TokenSpend.tokens), func.max(age)).where(mine))
+            ).one()
+            if oldest is not None and used + tokens > self.limit:
+                return None, self.window - float(oldest)
+            # a request bigger than the whole minute still goes, alone
+            new = insert(TokenSpend).values(model=self.model, tokens=tokens)
+            return await db.scalar(new.returning(TokenSpend.id)), 0
 
-    async def reserve(self, tokens: float) -> list[float]:
-        async with self.lock:  # callers queue in order
+    async def reserve(self, tokens: float) -> int:
+        async with self.lock:  # callers in this process queue in order
             while True:
-                now = time.monotonic()
-                if self.used(now) + tokens <= self.limit or not self.spent:
-                    break  # a request bigger than the whole minute still goes, alone
-                await asyncio.sleep(max(self.spent[0][0] + 60 - now, 0.05))
-            entry = [now, tokens]
-            self.spent.append(entry)
-            return entry
+                entry, wait = await self._try(tokens)
+                if entry is not None:
+                    return entry
+                await asyncio.sleep(max(wait, 0.05))
 
 
 _budgets: dict[str, MinuteBudget] = {}
@@ -152,7 +162,7 @@ _budgets: dict[str, MinuteBudget] = {}
 def budget_for(route: Route) -> MinuteBudget | None:
     if route.provider != "groq":
         return None
-    return _budgets.setdefault(route.model, MinuteBudget(GROQ_TOKENS_PER_MINUTE))
+    return _budgets.setdefault(route.model, MinuteBudget(route.model, GROQ_TOKENS_PER_MINUTE))
 
 
 def estimate_tokens(task: str, messages: list[BaseMessage], extra: object = None) -> float:
@@ -163,11 +173,16 @@ def estimate_tokens(task: str, messages: list[BaseMessage], extra: object = None
     return chars / 3.5 + REPLY_RESERVE.get(task, 1000)
 
 
-def settle(entry: list[float] | None, message) -> None:
+async def settle(entry: int | None, message) -> None:
     """Replace the estimate with what the provider reports it used, when it reports it."""
     usage = getattr(message, "usage_metadata", None) or {}
     if entry is not None and usage.get("total_tokens"):
-        entry[1] = usage["total_tokens"]
+        async with engine.begin() as db:
+            await db.execute(
+                update(TokenSpend)
+                .where(TokenSpend.id == entry)
+                .values(tokens=usage["total_tokens"])
+            )
 
 
 def short_wait(error: str | None) -> float | None:
@@ -237,7 +252,7 @@ async def stream_chat(
         start = time.perf_counter()
         full: AIMessageChunk | None = None
         error: str | None = None
-        entry: list[float] | None = None
+        entry: int | None = None
         try:
             budget = budget_for(route)
             if budget:
@@ -262,7 +277,7 @@ async def stream_chat(
                 if text:
                     result.text += text
                     yield text
-            settle(entry, full)
+            await settle(entry, full)
         except Exception as e:  # noqa: BLE001 - any provider failure triggers fallback
             error = f"{type(e).__name__}: {e}"[:2000]
             result.errors.append(f"{route.provider}/{route.model}: {error}")
@@ -332,7 +347,7 @@ async def complete_structured[T: BaseModel](
         raw = None
         parsed: T | None = None
         error: str | None = None
-        entry: list[float] | None = None
+        entry: int | None = None
         try:
             wanted = schema(route) if callable(schema) and not isinstance(schema, type) else schema
             budget = budget_for(route)
@@ -348,7 +363,7 @@ async def complete_structured[T: BaseModel](
                 dict, await asyncio.wait_for(model.ainvoke(messages), CALL_TIMEOUT)
             )  # include_raw=True -> dict
             raw = out.get("raw")
-            settle(entry, raw)
+            await settle(entry, raw)
             if out.get("parsing_error") or out.get("parsed") is None:
                 raise ValueError(f"unparseable output: {out.get('parsing_error')}")
             parsed = out["parsed"]

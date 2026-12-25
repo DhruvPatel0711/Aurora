@@ -3,7 +3,18 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Computed, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    Computed,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -23,6 +34,27 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(30), unique=True)  # lower case
     password_hash: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LoginTry(Base):
+    """A wrong password or a new account, counted per address to slow down guessing."""
+
+    __tablename__ = "login_tries"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    address: Mapped[str] = mapped_column(String(60), index=True)
+    at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
+
+
+class TokenSpend(Base):
+    """Tokens sent to a rate-limited model in the last minute (llm.MinuteBudget)."""
+
+    __tablename__ = "token_spend"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    model: Mapped[str] = mapped_column(String(100), index=True)
+    tokens: Mapped[float]
+    at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
 
 
 class LoginSession(Base):
@@ -52,6 +84,8 @@ class Conversation(Base):
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
     pinned: Mapped[bool] = mapped_column(default=False, server_default="false")
     seen_at: Mapped[datetime] = mapped_column(server_default=func.now())  # last read by the learner
+    # An answer is being written until this time at most; a crash cannot leave it on for good.
+    answering_until: Mapped[datetime | None]
     reflected_count: Mapped[int] = mapped_column(
         default=0, server_default="0"
     )  # messages the memory keeper has read
@@ -254,6 +288,8 @@ class Document(Base):
     status: Mapped[str] = mapped_column(String(20), default="processing")
     error: Mapped[str | None] = mapped_column(Text)
     n_chunks: Mapped[int] = mapped_column(default=0)
+    work_after: Mapped[datetime | None]  # the queue of files to read: see rag/jobs.py
+    attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     chunks: Mapped[list["Chunk"]] = relationship(

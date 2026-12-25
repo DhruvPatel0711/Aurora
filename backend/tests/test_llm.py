@@ -1,5 +1,8 @@
 """Router tests use fake models, so they never touch the network or API quota."""
 
+import time
+import uuid
+
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -79,27 +82,22 @@ def test_short_per_minute_limits_are_waited_for_and_daily_ones_are_not():
     assert short_wait("TimeoutError: ") is None and short_wait(None) is None
 
 
-async def test_a_minute_budget_makes_the_second_big_request_wait_instead_of_hitting_a_429(
-    monkeypatch,
-):
+async def test_a_minute_budget_makes_the_second_big_request_wait_instead_of_hitting_a_429():
     import app.llm as llm
 
-    clock = {"now": 1000.0}
-    slept: list[float] = []
-
-    async def fake_sleep(s):
-        slept.append(s)
-        clock["now"] += s
-
-    monkeypatch.setattr(llm.time, "monotonic", lambda: clock["now"])
-    monkeypatch.setattr(llm.asyncio, "sleep", fake_sleep)
-    budget = llm.MinuteBudget(8000)
-    first = await budget.reserve(7000)  # a scene request
-    clock["now"] += 10
-    await budget.reserve(500)  # a small one fits beside it
-    assert slept == []
-    llm.settle(first, type("M", (), {"usage_metadata": {"total_tokens": 6000}})())
-    await budget.reserve(7000)  # its repair: must wait until the scene is a minute old
-    assert round(sum(slept)) == 50 and clock["now"] >= 1060
-    await budget.reserve(9000)  # bigger than a whole minute: waits for an empty window, then goes
-    assert budget.used(clock["now"]) == 9000
+    model = f"zz-{uuid.uuid4().hex[:8]}"
+    # two server processes: each has its own object, the count is shared; the "minute" is 2 s here
+    one, two = (llm.MinuteBudget(model, 8000, window=2) for _ in range(2))
+    start = time.monotonic()
+    first = await one.reserve(7000)  # a scene request
+    await two.reserve(500)  # a small one fits beside it
+    assert time.monotonic() - start < 1
+    await llm.settle(first, type("M", (), {"usage_metadata": {"total_tokens": 6000}})())
+    assert (await two._try(1500))[0]  # the real cost was lower, so this fits now: 8000 in all
+    assert (await two._try(1))[0] is None
+    await two.reserve(7000)  # its repair: must wait until the scene has left the window
+    assert time.monotonic() - start >= 1.9
+    await one.reserve(9000)  # bigger than a whole minute: waits for an empty window, then goes
+    assert time.monotonic() - start >= 3.9
+    async with llm.engine.begin() as db:
+        await db.execute(llm.delete(llm.TokenSpend).where(llm.TokenSpend.model == model))

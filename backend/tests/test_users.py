@@ -7,10 +7,12 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import httpx
+import psycopg
 import pytest
 from sqlalchemy import select
 
 from app import auth, users
+from app.config import settings
 from app.db import Session
 from app.main import app
 from app.models import (
@@ -32,11 +34,18 @@ pytestmark = pytest.mark.real_login
 PASSWORD = "correct horse"
 
 
+def forget_tries():
+    """Tests log in from this computer's address, so its count would carry over between them."""
+    dsn = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
+    with psycopg.connect(dsn, autocommit=True) as db:
+        db.execute("DELETE FROM login_tries")
+
+
 @pytest.fixture(autouse=True)
 def no_waiting_between_tests():
-    auth._failed.clear()
+    forget_tries()
     yield
-    auth._failed.clear()
+    forget_tries()
 
 
 @pytest.fixture
@@ -147,7 +156,7 @@ async def test_sign_up_log_out_and_log_in(the_owner_is_taken):
 async def test_guessing_is_slowed_down_and_a_name_is_not_given_away(the_owner_is_taken):
     await signed_up("zz-test-gwen")
     c = browser()
-    auth._failed.clear()
+    forget_tries()
     seen = set()
     for i in range(auth.TRIES):
         name = "zz-test-gwen" if i % 2 else "zz-test-nobody"
@@ -398,7 +407,7 @@ async def test_a_file_the_tutor_made_opens_only_for_its_user(anna, ben, monkeypa
     assert (await anna.c.get(old)).text == "hello"
 
 
-async def test_only_the_owner_reaches_this_computer(anna, monkeypatch):
+async def test_only_the_owner_reaches_this_computer(anna, monkeypatch, read_file):
     for method, url in (("GET", "/api/devices"), ("GET", "/api/backups"), ("POST", "/api/backups")):
         assert (await anna.c.request(method, url)).status_code == 403
     from app.rag import ingest
@@ -412,7 +421,8 @@ async def test_only_the_owner_reaches_this_computer(anna, monkeypatch):
     monkeypatch.setattr(ingest, "parse_url", read)
     for owner in (uuid.uuid4(), anna.id):
         monkeypatch.setattr(ingest, "OWNER_ID", owner)
-        await anna.c.post("/api/documents", data={"url": "http://192.168.1.1/admin"})
+        r = await anna.c.post("/api/documents", data={"url": "http://192.168.1.1/admin"})
+        await read_file(r.json()["id"])  # a worker, not anna's own request
     assert went == [True, False]
 
 

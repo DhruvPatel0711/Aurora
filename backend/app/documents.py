@@ -2,17 +2,16 @@
 
 import shutil
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.config import ROOT
 from app.db import Session
 from app.models import Chunk, Conversation, ConversationDocument, Document
-from app.rag.ingest import ingest_document
 from app.rag.parse import kind_for
 
 router = APIRouter()
@@ -86,6 +85,7 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
             id=doc_id, kind=kind, title=name[:300], source=name[:1000], stored_path=str(stored)
         )
 
+    doc.work_after = datetime.now(UTC)  # into the queue: a worker reads it (rag/jobs.py)
     async with Session() as db:
         db.add(doc)
         await db.commit()
@@ -95,13 +95,11 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
 
 @router.post("/api/documents", response_model=DocumentOut, status_code=201)
 async def create_document(
-    background: BackgroundTasks,
     file: UploadFile | None = File(None),
     url: str | None = Form(None),
 ):
     """Add to the library only; a conversation gets it through its own materials list."""
     doc = await _store(file, url)
-    background.add_task(ingest_document, doc.id)
     return doc
 
 
@@ -129,7 +127,6 @@ async def conversation_materials(conversation_id: uuid.UUID):
 )
 async def add_material(
     conversation_id: uuid.UUID,
-    background: BackgroundTasks,
     file: UploadFile | None = File(None),
     url: str | None = Form(None),
 ):
@@ -140,7 +137,6 @@ async def add_material(
     async with Session() as db:
         db.add(ConversationDocument(conversation_id=conversation_id, document_id=doc.id))
         await db.commit()
-    background.add_task(ingest_document, doc.id)
     return doc
 
 

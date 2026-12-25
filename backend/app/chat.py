@@ -3,7 +3,7 @@
 import asyncio
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
@@ -31,9 +31,7 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 HISTORY_MESSAGES = 30  # shortcut: last N messages only; summarise older history in M6
 
 
-# Chats with an answer being written. shortcut: kept in this process, move to the database if the
-# app ever runs more than one worker.
-answering: set[uuid.UUID] = set()
+ANSWER_LIMIT = timedelta(minutes=15)  # after a crash a chat stops looking busy by itself
 
 
 class ConversationOut(BaseModel):
@@ -94,6 +92,7 @@ async def list_conversations():
             .where(has_message | has_file)
             .order_by(Conversation.updated_at.desc())
         )
+        now = datetime.now(UTC)
         return [
             ConversationOut(
                 id=c.id,
@@ -101,7 +100,7 @@ async def list_conversations():
                 updated_at=c.updated_at,
                 pinned=c.pinned,
                 unread=new,
-                answering=c.id in answering,
+                answering=bool(c.answering_until and c.answering_until > now),
             )
             for c, new in rows
         ]
@@ -302,12 +301,20 @@ async def _answer(
             )
         )[::-1]
         conv_id = conv.id
-    answering.add(conv_id)
+    await _set_answering(conv_id, datetime.now(UTC) + ANSWER_LIMIT)
     try:
         done = await _write_answer(ws, conv_id, content, rows, images, board, picked, stop)
     finally:
-        answering.discard(conv_id)
+        await _set_answering(conv_id, None)
     await _tell(ws, done)
+
+
+async def _set_answering(conv_id: uuid.UUID, until: datetime | None) -> None:
+    async with Session() as db:
+        await db.execute(
+            update(Conversation).where(Conversation.id == conv_id).values(answering_until=until)
+        )
+        await db.commit()
 
 
 async def _write_answer(

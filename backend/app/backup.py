@@ -14,7 +14,10 @@ import time
 from datetime import datetime
 from urllib.parse import unquote, urlparse
 
+from sqlalchemy import func, select
+
 from app.config import ROOT, settings
+from app.db import engine
 
 log = logging.getLogger(__name__)
 DIR = ROOT / "backups"
@@ -59,7 +62,13 @@ async def daily_backups() -> None:
     """Run for the life of the server: check now, then every hour."""
     while True:
         try:
-            await backup_once()
+            async with engine.connect() as db:  # with several server processes, one makes it
+                lock = func.hashtext("daily backup")
+                if await db.scalar(select(func.pg_try_advisory_lock(lock))):
+                    try:
+                        await backup_once()
+                    finally:
+                        await db.scalar(select(func.pg_advisory_unlock(lock)))
         except Exception:  # noqa: BLE001 - a failed backup must never stop the app
             log.exception("daily backup failed")
         await asyncio.sleep(3600)

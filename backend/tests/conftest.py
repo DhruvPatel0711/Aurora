@@ -64,3 +64,23 @@ def _fake_calls_do_not_spend_the_real_minute_budget(monkeypatch):
     from app import llm
 
     monkeypatch.setattr(llm, "budget_for", lambda route: None)
+
+
+@pytest.fixture
+def read_file():
+    """Do a worker's job for one uploaded file. It is put first in the queue, so a file that a
+    learner is waiting for is never taken by a test."""
+    from sqlalchemy import text
+
+    from app.db import engine
+    from app.rag import jobs
+
+    async def read(document_id):
+        async with engine.begin() as db:
+            await db.execute(
+                text("UPDATE documents SET work_after = 'epoch' WHERE id = :id"),
+                {"id": str(document_id)},
+            )
+        assert await jobs.work_once()
+
+    return read

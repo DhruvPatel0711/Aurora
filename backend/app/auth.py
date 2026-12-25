@@ -11,20 +11,19 @@ import hmac
 import re
 import secrets
 import shutil
-import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from starlette.requests import HTTPConnection
 
 from app import guard
 from app.db import Session
-from app.models import Conversation, Document, LoginSession, User
+from app.models import Conversation, Document, LoginSession, LoginTry, User
 from app.users import OWNER_ID, become, current_id
 
 router = APIRouter()
@@ -56,22 +55,25 @@ NOBODY = f"{'00' * 16}${'00' * 64}"  # checked when the name is unknown, so both
 # ---- slowing down guesses -------------------------------------------------------------------
 
 TRIES, WINDOW = 10, 15 * 60
-# shortcut: kept in this process, move to the database when a second server process is added
-_failed: dict[str, list[float]] = {}
 
 
-def _check_tries(address: str) -> None:
-    recent = [t for t in _failed.get(address, []) if time.monotonic() - t < WINDOW]
-    if recent:
-        _failed[address] = recent
-    else:
-        _failed.pop(address, None)
-    if len(recent) >= TRIES:
+async def _check_tries(address: str) -> None:
+    """Counted in the database, so a second server process does not give ten more tries."""
+    since = func.now() - timedelta(seconds=WINDOW)
+    async with Session() as db:
+        await db.execute(delete(LoginTry).where(LoginTry.at < since))
+        await db.commit()
+        tries = await db.scalar(
+            select(func.count()).select_from(LoginTry).where(LoginTry.address == address)
+        )
+    if (tries or 0) >= TRIES:
         raise HTTPException(429, "Too many tries. Wait 15 minutes and try again.")
 
 
-def _note_try(address: str) -> None:
-    _failed.setdefault(address, []).append(time.monotonic())
+async def _note_try(address: str) -> None:
+    async with Session() as db:
+        db.add(LoginTry(address=address))
+        await db.commit()
 
 
 # ---- sessions -------------------------------------------------------------------------------
@@ -190,8 +192,8 @@ async def me(request: Request):
 @router.post("/api/auth/signup", status_code=201)
 async def sign_up(body: NewAccount, request: Request, response: Response):
     address = guard.client_address(request)
-    _check_tries(address)
-    _note_try(address)  # every new account counts, so nobody can make them in bulk
+    await _check_tries(address)
+    await _note_try(address)  # every new account counts, so nobody can make them in bulk
     name = body.username.strip().lower()
     password_hash = await asyncio.to_thread(hash_password, body.password)
     async with Session() as db:
@@ -223,12 +225,12 @@ async def sign_up(body: NewAccount, request: Request, response: Response):
 @router.post("/api/auth/login")
 async def log_in(body: Login, request: Request, response: Response):
     address = guard.client_address(request)
-    _check_tries(address)
+    await _check_tries(address)
     async with Session() as db:
         user = await db.scalar(select(User).where(User.username == body.username.strip().lower()))
         stored = user.password_hash if user and user.password_hash else NOBODY
         if not await asyncio.to_thread(password_matches, body.password, stored) or user is None:
-            _note_try(address)
+            await _note_try(address)
             raise HTTPException(403, "Wrong username or password.")
         await _start_session(db, user.id, request, response)
         await db.commit()
@@ -250,12 +252,12 @@ async def log_out(request: Request, response: Response):
 async def _me_with_password(db, password: str, request: Request) -> User:
     """The signed-in user, once they have typed their password again."""
     address = guard.client_address(request)
-    _check_tries(address)
+    await _check_tries(address)
     user = await db.get(User, current_id())
     if user is None or not await asyncio.to_thread(
         password_matches, password, user.password_hash or NOBODY
     ):
-        _note_try(address)
+        await _note_try(address)
         raise HTTPException(403, "That is not your password.")
     return user
 

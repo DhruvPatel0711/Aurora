@@ -19,6 +19,7 @@ from app.devices import router as devices_router
 from app.documents import router as documents_router
 from app.guard import same_machine_only
 from app.profile import router as profile_router
+from app.rag import jobs
 from app.review import router as review_router
 from app.scene_library import router as scene_library_router
 from app.share import router as share_router
@@ -49,9 +50,13 @@ async def lifespan(app: FastAPI):
         app.state.graph = build_graph(saver)
         backups = asyncio.create_task(daily_backups())
         voice = asyncio.create_task(warm_voice())
+        readers = [asyncio.create_task(jobs.worker()) for _ in range(jobs.WORKERS)]
         yield
         backups.cancel()
         voice.cancel()
+        for reader in readers:
+            reader.cancel()
+        await asyncio.gather(*readers, return_exceptions=True)  # they hand their files back
 
 
 logs.setup()
