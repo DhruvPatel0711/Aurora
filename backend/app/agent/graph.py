@@ -60,14 +60,6 @@ def _system_prompt(base: str, state: TutorState) -> str:
     if elements:
         listing = "; ".join(f"{e['id']} = {e['label']}" for e in elements)
         parts.append(f"A lesson is on the learner's screen. Its element ids: {listing}.")
-    pending = state.get("pending_question")
-    if pending:
-        parts.append(
-            "A quiz question is waiting for the learner's answer:\n"
-            f"{pending['question']}\n"
-            "If their message attempts an answer, call grade_answer with it. "
-            "If they ask something else instead, deal with that first."
-        )
     return "\n\n".join(parts)
 
 
@@ -157,7 +149,6 @@ async def tools(state: TutorState) -> dict:
     assert isinstance(last, AIMessage)
     steps = state["steps"]
     sources = state["sources"]
-    pending = state.get("pending_question")
     elements = state.get("lesson_elements") or []
     has_steps = bool(state.get("lesson_steps"))
     board = state.get("board")
@@ -171,7 +162,6 @@ async def tools(state: TutorState) -> dict:
                 **state,
                 "steps": steps,
                 "sources": sources,
-                "pending_question": pending,
                 "lesson_elements": elements,
                 "lesson_steps": has_steps,
                 "board": board,
@@ -179,8 +169,6 @@ async def tools(state: TutorState) -> dict:
             outcome = await run_tool(call["name"], call["args"], ToolContext(view, write))
             content = outcome.content
             sources = outcome.updates.get("sources", sources)
-            if "pending_question" in outcome.updates:
-                pending = outcome.updates["pending_question"]
             elements = outcome.updates.get("lesson_elements", elements)
             has_steps = outcome.updates.get("lesson_steps", has_steps)
             board = outcome.updates.get("board", board)
@@ -192,7 +180,6 @@ async def tools(state: TutorState) -> dict:
         "messages": results,
         "steps": steps,
         "sources": sources,
-        "pending_question": pending,
         "lesson_elements": elements,
         "lesson_steps": has_steps,
         "board": board,

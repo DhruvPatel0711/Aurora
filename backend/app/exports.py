@@ -187,13 +187,6 @@ def to_pptx(title: str, slides: list[dict]) -> bytes:
     return buf.getvalue()
 
 
-def slides_to_markdown(title: str, slides: list[dict]) -> str:
-    lines = [f"# {title}", ""]
-    for s in slides:
-        lines += [f"## {s.get('title', '')}", ""] + [f"- {b}" for b in s.get("bullets", [])] + [""]
-    return "\n".join(lines)
-
-
 def render(fmt: str, title: str, markdown: str = "", slides: list[dict] | None = None) -> bytes:
     if fmt == "pptx":
         return to_pptx(title, slides or [])

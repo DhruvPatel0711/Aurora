@@ -9,7 +9,7 @@ MAX_TOOL_CALLS = 5  # per learner message; keeps one turn inside the free-tier t
 class TutorState(TypedDict):
     # Conversation memory. Tool traffic from earlier turns is removed when a turn ends.
     messages: Annotated[list[AnyMessage], add_messages]
-    # Everything below is reset at the start of each turn, except pending_question.
+    # Everything below is reset at the start of each turn, except where it says (persists).
     sources: list[dict]  # numbered passages found this turn: n, chunk_id, title, ...
     steps: int  # tool calls used this turn
     materials: list[str]  # the learner's ready documents, with the topics each covers
@@ -22,4 +22,3 @@ class TutorState(TypedDict):
         bool  # the latest visual has narrated steps, so detour steps can be added (persists)
     )
     board: dict | None  # when asked from a board: {id, blocks: {id: type}, context: str}
-    pending_question: dict | None  # quiz question awaiting the learner's answer (persists)

@@ -67,9 +67,7 @@ ROUTES: dict[str, list[Route]] = {
     "tutor_vision": _VISION,
     "tutor_chat": _BIG,
     "tutor_agent": _BIG,
-    "write": _BIG,  # documents and slide decks: long output, quality matters
     "assess": _HELPER,  # own rate-limit bucket: the Tutor already uses the big model
-    "rag_answer": _BIG,
     "rag_rewrite": _HELPER,
     "rag_grade": _HELPER,
     "lesson_scene": _SCENE,
@@ -118,7 +116,7 @@ MAX_RETRY_WAIT = (
 
 GROQ_TOKENS_PER_MINUTE = 8000  # free tier, per model; Groq counts the prompt and the reply
 # what a reply may cost, reserved before the call (measured: a scene reply is 650 to 2,400 tokens)
-REPLY_RESERVE = {"lesson_scene": 2500, "write": 3000, "tutor_agent": 1500, "tutor_chat": 1500}
+REPLY_RESERVE = {"lesson_scene": 2500, "tutor_agent": 1500, "tutor_chat": 1500}
 
 
 class MinuteBudget:

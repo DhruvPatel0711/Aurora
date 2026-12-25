@@ -90,23 +90,3 @@ async def _grade(question: str, candidates: list[Hit]) -> list[Hit]:
     )
     keep = {n for n in result.relevant if 1 <= n <= len(candidates)}
     return [h for i, h in enumerate(candidates, start=1) if i in keep]
-
-
-def answer_messages(
-    question: str, history: list[BaseMessage], hits: list[Hit]
-) -> tuple[list[BaseMessage], str]:
-    """Build the answer prompt: system rules, prior chat, then question plus numbered sources."""
-    text, digest = load_prompt("rag_answer")
-    if hits:
-        blocks = []
-        for n, h in enumerate(hits, start=1):
-            where = " > ".join(x for x in (h.title, h.heading_path) if x)
-            if h.page is not None:
-                where += f" (page {h.page})"
-            blocks.append(f"[{n}] {where}\n{h.text}")
-        sources = "\n\n".join(blocks)
-    else:
-        sources = "(no sources found)"
-    messages: list[BaseMessage] = [SystemMessage(text), *history[:-1]]
-    messages.append(HumanMessage(f"Sources:\n{sources}\n\nQuestion: {question}"))
-    return messages, digest

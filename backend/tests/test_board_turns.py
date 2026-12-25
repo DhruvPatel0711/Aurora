@@ -72,7 +72,7 @@ async def test_board_ops_are_checked_and_emitted_as_one_batch():
 
 async def test_board_ops_is_offered_only_on_a_board():
     names = lambda state: {t.name for t in tools.tools_for(state)}  # noqa: E731
-    base = {"materials": [], "pending_question": None, "lesson_elements": [], "lesson_steps": False}
+    base = {"materials": [], "lesson_elements": [], "lesson_steps": False}
     assert "board_ops" not in names({**base, "board": None})
     assert "board_ops" in names({**base, "board": {"blocks": {}}})
     # the export skills are really offered to the model (they were missing from the list once)

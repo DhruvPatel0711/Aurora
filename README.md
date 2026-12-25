@@ -18,15 +18,15 @@
 ## What it does
 
 - **An agent, not one prompt.** A LangGraph tutor decides when to search your materials, make a quiz, solve maths, read a link or draw a visual; a collapsible line under each answer shows the steps it took.
-- **Your materials.** PDFs, slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading, embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file.
+- **Your materials.** PDFs, slides, spreadsheets, e-books, web pages, pictures (described by a vision model), audio and video (local Whisper). Split by heading (PDFs by page), embedded locally (`nomic-embed-text`), searched with pgvector plus full-text search merged by Reciprocal Rank Fusion. Type `@` to point a question at one file.
 - **Visuals.** The model writes a scene (elements, relations, zones, steps, variables); a JSON Schema plus cross-reference checks (Ajv, shared by browser and backend) reject a broken one before it is shown, and the model gets the errors to fix. Isometric or flat, narrated, shareable as one offline HTML file.
 - **Draw and ask.** Circle or point at part of a visual, a picture or a blank page and ask about it. `evals/doodle.py` checks the marks mean something to the model: three vision models each named the marked item in 6 of 6 test pictures.
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
-- **What leaves your computer**: your messages, attached pictures and the passages quoted from your files go to the model that answers (Groq, or Google Gemini as the fallback; local Ollama sends nothing). Chats, boards, files and your profile stay in the local Postgres database; a daily dump goes to `backups/`.
+- **What leaves your computer**: your messages, your pictures and the passages quoted from your files go to the model that answers (Groq or Google Gemini; local Ollama sends nothing). What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. Chats, boards, files and your profile stay in the local Postgres database; a daily dump goes to `backups/`.
 
-**Checked by** 145 backend tests, 326 frontend unit tests, 56 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (16 lesson topics, the doodle check).
+**Checked by** 156 backend tests, 336 frontend unit tests, 58 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 

@@ -251,7 +251,7 @@ function Devices() {
         )}
       </Row>
       <Row label="What leaves this computer" help="Everything else stays here.">
-        <p className="data-note">Your messages, the pictures you attach and the passages the tutor quotes from your files are sent to the model that answers: Groq, then Google Gemini if Groq is busy; a local Ollama model sends nothing. Your chats, boards, files and this page are kept only on this computer.</p>
+        <p className="data-note">Your messages, the pictures you attach and the passages the tutor quotes from your files are sent to the model that answers: Groq, then Google Gemini if Groq is busy; a local Ollama model sends nothing. What you say into the microphone is sent to Groq to be written down. Your chats, boards, files and this page are kept only on this computer.</p>
       </Row>
       <Row label="Backups" help="A copy of everything, made once a day while the app runs; the newest seven are kept.">
         <p>{bk?.last ? `Last backup: ${new Date(bk.last).toLocaleString()} (${bk.count} kept)` : 'No daily backup yet.'}</p>

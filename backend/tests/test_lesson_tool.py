@@ -194,7 +194,7 @@ async def test_insert_steps_without_content_is_refused():
 
 def test_detours_are_offered_only_while_a_lesson_with_steps_is_on_screen():
     names = lambda s: {t.name for t in tools.tools_for(s)}  # noqa: E731
-    base = {"materials": [], "pending_question": None}
+    base = {"materials": []}
     assert "insert_steps" not in names({**base, "lesson_steps": False})
     assert "insert_steps" in names({**base, "lesson_steps": True})
     assert "highlight_in_lesson" not in names({**base, "lesson_elements": []})

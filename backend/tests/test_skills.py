@@ -205,7 +205,7 @@ def test_excel_totals_carry_their_calculated_values():
 
 
 def test_the_skill_tools_are_offered_to_the_model():
-    base = {"materials": [], "pending_question": None, "lesson_elements": [], "lesson_steps": False}
+    base = {"materials": [], "lesson_elements": [], "lesson_steps": False}
     names = {t.name for t in tools.tools_for(base)}  # ty: ignore[invalid-argument-type]
     assert {"load_skill", "run_skill_script", "read_skill_resource"} <= names
 

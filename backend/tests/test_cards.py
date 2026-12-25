@@ -70,11 +70,10 @@ async def test_quiz_tool_makes_one_card_of_five_or_more_questions(monkeypatch):
     monkeypatch.setattr(cards, "make_quiz_set", fake)
     seen: list[dict] = []
     ctx = tools.ToolContext({"messages": []}, seen.append)  # ty: ignore[invalid-argument-type]
-    out = await tools.run_tool("start_quiz", {"topic": "t", "format": "mixed"}, ctx)
+    await tools.run_tool("start_quiz", {"topic": "t", "format": "mixed"}, ctx)
     card = next(e["card"] for e in seen if e.get("type") == "card")
     assert card["kind"] == "quiz" and len(card["questions"]) == 5
     assert asked == {"count": 5, "style": "mixed"}
-    assert out.updates["pending_question"] is None
 
 
 async def test_a_quiz_set_keeps_choice_answers_checked_and_short_ones_open(monkeypatch):

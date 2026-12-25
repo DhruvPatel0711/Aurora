@@ -14,7 +14,7 @@ from sqlalchemy import select
 from app import memory
 from app.agent import assessor
 from app.db import Session
-from app.exports import FORMATS, render, slides_to_markdown
+from app.exports import FORMATS, render
 from app.llm import complete_structured
 from app.mathsolve import same_answer
 from app.models import Message
@@ -24,14 +24,6 @@ router = APIRouter()
 
 
 # ---- writing the content --------------------------------------------------------------------
-
-
-class ChoiceQuestion(BaseModel):
-    question: str
-    options: list[str] = Field(min_length=4, max_length=4)
-    correct_index: int = Field(ge=0, le=3)
-    explanation: str
-    key_points: list[str] = Field(min_length=1, max_length=4)
 
 
 class SetQuestion(BaseModel):
@@ -61,42 +53,8 @@ class PracticeSet(BaseModel):
     problems: list[Problem] = Field(min_length=2, max_length=6)
 
 
-class Document(BaseModel):
-    markdown: str
-
-
-class Slide(BaseModel):
-    title: str
-    bullets: list[str] = Field(min_length=1, max_length=6)
-    notes: str = ""
-
-
-class Deck(BaseModel):
-    slides: list[Slide] = Field(min_length=3, max_length=12)
-
-
 def _transcript(history: list[BaseMessage], limit: int = 10, chars: int = 900) -> str:
     return "\n".join(f"{m.type}: {str(m.content)[:chars]}" for m in history[-limit:])
-
-
-async def make_choice_question(
-    topic: str, difficulty: str, history: list[BaseMessage]
-) -> ChoiceQuestion:
-    text, digest = load_prompt("assessor_choice")
-    prompt = f"Topic: {topic}\nDifficulty: {difficulty}"
-    if history:
-        prompt += (
-            f"\n\nRecent conversation (for the learner's level):\n{_transcript(history, 6, 400)}"
-        )
-    result, _, _ = await complete_structured(
-        "assess",
-        [SystemMessage(text), HumanMessage(prompt)],
-        ChoiceQuestion,
-        prompt_name="assessor_choice",
-        prompt_hash=digest,
-        agent="assessor",
-    )
-    return result
 
 
 async def make_quiz_set(
@@ -153,33 +111,6 @@ async def make_practice(
         agent="assessor",
     )
     return result
-
-
-async def write_document(
-    brief: str, fmt: str, history: list[BaseMessage], materials: str = ""
-) -> tuple[str, str | None, list[dict] | None]:
-    """(markdown, None, None) for a document, or (markdown outline, None, slides) for a deck."""
-    deck = fmt == "pptx"
-    name = "deck" if deck else "document"
-    text, digest = load_prompt(name)
-    prompt = f"What to write: {brief}"
-    if history:
-        prompt += f"\n\nThe conversation so far:\n{_transcript(history)}"
-    if materials:
-        prompt += f"\n\nThe learner's materials:\n{materials[:6000]}"
-    schema = Deck if deck else Document
-    result, _, _ = await complete_structured(
-        "write",
-        [SystemMessage(text), HumanMessage(prompt)],
-        schema,
-        prompt_name=name,
-        prompt_hash=digest,
-        agent="writer",
-    )
-    if isinstance(result, Deck):
-        slides = [s.model_dump() for s in result.slides]
-        return slides_to_markdown("", slides).lstrip("# \n"), None, slides
-    return result.markdown, None, None
 
 
 def new_card(kind: str, **fields) -> dict:
