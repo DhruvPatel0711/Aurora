@@ -24,7 +24,7 @@
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
-- **What leaves your computer**: your messages, your pictures and the passages quoted from your files go to the model that answers (Groq or Google Gemini; local Ollama sends nothing). What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. Chats, boards, files and your profile stay in the local Postgres database; a daily dump goes to `backups/`.
+- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`.
 
 **Checked by** 156 backend tests, 336 frontend unit tests, 58 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check).
 
