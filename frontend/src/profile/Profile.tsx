@@ -11,7 +11,8 @@ import { ErrorNote } from '../ui/ErrorNote'
 import { SkeletonSwap } from '../ui/Skeleton'
 import { Slider } from '../ui/Slider'
 import { PALETTES, usePalette, useTheme, type Theme } from '../ui/theme'
-import { getProfile, saveProfile, type Profile as Data } from './api'
+import { getProfile, getUsage, saveProfile, type ModelUse, type Profile as Data } from './api'
+import { Usage } from './Usage'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { Account } from '../auth/Account'
@@ -221,9 +222,11 @@ function Devices() {
   const owner = useAuth((s) => s.me?.owner ?? true) // the phone switch and backups are for whoever runs this computer
   const [dev, setDev] = useState<{ lan: boolean; addresses: string[] } | null>(null)
   const [bk, setBk] = useState<{ count: number; last: string | null } | null>(null)
+  const [use, setUse] = useState<ModelUse[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
+    getUsage().then(setUse).catch((e) => setError(String(e)))
     if (!owner) return
     fetch('/api/devices').then((r) => r.json()).then(setDev).catch((e) => setError(String(e)))
     fetch('/api/backups').then((r) => r.json()).then(setBk).catch(() => {})
@@ -259,7 +262,10 @@ function Devices() {
       <Row label="What leaves this computer" help="Nothing else is sent to a model.">
         <p className="data-note">To answer you, the tutor sends these to an AI model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and what it knows about you from this page. What you say into the microphone goes to Groq to be written down. A local Ollama model sends nothing. Your chats, boards, files and this page are stored only on the computer running the tutor. Other accounts cannot see them, but whoever runs that computer can open its database and backups.</p>
       </Row>
-      {owner && <Row label="Backups" help="A copy of everything, all accounts included, made once a day while the app runs; the newest seven are kept.">
+      <Row label="Model use" help={`The last seven days, ${owner ? 'everyone together' : 'your own'}. Half of the calls were faster than the typical time; 5 in 100 were slower than the slow one.`}>
+        {use && <Usage rows={use} />}
+      </Row>
+      {owner && <Row label="Backups" help="A copy of everything, all accounts and uploaded files included, made once a day while the app runs; the newest seven are kept.">
         <p>{bk?.last ? `Last backup: ${new Date(bk.last).toLocaleString()} (${bk.count} kept)` : 'No daily backup yet.'}</p>
         <Button disabled={busy} aria-busy={busy} onClick={() => void backUp()}><HardDriveDownload size={14} aria-hidden="true" /> {busy ? 'Backing up…' : 'Back up now'}</Button>
       </Row>}

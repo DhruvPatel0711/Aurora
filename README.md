@@ -26,7 +26,7 @@
 - **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota, so each person gets 100 model requests an hour (`QUESTIONS_PER_HOUR` in `.env`). Anyone can download all their data as one zip.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **More than one server process.** The token count, failed logins, running answers and the queue of files to read are in Postgres, so a second backend shares them, and a file whose server stopped is read by another. Two backends on one computer were tested, not a load balancer.
-- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
+- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump, with a zip of the uploaded files, goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
 
 **Checked by** 217 backend tests, 344 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check, 60 labelled citations, planted instructions).
 
@@ -81,7 +81,7 @@ After an update, run `uv run alembic upgrade head` in `backend/` first. Then ope
 
 Two optional scripts for the database, both run in `backend/`:
 
-- `uv run python scripts/check_restore.py` restores the newest backup into a temporary, separate Postgres server, compares the row counts, and deletes it again. Uploaded files (`data/uploads/`) are not in the backups.
+- `uv run python scripts/check_restore.py` restores the newest backup into a temporary, separate Postgres server, compares the row counts, checks that every uploaded file is in the backup's zip, and deletes it again.
 - `uv run python scripts/limit_db_user.py` gives the app a database user that can read and write rows but cannot create, change or drop tables. It asks for the password of the `postgres` user. Migrations keep using the owner.
 
 To try the app with several people, `uv run python scripts/seed.py --users` (in `backend/`) makes `admin` (the first account, if nobody has claimed it), `anna` and `ben`. Their passwords are made up and saved in `.env` as `SEED_ADMIN_PASSWORD` and so on.

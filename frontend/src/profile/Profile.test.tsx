@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import axe from 'axe-core'
 import { Profile } from './Profile'
 import { band } from './api'
-import type { Profile as Data } from './api'
+import type { ModelUse, Profile as Data } from './api'
 
 const data: Data = {
   level_notes: 'new to programming',
@@ -16,6 +16,8 @@ const data: Data = {
   about: ['asks for a worked example first'],
 }
 
+let use: ModelUse[] = []
+
 function mockApi() {
   const calls: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -23,6 +25,8 @@ function mockApi() {
     if (init?.method === 'DELETE' && url.includes('/misconceptions/')) return { ok: true, json: async () => ({ ...data, misconceptions: [] }) }
     if (init?.method === 'DELETE') return { ok: true, json: async () => ({ ...data, topics: [] }) }
     if (init?.method === 'PUT' && url.endsWith('/api/profile')) return { ok: true, json: async () => JSON.parse(String(init.body)) && { ...data, ...JSON.parse(String(init.body)) } }
+    if (url === '/api/usage') return { ok: true, json: async () => use }
+    if (/devices|backups/.test(url)) return { ok: true, json: async () => ({ lan: false, addresses: [], count: 0, last: null }) }
     return { ok: true, json: async () => data }
   }))
   return calls
@@ -73,9 +77,23 @@ test('mastery bands use words, and every tab has no automatic accessibility viol
   mockApi()
   const { container } = render(<Profile />)
   await screen.findByLabelText('What should the tutor call you?')
-  for (const tab of ['Profile', 'Learning', 'Appearance', 'Voice']) {
+  for (const tab of ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data']) {
     open(tab)
     const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(r.violations.map((v) => `${tab} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
   }
+})
+
+test('model use: numbers per model, and no time for a model that never worked', async () => {
+  use = [
+    { model: 'openai/gpt-oss-120b', calls: 1200, failed: 3, tokens: 90500, typical_ms: 2440, slow_ms: 21800 },
+    { model: 'qwen3:4b', calls: 2, failed: 2, tokens: 0, typical_ms: null, slow_ms: null },
+  ]
+  mockApi()
+  render(<Profile />)
+  await screen.findByLabelText('What should the tutor call you?')
+  open('Devices and data')
+  expect(await screen.findByRole('row', { name: /^gpt-oss-120b/ })).toHaveTextContent('gpt-oss-120b1,20039' + '0,5002.4 s21.8 s')
+  expect(screen.getByRole('row', { name: /^qwen3:4b/ })).toHaveTextContent('qwen3:4b220––')
+  use = []
 })

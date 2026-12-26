@@ -1,13 +1,17 @@
 """The learner profile: read it, edit it, forget parts of it (everything the Tutor remembers)."""
 
 import uuid
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 
 from app import memory
 from app.db import Session
+from app.models import LlmCall
+from app.users import OWNER_ID, current_id
 
 router = APIRouter()
 
@@ -157,3 +161,47 @@ async def reflect(conversation_id: uuid.UUID, background: BackgroundTasks):
     """Ask the Memory keeper to read this conversation (safe to call twice)."""
     background.add_task(_reflect_quietly, conversation_id)
     return {"status": "scheduled"}
+
+
+class ModelUseOut(BaseModel):
+    model: str
+    calls: int
+    failed: int
+    tokens: int
+    typical_ms: int | None  # half of the calls that worked were faster than this
+    slow_ms: int | None  # and 95 in 100 were faster than this
+
+
+@router.get("/api/usage", response_model=list[ModelUseOut])
+async def usage():
+    """The last seven days of model calls, busiest model first: everyone's for the owner, who
+    pays for the quota; otherwise your own."""
+    worked = LlmCall.error.is_(None)
+
+    def under(part: float):
+        return func.percentile_cont(part).within_group(LlmCall.latency_ms).filter(worked)
+
+    calls = func.count()
+    query = (
+        select(
+            LlmCall.model,
+            calls.label("calls"),
+            func.count(LlmCall.error).label("failed"),
+            (
+                func.sum(func.coalesce(LlmCall.tokens_in, 0) + func.coalesce(LlmCall.tokens_out, 0))
+            ).label("tokens"),
+            under(0.5).label("typical_ms"),
+            under(0.95).label("slow_ms"),
+        )
+        .where(LlmCall.created_at > func.now() - timedelta(days=7))
+        .group_by(LlmCall.model)
+        .order_by(calls.desc(), LlmCall.model)
+    )
+    if (user := current_id()) != OWNER_ID:
+        query = query.where(LlmCall.user_id == user)
+    async with Session() as db:
+        rows = (await db.execute(query)).mappings().all()
+    whole = ("typical_ms", "slow_ms")
+    return [
+        {k: round(v) if k in whole and v is not None else v for k, v in row.items()} for row in rows
+    ]

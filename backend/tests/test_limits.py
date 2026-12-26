@@ -91,3 +91,38 @@ async def test_every_route_that_calls_a_model_is_counted(monkeypatch):
         text_file = await c.post("/api/documents", files={"file": ("a.txt", b"x", "text/plain")})
         assert text_file.status_code == 201
         await c.delete(f"/api/documents/{text_file.json()['id']}")
+
+
+async def test_the_usage_page_counts_your_own_calls_and_everyones_for_the_owner(monkeypatch):
+    from sqlalchemy import delete, null
+
+    from app import profile, users
+    from app.db import Session
+    from app.models import LlmCall
+
+    model = f"zz-{uuid.uuid4().hex[:8]}"
+    me = users.current_id()
+    calls = [(100, None), (300, None), (90_000, "TimeoutError")]
+    async with Session() as db:
+        for ms, error in calls:
+            db.add(
+                LlmCall(
+                    task="t", provider="groq", model=model, input=[], latency_ms=ms, error=error,
+                    tokens_in=None if error else 10, tokens_out=None if error else 5,
+                )
+            )  # fmt: skip
+        db.add(
+            LlmCall(user_id=null(), task="t", provider="groq", model=model, input=[], latency_ms=5)
+        )
+        await db.commit()
+    try:
+        [mine] = [r for r in await profile.usage() if r["model"] == model]
+        assert (mine["calls"], mine["failed"], mine["tokens"]) == (3, 1, 30)
+        assert (mine["typical_ms"], mine["slow_ms"]) == (200, 290)  # the failed one is left out
+        monkeypatch.setattr(profile, "OWNER_ID", me)
+        [all_of_them] = [r for r in await profile.usage() if r["model"] == model]
+        assert all_of_them["calls"] == 4
+    finally:
+        async with Session() as db:
+            await db.execute(delete(LlmCall).where(LlmCall.model == model))
+            await db.commit()

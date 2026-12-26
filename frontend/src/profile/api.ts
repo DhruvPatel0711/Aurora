@@ -33,3 +33,10 @@ export function reflectOn(conversationId: string, beacon = false): void {
 }
 
 export const band = (m: number) => (m >= 0.7 ? 'confident' : m >= 0.4 ? 'learning' : 'new or shaky')
+
+export type ModelUse = { model: string; calls: number; failed: number; tokens: number; typical_ms: number | null; slow_ms: number | null }
+export const getUsage = async (): Promise<ModelUse[]> => {
+  const r = await fetch('/api/usage')
+  if (!r.ok) throw new Error(`usage: ${r.status}`)
+  return r.json()
+}

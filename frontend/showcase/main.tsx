@@ -18,6 +18,7 @@ import { Chips } from '../src/ui/Chips'
 import { EmptyState } from '../src/ui/EmptyState'
 import { ErrorNote } from '../src/ui/ErrorNote'
 import { Account } from '../src/auth/Account'
+import { Usage } from '../src/profile/Usage'
 import { LoginForm } from '../src/auth/LoginForm'
 import { ExpandableTable } from '../src/ui/ExpandableTable'
 import { FileDrop, UploadRows, type Upload } from '../src/ui/FileDrop'
@@ -507,6 +508,11 @@ function Page() {
           <Demo n="32b" name="Scroll bar, secondary" use="Lists, menus, code and tables inside a page"><SecondaryScroll /></Demo>
           <Demo n={33} name="Log in" use="Any password but “letmein12” is refused here"><LoginForm onSubmit={sampleLogin} /></Demo>
           <Demo n="33b" name="Account" use="Log out, new password, delete" wide><Account username="sam" onLogOut={sampleOk} onChangePassword={sampleOk} onDelete={(p) => sampleLogin('login', 'sam', p)} /></Demo>
+          <Demo n="33c" name="Model use" use="Calls, failures, tokens and speed per model" wide><Usage rows={[
+            { model: 'openai/gpt-oss-120b', calls: 1284, failed: 31, tokens: 2145300, typical_ms: 2400, slow_ms: 21800 },
+            { model: 'gemini-3.5-flash', calls: 96, failed: 4, tokens: 188200, typical_ms: 3900, slow_ms: 12100 },
+            { model: 'qwen3:4b', calls: 2, failed: 2, tokens: 0, typical_ms: null, slow_ms: null },
+          ]} /></Demo>
         </div></section>
       </main>
       <Toaster />
