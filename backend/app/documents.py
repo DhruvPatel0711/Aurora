@@ -1,8 +1,11 @@
 """Document API: upload files or URLs, list, delete, and read a cited passage."""
 
+import asyncio
+import filecmp
 import shutil
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -46,8 +49,32 @@ class ChunkOut(BaseModel):
     text: str
 
 
+async def _already_here(stored: Path, kind: str) -> Document | None:
+    """This person's document with exactly these bytes. One with an error is not reused: adding
+    the file again is how it gets read again."""
+    async with Session() as db:
+        same_kind = list(
+            await db.scalars(
+                select(Document).where(
+                    Document.kind == kind,
+                    Document.status != "failed",
+                    Document.error.is_(None),
+                    Document.stored_path.is_not(None),
+                )
+            )
+        )
+    for doc in same_kind:
+        try:  # sizes are compared first, so other files are hardly read
+            if await asyncio.to_thread(filecmp.cmp, str(doc.stored_path), stored, False):
+                return doc
+        except OSError:
+            pass  # its file is gone: nothing to compare with
+    return None
+
+
 async def _store(file: UploadFile | None, url: str | None) -> Document:
-    """Save an upload or link as a new Document row (not yet attached to any conversation)."""
+    """Save an upload or link as a new Document row (not yet attached to any conversation).
+    A file that is already in the library is not stored or read a second time."""
     if (file is None) == (not url):
         raise HTTPException(422, "send exactly one of: file, url")
     doc_id = uuid.uuid4()
@@ -69,8 +96,6 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
                 f"{ext} files cannot be read. It reads documents (PDF, Word, slides, "
                 "spreadsheets, text, web pages, e-books), pictures, audio and video.",
             )
-        if kind == "image":  # a vision model describes it; every other kind is read here
-            await count_request()
         folder = UPLOAD_DIR / str(doc_id)
         folder.mkdir(parents=True, exist_ok=True)
         # Stored under a generated name; the client's file name is never used as a path.
@@ -84,6 +109,15 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
                     shutil.rmtree(folder, ignore_errors=True)
                     raise HTTPException(413, "file larger than 50 MB")
                 out.write(chunk)
+        if same := await _already_here(stored, kind):
+            shutil.rmtree(folder, ignore_errors=True)
+            return same
+        if kind == "image":  # a vision model describes it; every other kind is read here
+            try:
+                await count_request()
+            except HTTPException:
+                shutil.rmtree(folder, ignore_errors=True)
+                raise
         doc = Document(
             id=doc_id, kind=kind, title=name[:300], source=name[:1000], stored_path=str(stored)
         )
@@ -138,8 +172,9 @@ async def add_material(
         await _require_conversation(db, conversation_id)
     doc = await _store(file, url)
     async with Session() as db:
-        db.add(ConversationDocument(conversation_id=conversation_id, document_id=doc.id))
-        await db.commit()
+        if await db.get(ConversationDocument, (conversation_id, doc.id)) is None:
+            db.add(ConversationDocument(conversation_id=conversation_id, document_id=doc.id))
+            await db.commit()
     return doc
 
 

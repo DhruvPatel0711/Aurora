@@ -75,3 +75,39 @@ async def test_library_lists_every_material_with_the_chats_using_it(client):
             if conv:
                 await db.delete(conv)
                 await db.commit()
+
+
+async def test_the_same_file_is_kept_once_unless_it_could_not_be_read(client):
+    from app.documents import UPLOAD_DIR
+    from app.models import Document
+
+    async def send(name: str, content: bytes, chat: str | None = None):
+        url = f"/api/conversations/{chat}/documents" if chat else "/api/documents"
+        r = await client.post(url, files={"file": (name, content, "text/plain")})
+        assert r.status_code == 201
+        return r.json()["id"]
+
+    chat = (await client.post("/api/conversations")).json()["id"]
+    first = await send("a.txt", b"the same words")
+    made = [first]
+    try:
+        folders = len(list(UPLOAD_DIR.iterdir()))
+        assert await send("renamed.txt", b"the same words", chat) == first
+        assert await send("renamed.txt", b"the same words", chat) == first  # already in this chat
+        assert len(list(UPLOAD_DIR.iterdir())) == folders  # nothing left behind
+        listed = (await client.get(f"/api/conversations/{chat}/documents")).json()
+        assert [d["id"] for d in listed] == [first]
+        made.append(await send("b.txt", b"the same worlds"))
+        assert made[1] != first  # same size, other words
+        async with Session() as db:
+            doc = await db.get(Document, uuid.UUID(first))
+            doc.error = "Not read, because they are pictures without readable text: page 2."
+            await db.commit()
+        made.append(await send("a.txt", b"the same words"))
+        assert made[2] != first  # adding it again is how a page gets read again
+    finally:
+        for doc_id in made:
+            await client.delete(f"/api/documents/{doc_id}")
+        async with Session() as db:
+            await db.delete(await db.get(Conversation, uuid.UUID(chat)))
+            await db.commit()
