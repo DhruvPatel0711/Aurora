@@ -74,3 +74,14 @@ Each pair was measured in one sitting on 26 December 2026, with the fixes above 
 | 6 | GET /api/conversations p95 (later) | 81.8 ms (29.9 to 85.7) | 36.7 ms (27.8 to 41.9) | Yes |
 
 Fix 6 shows only with a year of data; at today's size nothing changes. It covers what is loaded at start-up. SymPy and the voice model load later, and with SymPy and the voice library loaded a full collection takes about 21 ms again (108 ms without the fix, about 0 ms right after start).
+| 2 | Save a board, 1 visual changed (now) | 223.3 ms (207.6 to 242.1) | 103.8 ms (97.4 to 110.5) | Yes |
+| 2 | Save a board, 4 visuals changed (now) | 821.2 ms (791.6 to 863.7) | 406.7 ms (387.1 to 416.8) | Yes |
+| 3 | Home page LCP, second visit | 180 ms (160 to 224) | 116 ms (104 to 124) | Yes |
+| 3 | Home page LCP, empty cache | 352 ms (276 to 364) | 280 ms (272 to 304) | Within the spread |
+
+Fixes 2 and 3 were measured against the original commit, and the script grew from 1,635 to 1,687 KB. Of three pairs, only this one had steady numbers for operations the fix does not touch. The other two ran while something else slowed the computer, so they are not used.
+
+Not decided yet, being measured again:
+
+- Fix 5: start 17.5 s to 5.2 s, but 17.5 s does not match the 7.4 s baseline.
+- Fix 7: the board list did not get faster (p50 20.7 to 23.1 ms, later); the visual list went from 18.3 to 15.4 ms.

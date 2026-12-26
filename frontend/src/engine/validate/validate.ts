@@ -2,11 +2,10 @@
 //   1. structure: the JSON Schema (Ajv)          -> code SCHEMA / JSON_PARSE / UNSUPPORTED_VERSION
 //   2. meaning: ids, references, formulas, ranges -> the other codes below
 // Every issue says where (path), what, and how to fix it, so an AI repair step can act on it.
-import Ajv2020 from 'ajv/dist/2020'
 import type { ErrorObject } from 'ajv'
 import { CONSTANTS, dependencies, ExprError, parse } from '../expr/expr'
 import { listsFor } from '../trace/trace'
-import schema from '../schema/scene.schema.json'
+import checkSchema from '../schema/check.generated.js'
 import type { Scene, Variable } from '../schema/types.generated'
 
 export type IssueCode =
@@ -50,9 +49,6 @@ export const QUEUE_OUTPUTS = [
 export function roleOf(v: Variable): 'input' | 'derived' | 'output' {
   return v.role ?? (v.expression !== undefined ? 'derived' : 'input')
 }
-
-const ajv = new Ajv2020({ allErrors: true, discriminator: true, strict: true, strictTypes: false })
-const checkSchema = ajv.compile(schema)
 
 const dotted = (pointer: string) =>
   pointer.replace(/\/(\d+)/g, '[$1]').replace(/\//g, '.').replace(/^\./, '') || '(scene)'
