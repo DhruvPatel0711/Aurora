@@ -57,3 +57,15 @@ Looked at and not proposed:
 
 - The ownership filter (`users.py`, `only_mine`) is 0.079 of 2.7 s. It keeps people's data apart; leave it alone.
 - Splitting the 1.6 MB script by page: on this computer the download is quick, and the profile points at the schema and Markdown first. Measure again after 2 and 4.
+
+## Results, one fix at a time
+
+Each pair was measured in one sitting on 26 December 2026, with the fixes above it already in place. The computer was slower than during the baseline, so compare the numbers within a pair only.
+
+| Fix | Operation | Before | After | Kept |
+|---|---|---|---|---|
+| 1 | Log in | 1,710 ms (1,547 to 1,889) | 367 ms (344 to 511) | Yes |
+| 4 | Slowest key to paint, 40 messages | 120 ms (112 to 128) | 32 ms (24 to 32) | Yes |
+| 4 | Slowest key to paint, 8 messages | 56 ms (48 to 64) | 24 ms (24 to 32) | Yes |
+| 4 | Page work per arriving token, 40 messages | 137 ms (133 to 139) | 85 ms (80 to 93) | Yes |
+| 4 | Page work per arriving token, 8 messages | 89 ms (85 to 90) | 76 ms (71 to 82) | Yes |

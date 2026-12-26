@@ -1,5 +1,6 @@
 import 'highlight.js/styles/github.css'
 import 'katex/dist/katex.min.css'
+import { memo } from 'react'
 import ReactMarkdown from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeKatex from 'rehype-katex'
@@ -11,7 +12,8 @@ import type { Source } from './socket'
 
 type Props = { text: string; sources?: Source[] | null; onCite?: (source: Source) => void }
 
-export function Markdown({ text, sources, onCite }: Props) {
+/** Kept as it is while its text stays the same: drawing it is slow, and a chat redraws on every key and token. */
+export const Markdown = memo(function Markdown({ text, sources, onCite }: Props) {
   const count = sources?.length ?? 0
   return (
     <ReactMarkdown
@@ -54,4 +56,4 @@ export function Markdown({ text, sources, onCite }: Props) {
       {linkCitations(normalizeMath(text), count)}
     </ReactMarkdown>
   )
-}
+})
