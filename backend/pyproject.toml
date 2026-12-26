@@ -27,7 +27,7 @@ dependencies = [
     "nvidia-cuda-runtime==13.5.37",
     "nvidia-cudnn-cu13==9.29.0.40",
     "nvidia-cufft==12.5.0.14",
-    "nvidia-curand==10.4.5.25",
+    "nvidia-curand==10.4.5.76",
     "nvidia-nvjitlink==13.5.37",
     "onnxruntime-gpu>=1.32.0",
     "openpyxl>=3.1.5",
