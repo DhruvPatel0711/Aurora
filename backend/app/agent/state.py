@@ -14,6 +14,7 @@ class TutorState(TypedDict):
     steps: int  # tool calls used this turn
     materials: list[str]  # the learner's ready documents, with the topics each covers
     document_ids: list[str]  # the materials THIS conversation may use (others are off limits)
+    wishes: str  # what the learner set themselves: name, answer style, language, ratings
     profile: str  # what the Tutor knows about the learner (editable on the profile page)
     conversation_id: str | None
     hint: str | None  # set when the question closely matches the learner's materials

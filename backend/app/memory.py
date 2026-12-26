@@ -150,8 +150,8 @@ STYLES = {
 }
 
 
-def summary(profile: LearnerProfile) -> str:
-    """A short text for the Tutor's instructions; empty when nothing is known."""
+def wishes(profile: LearnerProfile) -> str:
+    """What only the learner can set, on the profile page: the Tutor follows these lines."""
     lines: list[str] = []
     if (profile.name or "").strip():
         lines.append(f"Call the learner: {profile.name.strip()}")
@@ -159,6 +159,13 @@ def summary(profile: LearnerProfile) -> str:
         lines.append(f"Answer style: {STYLES[profile.style]}")
     if (profile.language or "").strip():
         lines.append(f"Answer in: {profile.language.strip()}")
+    return "\n".join(lines)
+
+
+def notes(profile: LearnerProfile) -> str:
+    """What the memory keeper wrote too. It reads chats, so an order hidden in a file could reach
+    these lines: the Tutor gets them as information, never as instructions."""
+    lines: list[str] = []
     if (profile.about or "").strip():
         lines.append("How they learn: " + " ".join(profile.about.split("\n")))
     if (profile.level_notes or "").strip():
@@ -181,6 +188,11 @@ def summary(profile: LearnerProfile) -> str:
     if profile.interests:
         lines.append("Interests (use for examples): " + ", ".join(profile.interests[-6:]))
     return "\n".join(lines)
+
+
+def summary(profile: LearnerProfile) -> str:
+    """Everything known, as a short text; empty when nothing is."""
+    return "\n".join(part for part in (wishes(profile), notes(profile)) if part)
 
 
 RATINGS_READ = 10  # only the newest ratings count, so good answers push old complaints out
@@ -209,7 +221,8 @@ def feedback_note(ratings: list[dict]) -> str:
     )
 
 
-async def profile_summary() -> str:
+async def for_tutor() -> tuple[str, str]:
+    """(what to follow, what to know)."""
     async with Session() as db:
         ratings = await db.scalars(
             select(Message.feedback)
@@ -217,8 +230,13 @@ async def profile_summary() -> str:
             .order_by(Message.created_at.desc())
             .limit(RATINGS_READ)
         )
-        lines = [summary(await get_profile(db)), feedback_note(list(ratings))]
-        return "\n".join(line for line in lines if line)
+        profile = await get_profile(db)
+        follow = [wishes(profile), feedback_note(list(ratings))]
+        return "\n".join(line for line in follow if line), notes(profile)
+
+
+async def profile_summary() -> str:
+    return "\n".join(part for part in await for_tutor() if part)
 
 
 async def record_quiz(

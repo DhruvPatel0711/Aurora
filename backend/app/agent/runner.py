@@ -81,7 +81,7 @@ MATCH_DISTANCE = 0.35  # cosine distance; measured: covered questions 0.20-0.34,
 
 
 async def materials_hint(question: str, only: list[uuid.UUID]) -> str | None:
-    """If the question closely matches something the learner uploaded, say where.
+    """If the question closely matches something the learner uploaded, say so.
 
     Models sometimes answer from memory even though the learner's own notes cover the
     question. This costs one local embedding and tells the Tutor to look first.
@@ -94,8 +94,7 @@ async def materials_hint(question: str, only: list[uuid.UUID]) -> str | None:
     async with Session() as db:
         row = (
             await db.execute(
-                select(Document.title, Chunk.heading_path, distance.label("d"))
-                .join(Document, Document.id == Chunk.document_id)
+                select(distance.label("d"))
                 .where(Chunk.document_id.in_(only))
                 .order_by(distance)
                 .limit(1)
@@ -103,11 +102,10 @@ async def materials_hint(question: str, only: list[uuid.UUID]) -> str | None:
         ).first()
     if row is None or row.d > MATCH_DISTANCE:
         return None
-    where = " > ".join(x for x in (row.title, row.heading_path.split(" > ")[-1]) if x)
+    # which section is not said: a title is the file's words, and this is an instruction
     return (
-        "The learner's materials appear to cover this question "
-        f"(closest section: {where}). Call search_materials first, then answer from the "
-        "passages and cite them."
+        "The learner's materials appear to cover this question. Call search_materials first, "
+        "then answer from the passages and cite them."
     )
 
 
@@ -152,13 +150,15 @@ async def run_turn(
         # materials picked for this message narrow the search to them; otherwise all of the chat's
         allowed = focus or await conversation_documents(conversation_id)
         materials = await ready_materials(allowed) if allowed else []
+        wishes, notes = await memory.for_tutor()
         turn_input = {
             "messages": turn,
             "sources": [],
             "steps": 0,
             "materials": materials,
             "document_ids": [str(d) for d in allowed],
-            "profile": await memory.profile_summary(),
+            "wishes": wishes,
+            "profile": notes,
             "conversation_id": str(conversation_id),
             "hint": await materials_hint(content, allowed) if materials else None,
             "board": board,
