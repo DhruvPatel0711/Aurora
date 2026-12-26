@@ -48,7 +48,7 @@ jobs:
       - name: Build the scene checker and the share templates
         working-directory: frontend
         run: npm ci && npm run build:validator && npm run build:share
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Install Tesseract, which reads scanned PDF pages
