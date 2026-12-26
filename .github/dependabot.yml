@@ -1,0 +1,19 @@
+# Weekly pull requests for new versions, small updates together. Nothing is merged by itself.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      small: { update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directories: [/frontend, /mcp]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      small: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
