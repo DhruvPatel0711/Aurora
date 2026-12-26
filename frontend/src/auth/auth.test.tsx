@@ -54,6 +54,7 @@ test('deleting the account asks for the password first', async () => {
   const onDelete = vi.fn(async () => 'That is not your password.')
   const none = async () => null
   render(<Account username="sam" onLogOut={none} onChangePassword={none} onDelete={onDelete} />)
+  expect(screen.getByRole('link', { name: 'Download my data' })).toHaveAttribute('href', '/api/auth/export')
   fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
   expect(onDelete).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText('Your password'), { target: { value: 'guess' } })

@@ -1,4 +1,4 @@
-import { LogOut, Trash2 } from 'lucide-react'
+import { Download, LogOut, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Dialog'
@@ -44,6 +44,10 @@ export function Account({ username, onLogOut, onChangePassword, onDelete }: Prop
           <Button type="submit" loading={busy === 'change'}>Change password</Button>
           {changed && <span className="ok-note" role="status">Password changed.</span>}
         </form>
+      </div>
+      <div className="setting">
+        <div className="setting-label"><span>Download my data</span><p className="hint">One zip with your chats, boards, profile and files. It is not locked, so keep it somewhere private.</p></div>
+        <div className="setting-control"><a className="au-btn outline md" href="/api/auth/export" download><Download size={16} aria-hidden="true" />Download my data</a></div>
       </div>
       <div className="setting">
         <div className="setting-label"><span>Delete account</span><p className="hint">Deletes your chats, boards, files and everything the tutor knows about you.</p></div>

@@ -1,8 +1,10 @@
 """Accounts: who gets in, and that nobody reaches another person's data."""
 
 import asyncio
+import io
 import json
 import uuid
+import zipfile
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
@@ -11,11 +13,12 @@ import psycopg
 import pytest
 from sqlalchemy import select
 
-from app import auth, users
+from app import account_export, auth, users
 from app.config import settings
 from app.db import Session
 from app.main import app
 from app.models import (
+    Base,
     Board,
     BoardSnapshot,
     Chunk,
@@ -23,6 +26,8 @@ from app.models import (
     ConversationDocument,
     Document,
     Flashcard,
+    LearnerProfile,
+    LlmCall,
     LoginSession,
     Message,
     Observation,
@@ -405,6 +410,51 @@ async def test_a_file_the_tutor_made_opens_only_for_its_user(anna, ben, monkeypa
     assert (await anna.c.get(old)).status_code == 404
     monkeypatch.setattr("app.cards.OWNER_ID", anna.id)
     assert (await anna.c.get(old)).text == "hello"
+
+
+async def test_the_export_has_everything_of_one_person_and_nothing_of_another(
+    anna, ben, monkeypatch, tmp_path
+):
+    from app import documents, skills
+
+    monkeypatch.setattr(documents, "UPLOAD_DIR", tmp_path / "up")
+    monkeypatch.setattr(skills, "EXPORTS_DIR", tmp_path / "ex")
+    for folder, name in (
+        (tmp_path / "up" / str(anna.file), "original.txt"),
+        (skills.exports_dir(anna.id) / ("a" * 12), "x.txt"),
+    ):
+        folder.mkdir(parents=True)
+        (folder / name).write_text("annasecret file")
+    call = {"task": "t", "provider": "p", "model": "m", "input": "annasecret", "latency_ms": 1}
+    async with Session() as db:
+        db.add(LlmCall(user_id=anna.id, **call))
+        await db.commit()
+
+    async def export(who):
+        r = await who.get("/api/auth/export")
+        assert r.status_code == 200 and int(r.headers["content-length"]) == len(r.content)
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        return {n: z.read(n).decode() for n in z.namelist()}
+
+    hers, his = await export(anna.c), await export(ben)
+    for model in account_export.TABLES:
+        if model is not LearnerProfile:
+            assert json.loads(hers[f"data/{model.__tablename__}.json"]), model
+        assert len(json.loads(his[f"data/{model.__tablename__}.json"])) <= (
+            model is LearnerProfile
+        ), model
+    assert sum(text == "annasecret file" for text in hers.values()) == 2
+    for secret in (str(anna.id), "annasecret", "anna scene"):
+        assert not any(secret in text for text in his.values())
+    async with Session() as db:
+        stored = (await db.get(User, anna.id)).password_hash
+    assert not any(stored in text or "embedding" in text for text in hers.values())
+
+
+def test_a_new_table_is_exported_or_left_out_on_purpose():
+    exported = {model.__tablename__ for model in account_export.TABLES}
+    left_out = {"users", "login_sessions", "login_tries", "token_spend", "model_use"}
+    assert exported | left_out == set(Base.metadata.tables)
 
 
 async def test_only_the_owner_reaches_this_computer(anna, monkeypatch, read_file):

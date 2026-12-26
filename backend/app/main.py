@@ -7,6 +7,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from app import logs
+from app.account_export import router as account_export_router
 from app.agent.graph import build_graph
 from app.auth import router as auth_router
 from app.auth import signed_in_only
@@ -64,6 +65,7 @@ app = FastAPI(title="Aurora", lifespan=lifespan)
 app.middleware("http")(signed_in_only)
 app.middleware("http")(same_machine_only)  # added last, so it runs first
 app.include_router(auth_router)
+app.include_router(account_export_router)
 app.include_router(chat_router)
 app.include_router(cards_router)
 app.include_router(boards_router)
