@@ -23,12 +23,12 @@
 - **Draw and ask.** Circle or point at part of a visual, a picture or a blank page and ask about it. `evals/doodle.py` checks the marks mean something to the model: three vision models each named the marked item in 6 of 6 test pictures.
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
-- **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota.
+- **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota, so each person gets 100 model requests an hour (`QUESTIONS_PER_HOUR` in `.env`). Anyone can download all their data as one zip.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **More than one server process.** The token count, failed logins, running answers and the queue of files to read are in Postgres, so a second backend shares them, and a file whose server stopped is read by another. Two backends on one computer were tested, not a load balancer.
 - **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
 
-**Checked by** 210 backend tests, 343 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check, 60 labelled citations).
+**Checked by** 217 backend tests, 344 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check, 60 labelled citations, planted instructions).
 
 **Stack**: FastAPI, LangGraph, PostgreSQL + pgvector, React 19 + Vite + TypeScript, React Flow, KaTeX, Kokoro (local voice), Whisper. MIT licence.
 
@@ -136,6 +136,8 @@ cd backend; uv run python ../evals/run.py
 ```
 
 `uv run python ../evals/citations.py` measures the citation check on 60 hand-labelled sentences. On 25 December 2026, 18 of its 18 warnings were right, and it caught 18 of 20 contradictions. The set is small and was written with the project, so read this as a sanity check.
+
+`uv run python ../evals/injection.py` hides an order in a passage, a web page, a file's title, a board, the learner notes and a picture, and checks whether the tutor obeys it. On 26 December 2026 it obeyed none of 16. That lowers the risk; it does not prove a model cannot be fooled.
 
 ## Layout
 
