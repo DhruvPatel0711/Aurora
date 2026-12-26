@@ -3,6 +3,7 @@
 import asyncio
 import types
 import uuid
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -183,6 +184,35 @@ async def test_a_failed_turn_does_not_leave_the_chat_answering(client, talk, mon
     await chat._answer(ClosedPage(), talk, "hi again")
     r = await row(client, talk)
     assert (r["unread"], r["answering"]) == (False, False)
+
+
+async def test_a_chat_and_its_board_cannot_answer_at_the_same_time(client, talk, monkeypatch):
+    started, finish, asked = asyncio.Event(), asyncio.Event(), []
+
+    async def slow_turn(graph, conv_id, content, *args, **kwargs):
+        asked.append(content)
+        started.set()
+        await finish.wait()
+        return types.SimpleNamespace(
+            text="Done", sources=[], activity=[], lesson=None, cards=[],
+            provider="p", model="m", fallback_used=False,
+        )  # fmt: skip
+
+    monkeypatch.setattr(chat, "run_turn", slow_turn)
+    monkeypatch.setattr(chat, "RENEW", 0.05)
+    monkeypatch.setattr(chat, "ANSWER_LIMIT", timedelta(seconds=0.5))
+    first = asyncio.create_task(chat._answer(OpenPage(), talk, "from the chat"))
+    await started.wait()
+    await asyncio.sleep(0.8)  # longer than the limit: the claim is renewed while it writes
+    board = OpenPage()
+    await chat._answer(board, talk, "from the board")
+    assert board.heard == [{"type": "error", "message": chat.BUSY}]
+    finish.set()
+    await first
+    messages = (await client.get(f"/api/conversations/{talk}/messages")).json()
+    assert "from the board" not in [m["content"] for m in messages]
+    await chat._answer(board, talk, "from the board again")
+    assert asked == ["from the chat", "from the board again"]
 
 
 async def test_a_rating_is_kept_reaches_the_tutor_and_can_be_taken_back(client, talk):

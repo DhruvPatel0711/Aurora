@@ -31,7 +31,12 @@ IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 HISTORY_MESSAGES = 30  # shortcut: last N messages only; summarise older history in M6
 
 
-ANSWER_LIMIT = timedelta(minutes=15)  # after a crash a chat stops looking busy by itself
+ANSWER_LIMIT = timedelta(minutes=1)  # renewed while answering; after a crash the chat frees itself
+RENEW = 20  # seconds between renewals
+BUSY = (
+    "The tutor is still answering in this conversation, maybe in another tab or on its board. "
+    "Wait for that answer, then ask again."
+)
 
 
 class ConversationOut(BaseModel):
@@ -281,7 +286,16 @@ async def _answer(
     stop: asyncio.Event | None = None,
 ) -> None:
     async with Session() as db:
-        conv = await db.get(Conversation, conversation_id) if conversation_id else None
+        # locked: a chat and its board share one memory, so two questions at once would mix there
+        conv = (
+            await db.get(Conversation, conversation_id, with_for_update=True)
+            if conversation_id
+            else None
+        )
+        now = datetime.now(UTC)
+        if conv and conv.answering_until and conv.answering_until > now:
+            await _tell(ws, {"type": "error", "message": BUSY})
+            return
         if conv is None:
             conv = Conversation(title=content[:80])
             db.add(conv)
@@ -289,6 +303,7 @@ async def _answer(
             conv.langgraph_thread_id = str(conv.id)
         if conv.title == "New chat":  # made empty so materials could be added first
             conv.title = content[:80]
+        conv.answering_until = now + ANSWER_LIMIT
         db.add(Message(conversation=conv, role="user", content=content, images=images or None))
         picked = list(await db.scalars(select(Document.id).where(Document.id.in_(documents or []))))
         for did in picked:  # a material picked for a message joins the chat's materials
@@ -304,12 +319,20 @@ async def _answer(
             )
         )[::-1]
         conv_id = conv.id
-    await _set_answering(conv_id, datetime.now(UTC) + ANSWER_LIMIT)
+    renewing = asyncio.create_task(_stay_answering(conv_id))
     try:
         done = await _write_answer(ws, conv_id, content, rows, images, board, picked, stop)
     finally:
+        renewing.cancel()
+        await asyncio.gather(renewing, return_exceptions=True)
         await _set_answering(conv_id, None)
     await _tell(ws, done)
+
+
+async def _stay_answering(conv_id: uuid.UUID) -> None:
+    while True:
+        await asyncio.sleep(RENEW)
+        await _set_answering(conv_id, datetime.now(UTC) + ANSWER_LIMIT)
 
 
 async def _set_answering(conv_id: uuid.UUID, until: datetime | None) -> None:
