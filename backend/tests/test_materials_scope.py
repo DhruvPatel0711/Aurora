@@ -87,23 +87,25 @@ async def test_the_same_file_is_kept_once_unless_it_could_not_be_read(client):
         assert r.status_code == 201
         return r.json()["id"]
 
+    words = f"the same words {uuid.uuid4()}".encode()
     chat = (await client.post("/api/conversations")).json()["id"]
-    first = await send("a.txt", b"the same words")
+    first = await send("a.txt", words)
     made = [first]
     try:
-        folders = len(list(UPLOAD_DIR.iterdir()))
-        assert await send("renamed.txt", b"the same words", chat) == first
-        assert await send("renamed.txt", b"the same words", chat) == first  # already in this chat
-        assert len(list(UPLOAD_DIR.iterdir())) == folders  # nothing left behind
+        assert await send("renamed.txt", words, chat) == first
+        assert await send("renamed.txt", words, chat) == first  # already in this chat
+        # nothing left behind; only this file is looked for, as other test runs use the folder too
+        kept = [f.parent.name for f in UPLOAD_DIR.glob("*/*.txt") if f.read_bytes() == words]
+        assert kept == [first]
         listed = (await client.get(f"/api/conversations/{chat}/documents")).json()
         assert [d["id"] for d in listed] == [first]
-        made.append(await send("b.txt", b"the same worlds"))
+        made.append(await send("b.txt", words[::-1]))
         assert made[1] != first  # same size, other words
         async with Session() as db:
             doc = await db.get(Document, uuid.UUID(first))
             doc.error = "Not read, because they are pictures without readable text: page 2."
             await db.commit()
-        made.append(await send("a.txt", b"the same words"))
+        made.append(await send("a.txt", words))
         assert made[2] != first  # adding it again is how a page gets read again
     finally:
         for doc_id in made:
