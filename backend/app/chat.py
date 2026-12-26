@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import exists, func, select, update
 from starlette.websockets import WebSocketState
 
-from app import board_context
+from app import board_context, limits
 from app.agent.runner import run_turn
 from app.auth import session_user
 from app.board_doc import check
@@ -211,6 +211,9 @@ async def chat_socket(ws: WebSocket):
                     continue
                 await ws.send_json({"type": "board_context", "seen": board["seen"]})
             conversation_id = uuid.UUID(board["conversation_id"]) if board else msg.conversation_id
+            if message := await limits.wait_needed():
+                await ws.send_json({"type": "error", "message": message})
+                continue
             await _answer(ws, conversation_id, content, images, board, msg.documents, stop)
             if ws.application_state != WebSocketState.CONNECTED:
                 return  # the page closed while the answer was being written

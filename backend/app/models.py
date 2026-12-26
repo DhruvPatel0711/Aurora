@@ -57,6 +57,18 @@ class TokenSpend(Base):
     at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
 
 
+class ModelUse(Base):
+    """One request that calls a model, counted per person for an hour (limits.py)."""
+
+    __tablename__ = "model_use"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
+
+
 class LoginSession(Base):
     """One logged-in browser. The cookie holds the token; only its hash is kept here."""
 

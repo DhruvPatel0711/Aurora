@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from app.config import ROOT
 from app.db import Session
+from app.limits import count_request
 from app.models import Chunk, Conversation, ConversationDocument, Document
 from app.rag.parse import kind_for
 
@@ -68,6 +69,8 @@ async def _store(file: UploadFile | None, url: str | None) -> Document:
                 f"{ext} files cannot be read. It reads documents (PDF, Word, slides, "
                 "spreadsheets, text, web pages, e-books), pictures, audio and video.",
             )
+        if kind == "image":  # a vision model describes it; every other kind is read here
+            await count_request()
         folder = UPLOAD_DIR / str(doc_id)
         folder.mkdir(parents=True, exist_ok=True)
         # Stored under a generated name; the client's file name is never used as a path.

@@ -15,6 +15,7 @@ from app import memory
 from app.agent import assessor
 from app.db import Session
 from app.exports import FORMATS, render
+from app.limits import count_request
 from app.llm import complete_structured
 from app.mathsolve import same_answer
 from app.models import Message
@@ -147,6 +148,7 @@ class ShortIn(BaseModel):
 
 @router.post("/api/cards/grade-short")
 async def grade_short(body: ShortIn):
+    await count_request()
     grade = await assessor.grade_answer(body.question, body.key_points, body.answer)
     try:
         await memory.record_quiz(
@@ -176,6 +178,7 @@ class SetGrades(BaseModel):
 @router.post("/api/cards/grade-set")
 async def grade_set(body: SetGradeIn):
     """The written answers of a quiz, graded together in one call when the learner submits."""
+    await count_request()
     text, digest = load_prompt("assessor_grade_set")
     prompt = "\n\n".join(
         f"Answer {i + 1}\nQuestion: {a.question}\nKey points: {'; '.join(a.key_points)}\n"

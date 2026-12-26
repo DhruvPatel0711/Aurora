@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # The user that owns the tables, for migrations only (scripts/limit_db_user.py sets it). Empty:
     # database_url owns them.
     database_owner_url: str = ""
+    # Per person: questions, graded answers, recordings and uploaded pictures. 0 means no limit.
+    questions_per_hour: int = 100
     groq_api_key: str = ""
     gemini_api_key: str = ""
     ollama_base_url: str = "http://localhost:11434"

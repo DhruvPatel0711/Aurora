@@ -4,6 +4,7 @@ import httpx
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.config import settings
+from app.limits import count_request
 
 router = APIRouter()
 
@@ -48,4 +49,5 @@ async def transcribe_audio(file: UploadFile = File(...)) -> dict:
         raise HTTPException(413, "That recording is too long.")
     if not audio:
         raise HTTPException(400, "The recording is empty.")
+    await count_request()
     return {"text": await transcribe(audio, file.filename or "speech.webm", kind)}
