@@ -1,6 +1,7 @@
 """Accounts: who gets in, and that nobody reaches another person's data."""
 
 import asyncio
+import hashlib
 import io
 import json
 import uuid
@@ -51,6 +52,14 @@ def no_waiting_between_tests():
     forget_tries()
     yield
     forget_tries()
+
+
+def test_a_password_saved_by_hashlib_still_works():
+    """Accounts made before `cryptography` did the hashing keep their passwords."""
+    salt = b"0123456789abcdef"
+    old = hashlib.scrypt(b"p\xc3\xa4ss", salt=salt, n=2**15, r=8, p=3, maxmem=2**26).hex()
+    assert auth.password_matches("p\u00e4ss", f"{salt.hex()}${old}")
+    assert not auth.password_matches("pass", f"{salt.hex()}${old}")
 
 
 @pytest.fixture
