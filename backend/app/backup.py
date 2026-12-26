@@ -1,8 +1,9 @@
 """A daily copy of the database, taken by the app itself while it runs.
 
 `pg_dump` writes a compressed dump to `backups/` (git-ignored) when the newest one is more than
-a day old; the seven newest are kept. Restore with
-`pg_restore --clean --if-exists -d tutor backups/<file>.dump`.
+a day old, with the uploaded and exported files in a zip of the same name; the seven newest are
+kept. Restore with `pg_restore --clean --if-exists -d tutor backups/<name>.dump`, then unpack
+`backups/<name>-files.zip` into `data/`.
 """
 
 import asyncio
@@ -11,7 +12,9 @@ import os
 import shutil
 import subprocess
 import time
+import zipfile
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from sqlalchemy import func, select
@@ -21,12 +24,35 @@ from app.db import engine
 
 log = logging.getLogger(__name__)
 DIR = ROOT / "backups"
+DATA = ROOT / "data"
+FILES = ("uploads", "exports")  # the folders of DATA that hold people's files
 KEEP = 7
 DAY = 24 * 3600
 
 
 def _dumps():
     return sorted(DIR.glob("tutor-2*.dump"), key=lambda p: p.stat().st_mtime)  # daily ones only
+
+
+def files_of(dump: Path) -> Path:
+    """The zip that belongs to a dump."""
+    return dump.with_name(f"{dump.stem}-files.zip")
+
+
+def _zip_files(target: Path) -> None:
+    part = target.with_suffix(".part")  # a half-written zip must never look like a backup
+    try:
+        with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+            for folder in FILES:
+                for path in (DATA / folder).rglob("*"):
+                    try:
+                        if path.is_file():
+                            z.write(path, path.relative_to(DATA))
+                    except FileNotFoundError:
+                        pass  # deleted by its owner a moment ago
+        part.replace(target)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 async def backup_once(force: bool = False) -> str | None:
@@ -52,8 +78,13 @@ async def backup_once(force: bool = False) -> str | None:
         target.unlink(missing_ok=True)
         log.warning("daily backup failed: %s", proc.stderr.decode(errors="replace")[:300])
         return None
+    try:  # after the dump, so every file the dump knows about is in the zip
+        await asyncio.to_thread(_zip_files, files_of(target))
+    except OSError:  # the dump is still worth keeping
+        log.exception("the files could not be backed up")
     for old in _dumps()[:-KEEP]:
         old.unlink(missing_ok=True)
+        files_of(old).unlink(missing_ok=True)
     log.info("daily backup written", extra={"file": target.name})
     return target.name
 

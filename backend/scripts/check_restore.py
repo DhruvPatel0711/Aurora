@@ -3,7 +3,8 @@
     uv run python scripts/check_restore.py [backups/FILE.dump]     # from backend/; default: newest
 
 It makes an empty, separate Postgres server in a temporary folder, restores the dump into it,
-runs one search of each kind, counts every table beside the real one, and deletes it all.
+runs one search of each kind, counts every table beside the real one, checks that every uploaded
+file is in the zip beside the dump, and deletes it all.
 """
 
 import secrets
@@ -12,6 +13,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # run from anywher
 import psycopg
 from psycopg import sql
 
-from app.backup import DIR
+from app.backup import DIR, files_of
 from app.config import settings
 
 
@@ -96,13 +98,29 @@ def main(dump: Path) -> None:
             db.execute(f"SELECT id FROM chunks ORDER BY embedding <=> {one} LIMIT 3").fetchall()
             db.execute("SELECT id FROM chunks WHERE tsv @@ to_tsquery('english', 'net')").fetchall()
             version = db.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+            uploads = [
+                f"uploads/{Path(r[0]).parent.name}/{Path(r[0]).name}"
+                for r in db.execute(
+                    "SELECT stored_path FROM documents WHERE stored_path IS NOT NULL"
+                )
+            ]
         restored = counts(f"{server}/tutor")
     real = counts(settings.database_url.replace("+asyncpg", ""))
     print(f"{'table':<24}{'restored':>9}{'now':>9}")
     for name in sorted(restored | real):
         print(f"{name:<24}{restored.get(name, '-'):>9}{real.get(name, '-'):>9}")
     print(f"OK: restored at version {version}, and both kinds of search ran.")
-    print("Rows written since the dump explain a difference. Uploaded files are not in a dump.")
+    print("Rows written since the dump explain a difference.")
+    if not files_of(dump).exists():
+        print("This dump has no zip with the uploaded files (it is from before 26 December 2026).")
+        return
+    with zipfile.ZipFile(files_of(dump)) as z:
+        if broken := z.testzip():
+            sys.exit(f"FAILED: {broken} in the zip is damaged.")
+        missing = sorted(set(uploads) - set(z.namelist()))
+    print(f"Uploaded files: {len(uploads) - len(missing)} of {len(uploads)} are in the zip.")
+    if missing:
+        sys.exit("Missing from the zip: " + ", ".join(missing[:10]))
 
 
 if __name__ == "__main__":
