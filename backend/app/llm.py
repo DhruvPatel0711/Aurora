@@ -197,6 +197,31 @@ def short_wait(error: str | None) -> float | None:
     return seconds + 0.5 if seconds <= MAX_RETRY_WAIT else None
 
 
+DAILY_REST = 300.0  # seconds a model is left alone after its daily limit
+DOWN_REST = 60.0  # and after a timeout or a server error, which often pass quickly
+# shortcut: each server process learns this by itself, move it to the database with many processes
+_resting: dict[Route, float] = {}
+
+
+def awake_routes(task: str) -> list[tuple[int, Route]]:
+    """The routes to try, without those that just failed: a silent provider costs 45 to 90 seconds
+    on every call. When all of them are resting, all are tried."""
+    routes = list(enumerate(ROUTES[task]))
+    now = time.monotonic()
+    return [(i, r) for i, r in routes if _resting.get(r, 0) <= now] or routes
+
+
+def rest_if_down(route: Route, error: str) -> None:
+    """Leave a provider alone for a while when it is down or out of quota. A bad answer or a
+    refused request says nothing about the next call, so those do not count."""
+    if short_wait(error) is not None or error.startswith("ValueError"):  # ours: a bad answer
+        return
+    if "429" in error:
+        _resting[route] = time.monotonic() + DAILY_REST
+    elif re.search(r"Timeout|Connect|InternalServerError|ServiceUnavailable|\b50[234]\b", error):
+        _resting[route] = time.monotonic() + DOWN_REST
+
+
 @dataclass
 class StreamResult:
     """Filled in while streaming; read after the stream ends."""
@@ -245,7 +270,7 @@ async def stream_chat(
     The complete reply (including tool calls) ends up in `result.message`.
     """
     log_input = _describe(messages)
-    attempts = [(i, r) for i, r in enumerate(ROUTES[task])]
+    attempts = awake_routes(task)
     retried: list[int] = []  # routes waited for; each may wait MAX_WAITS times
     while attempts:
         i, route = attempts.pop(0)
@@ -281,6 +306,7 @@ async def stream_chat(
         except Exception as e:  # noqa: BLE001 - any provider failure triggers fallback
             error = f"{type(e).__name__}: {e}"[:2000]
             result.errors.append(f"{route.provider}/{route.model}: {error}")
+            rest_if_down(route, error)
             if result.route is not None:  # failed mid-stream: cannot switch silently
                 await _log(
                     task,
@@ -339,7 +365,7 @@ async def complete_structured[T: BaseModel](
     """
     log_input = [{"role": m.type, "content": m.content} for m in messages]
     errors: list[str] = []
-    attempts = list(enumerate(ROUTES[task]))
+    attempts = awake_routes(task)
     retried: list[int] = []  # routes waited for; each may wait MAX_WAITS times
     while attempts:
         i, route = attempts.pop(0)
@@ -370,6 +396,7 @@ async def complete_structured[T: BaseModel](
         except Exception as e:  # noqa: BLE001 - any provider failure triggers fallback
             error = f"{type(e).__name__}: {e}"[:2000]
             errors.append(f"{route.provider}/{route.model}: {error}")
+            rest_if_down(route, error)
         await _log(
             task, agent, route, prompt_name, prompt_hash, log_input,
             _dump(parsed),

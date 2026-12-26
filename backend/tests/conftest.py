@@ -65,6 +65,7 @@ def _fake_calls_do_not_spend_the_real_minute_budget(monkeypatch):
     from app.config import settings
 
     monkeypatch.setattr(llm, "budget_for", lambda route: None)
+    monkeypatch.setattr(llm, "_resting", {})  # a provider that failed in one test is back
     monkeypatch.setattr(settings, "questions_per_hour", 0)
 
 

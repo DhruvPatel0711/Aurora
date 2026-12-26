@@ -101,3 +101,47 @@ async def test_a_minute_budget_makes_the_second_big_request_wait_instead_of_hitt
     assert time.monotonic() - start >= 3.9
     async with llm.engine.begin() as db:
         await db.execute(llm.delete(llm.TokenSpend).where(llm.TokenSpend.model == model))
+
+
+async def test_a_provider_that_is_down_is_skipped_for_a_while_then_tried_again(monkeypatch):
+    async def fake_log(*args):
+        pass
+
+    down, up = Route("groq", "a"), Route("gemini", "b")
+    monkeypatch.setattr(llm, "_log", fake_log)
+    monkeypatch.setitem(llm.ROUTES, "t", [down, up])
+    tried = []
+
+    class Quota(GenericFakeChatModel):
+        def _stream(self, *a, **k):
+            raise RuntimeError("Error code: 429 - tokens per day (TPD): try again in 7m12s")
+
+    def build(route):
+        tried.append(route)
+        return Quota(messages=iter([])) if route == down else fake_ok("hi")
+
+    async def ask() -> StreamResult:
+        result = StreamResult()
+        assert [c async for c in stream_chat("t", [HumanMessage("q")], result, build=build)]
+        return result
+
+    await ask()
+    second = await ask()
+    assert tried == [down, up, up]  # the second question did not ask Groq first
+    assert second.fallback_used  # and still says it is not the first choice
+    llm._resting[down] -= llm.DAILY_REST
+    await ask()
+    assert tried[3:] == [down, up]
+
+
+def test_only_a_provider_that_is_down_rests_and_never_all_of_them(monkeypatch):
+    a, b = Route("groq", "a"), Route("gemini", "b")
+    monkeypatch.setitem(llm.ROUTES, "t", [a, b])
+    llm.rest_if_down(a, "ValueError: unparseable output: it said 503 things")
+    llm.rest_if_down(a, "BadRequestError: Error code: 400 - tool call failed")
+    llm.rest_if_down(a, "RateLimitError: Error code: 429 - try again in 20.3s")
+    assert llm.awake_routes("t") == [(0, a), (1, b)]
+    llm.rest_if_down(a, "TimeoutError: ")
+    assert llm.awake_routes("t") == [(1, b)]
+    llm.rest_if_down(b, "ServerError: 503 UNAVAILABLE. The model is overloaded.")
+    assert llm.awake_routes("t") == [(0, a), (1, b)]  # better to try than to give up
