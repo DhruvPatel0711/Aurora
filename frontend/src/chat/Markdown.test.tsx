@@ -16,3 +16,8 @@ test('a picture in an answer is named but never loaded: its address could carry 
   expect(container.innerHTML).not.toContain('evil.example')
   expect(container.textContent).toContain('[Picture: your notes]')
 })
+
+test('a link says which site it opens, unless its words already do', () => {
+  const { container } = render(<Markdown text={'[Read more](https://evil.example/?q=private) or https://example.com/a'} />)
+  expect(container.textContent).toBe('Read more (evil.example) or https://example.com/a')
+})

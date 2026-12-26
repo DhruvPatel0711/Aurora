@@ -38,10 +38,15 @@ export function Markdown({ text, sources, onCite }: Props) {
               </button>
             )
           }
+          // The label is the model's words, so say where the link really goes before anyone clicks it.
+          const site = href && URL.canParse(href) ? new URL(href).host : ''
           return (
-            <a href={href} target="_blank" rel="noreferrer noopener">
-              {children}
-            </a>
+            <>
+              <a href={href} target="_blank" rel="noreferrer noopener">
+                {children}
+              </a>
+              {site && !String(children).includes(site) && <span className="muted"> ({site})</span>}
+            </>
           )
         },
       }}
