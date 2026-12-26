@@ -69,3 +69,8 @@ Each pair was measured in one sitting on 26 December 2026, with the fixes above 
 | 4 | Slowest key to paint, 8 messages | 56 ms (48 to 64) | 24 ms (24 to 32) | Yes |
 | 4 | Page work per arriving token, 40 messages | 137 ms (133 to 139) | 85 ms (80 to 93) | Yes |
 | 4 | Page work per arriving token, 8 messages | 89 ms (85 to 90) | 76 ms (71 to 82) | Yes |
+| 6 | GET /api/scenes p95 (later) | 102.3 ms (94.0 to 116.4) | 22.3 ms (21.9 to 33.8) | Yes |
+| 6 | GET /api/boards p95 (later) | 95.2 ms (88.1 to 107.9) | 26.4 ms (23.3 to 31.2) | Yes |
+| 6 | GET /api/conversations p95 (later) | 81.8 ms (29.9 to 85.7) | 36.7 ms (27.8 to 41.9) | Yes |
+
+Fix 6 shows only with a year of data; at today's size nothing changes. It covers what is loaded at start-up. SymPy and the voice model load later, and with SymPy and the voice library loaded a full collection takes about 21 ms again (108 ms without the fix, about 0 ms right after start).
