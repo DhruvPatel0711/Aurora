@@ -11,16 +11,8 @@ from sympy.parsing.sympy_parser import (
     standard_transformations,
 )
 
-OPERATIONS = (
-    "solve",
-    "differentiate",
-    "integrate",
-    "limit",
-    "simplify",
-    "factor",
-    "expand",
-    "evaluate",
-)
+from app.mathops import OPERATIONS, MathError
+
 _NAMES = {
     "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "asin": sp.asin, "acos": sp.acos, "atan": sp.atan,
     "sinh": sp.sinh, "cosh": sp.cosh, "tanh": sp.tanh, "exp": sp.exp, "log": sp.log, "ln": sp.log,
@@ -29,10 +21,6 @@ _NAMES = {
 _TRANSFORMS = standard_transformations + (implicit_multiplication_application, convert_xor)
 _SAFE_CHARS = re.compile(r"^[\w\s+\-*/^().,=<>]*$")
 MAX_LENGTH = 200
-
-
-class MathError(ValueError):
-    pass
 
 
 def parse(text: str):

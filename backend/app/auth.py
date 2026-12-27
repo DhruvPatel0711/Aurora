@@ -14,6 +14,7 @@ import shutil
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -36,18 +37,22 @@ LOCAL_TOOLS = {("POST", "/api/scenes"), ("POST", "/api/tts")}
 
 # ---- passwords ------------------------------------------------------------------------------
 
-SCRYPT = {"n": 2**15, "r": 8, "p": 3, "maxmem": 64 * 1024 * 1024}  # OWASP's setting for 32 MB
+SCRYPT = {"n": 2**15, "r": 8, "p": 3}  # OWASP's setting for 32 MB
+
+
+def _scrypt(password: str, salt: bytes) -> str:
+    # the same result as hashlib.scrypt, which is about five times slower in uv's Python on Windows
+    return Scrypt(salt=salt, length=64, **SCRYPT).derive(password.encode()).hex()
 
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    return f"{salt.hex()}${hashlib.scrypt(password.encode(), salt=salt, **SCRYPT).hex()}"
+    return f"{salt.hex()}${_scrypt(password, salt)}"
 
 
 def password_matches(password: str, stored: str) -> bool:
     salt, _, digest = stored.partition("$")
-    made = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **SCRYPT)
-    return hmac.compare_digest(made.hex(), digest)
+    return hmac.compare_digest(_scrypt(password, bytes.fromhex(salt)), digest)
 
 
 NOBODY = f"{'00' * 16}${'00' * 64}"  # checked when the name is unknown, so both take as long

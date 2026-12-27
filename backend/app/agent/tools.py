@@ -16,8 +16,7 @@ from app import skills as skill_lib
 from app.agent.state import TutorState
 from app.board_doc import EDGE_LABELS
 from app.lessons.generate import generate_visual
-from app.mathsolve import OPERATIONS, MathError
-from app.mathsolve import solve as solve_math
+from app.mathops import OPERATIONS, MathError
 from app.rag.answer import retrieve
 from app.rag.citations import PASSAGE_CHARS
 from app.rag.parse import parse_url
@@ -601,11 +600,17 @@ async def _make_practice(args: dict, ctx: ToolContext) -> ToolOutcome:
     )
 
 
+def _solve(*args) -> dict:
+    from app.mathsolve import solve  # loads sympy: only when there is maths to do
+
+    return solve(*args)
+
+
 async def _solve_math(args: dict, ctx: ToolContext) -> ToolOutcome:
     ctx.status("Calculating…")
     try:
         result = await asyncio.to_thread(
-            solve_math,
+            _solve,
             str(args.get("operation", "")),
             str(args.get("expression", "")),
             str(args.get("variable") or "x"),

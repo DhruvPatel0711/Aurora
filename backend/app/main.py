@@ -1,4 +1,5 @@
 import asyncio
+import gc
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -52,6 +53,10 @@ async def lifespan(app: FastAPI):
         backups = asyncio.create_task(daily_backups())
         voice = asyncio.create_task(warm_voice())
         readers = [asyncio.create_task(jobs.worker()) for _ in range(jobs.WORKERS)]
+        # The loaded modules (about 238,000 objects) stay for good. Without this, each full garbage
+        # collection looks through them all, and every request waits about 0.1 s for it.
+        gc.collect()
+        gc.freeze()
         yield
         backups.cancel()
         voice.cancel()
