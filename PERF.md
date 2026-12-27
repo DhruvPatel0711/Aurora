@@ -6,30 +6,32 @@ Run the benchmarks from `backend/` with `uv run python ../scripts/bench/bench.py
 
 Two sizes: **now** matches the real database (65 chats, 10 boards, 6 visuals). **later** is a guess at a year of daily use (500 chats, 60 boards, 150 visuals, one chat of 40 messages). The page benchmarks use **later**; the short chat has 8 messages.
 
-## Baseline
+## Baseline and final result
 
-| Operation | Command | Baseline median | Spread | Current | Change |
-|---|---|---|---|---|---|
-| Start the backend (no voice model, no backup) | `start` | 7.4 s | 7.3 to 7.6 | | |
-| Log in | `login` | 1,190 ms | 1,181 to 1,204 | | |
-| Save a board, no visual changed (now) | `api` | 13.5 ms | 12.7 to 14.0 | | |
-| Save a board, 1 visual changed (now) | `api` | 207.7 ms | 199.6 to 214.5 | | |
-| Save a board, 4 visuals changed (now) | `api` | 790.8 ms | 778.6 to 799.8 | | |
-| GET /api/conversations p50 / p95 (now) | `api` | 6.6 / 7.3 ms | 6.5 to 6.8 / 7.1 to 8.1 | | |
-| GET /api/boards p50 / p95 (now) | `api` | 6.9 / 7.8 ms | 6.5 to 7.1 / 7.3 to 8.7 | | |
-| GET /api/scenes p50 / p95 (now) | `api` | 5.7 / 6.8 ms | 5.6 to 6.2 / 6.5 to 7.1 | | |
-| GET /api/conversations p50 / p95 (later) | `api` | 16.4 / 94.7 ms | 15.9 to 16.8 / 18.5 to 101.6 | | |
-| GET /api/boards p50 / p95 (later) | `api` | 17.6 / 100.9 ms | 17.2 to 17.7 / 94.7 to 102.0 | | |
-| GET /api/scenes p50 / p95 (later) | `api` | 16.1 / 103.1 ms | 15.8 to 16.8 / 100.7 to 110.8 | | |
-| Home page LCP, empty cache / second visit | `page` | 376 / 168 ms | 340 to 424 / 164 to 268 | | |
-| 40-message chat LCP, empty cache / second visit | `page` | 628 / 408 ms | 616 to 756 / 392 to 448 | | |
-| Script loaded by the page | `page` | 1,635 KB | same every run | | |
-| Slowest key to paint, 8 messages | `page` | 48 ms | 40 to 64 | | |
-| Slowest key to paint, 40 messages | `page` | 104 ms | 96 to 136 | | |
-| Page work per arriving token, 8 messages | `page` | 84.9 ms | 77.0 to 92.7 | | |
-| Page work per arriving token, 40 messages | `page` | 127.3 ms | 124.6 to 138.5 | | |
-| Slowest key to paint, 40 messages, `npm run dev` | `page --dev` | 368 ms | 352 to 440 | | |
-| 40-message chat LCP, empty cache, `npm run dev` | `page --dev` | 1,312 ms | 1,288 to 1,352 | | |
+The original commit (`76a1e5a`) and the final code (`98d59de`) were measured again in turns on 27 December 2026. "x / y" in the 27 December columns is the median of round 1 and of round 2; the `npm run dev` rows ran once. "Change" compares only the 27 December columns, using the mean of the two rounds.
+
+| Operation | Command | Baseline median, 26 Dec | Spread | Original, 27 Dec | Final, 27 Dec | Change |
+|---|---|---|---|---|---|---|
+| Start the backend (no voice model, no backup) | `start` | 7.4 s | 7.3 to 7.6 | 7.6 / 7.3 s | 5.1 / 5.8 s | -27% |
+| Log in | `login` | 1,190 ms | 1,181 to 1,204 | 1,190 / 1,210 ms | 234 / 254 ms | -80% |
+| Save a board, no visual changed (now) | `api` | 13.5 ms | 12.7 to 14.0 | 13.4 / 19.0 ms | 15.1 / 12.2 ms | Noise |
+| Save a board, 1 visual changed (now) | `api` | 207.7 ms | 199.6 to 214.5 | 215 / 242 ms | 120 / 99 ms | -52% |
+| Save a board, 4 visuals changed (now) | `api` | 790.8 ms | 778.6 to 799.8 | 787 / 864 ms | 105 / 99 ms | -88% |
+| GET /api/conversations p50 / p95 (now) | `api` | 6.6 / 7.3 ms | 6.5 to 6.8 / 7.1 to 8.1 | p50 6.7 / 6.8, p95 7.7 / 8.3 ms | p50 6.6 / 6.6, p95 8.0 / 6.9 ms | Noise |
+| GET /api/boards p50 / p95 (now) | `api` | 6.9 / 7.8 ms | 6.5 to 7.1 / 7.3 to 8.7 | p50 7.0 / 7.1, p95 8.0 / 8.0 ms | p50 7.0 / 6.7, p95 8.2 / 7.3 ms | Noise |
+| GET /api/scenes p50 / p95 (now) | `api` | 5.7 / 6.8 ms | 5.6 to 6.2 / 6.5 to 7.1 | p50 5.5 / 5.7, p95 6.5 / 6.9 ms | p50 4.6 / 4.6, p95 5.4 / 5.1 ms | p50 -18% (1 ms) |
+| GET /api/conversations p50 / p95 (later) | `api` | 16.4 / 94.7 ms | 15.9 to 16.8 / 18.5 to 101.6 | p50 16.3 / 16.8, p95 84.7 / 92.8 ms | p50 16.9 / 15.8, p95 21.1 / 17.9 ms | p95 -78% |
+| GET /api/boards p50 / p95 (later) | `api` | 17.6 / 100.9 ms | 17.2 to 17.7 / 94.7 to 102.0 | p50 16.6 / 17.2, p95 95.7 / 103.6 ms | p50 17.0 / 16.0, p95 20.2 / 19.2 ms | p95 -80% |
+| GET /api/scenes p50 / p95 (later) | `api` | 16.1 / 103.1 ms | 15.8 to 16.8 / 100.7 to 110.8 | p50 15.3 / 15.4, p95 97.4 / 100.0 ms | p50 7.9 / 7.5, p95 8.6 / 8.9 ms | p50 -50%, p95 -91% |
+| Home page LCP, empty cache / second visit | `page` | 376 / 168 ms | 340 to 424 / 164 to 268 | empty 348 / 344, second 176 / 160 ms | empty 276 / 268, second 116 / 108 ms | -21%, -33% |
+| 40-message chat LCP, empty cache / second visit | `page` | 628 / 408 ms | 616 to 756 / 392 to 448 | empty 644 / 636, second 416 / 408 ms | empty 564 / 552, second 384 / 340 ms | -13%, -12% |
+| Script loaded by the page | `page` | 1,635 KB | same every run | 1,635 KB | 1,687 KB | +3% |
+| Slowest key to paint, 8 messages | `page` | 48 ms | 40 to 64 | 48 / 40 ms | 24 / 24 ms | -45% |
+| Slowest key to paint, 40 messages | `page` | 104 ms | 96 to 136 | 112 / 104 ms | 32 / 24 ms | -74% |
+| Page work per arriving token, 8 messages | `page` | 84.9 ms | 77.0 to 92.7 | 78.0 / 84.2 ms | 75.3 / 72.5 ms | Within the spread |
+| Page work per arriving token, 40 messages | `page` | 127.3 ms | 124.6 to 138.5 | 129.5 / 126.4 ms | 88.7 / 89.8 ms | -30% |
+| Slowest key to paint, 40 messages, `npm run dev` | `page --dev` | 368 ms | 352 to 440 | 440 ms | 112 ms | -75% |
+| 40-message chat LCP, empty cache, `npm run dev` | `page --dev` | 1,312 ms | 1,288 to 1,352 | 1,416 ms | 1,260 ms | -11% |
 
 The other endpoints measured (`/api/auth/me`, messages, library, review, profile) take 5 to 7 ms at both sizes and 1 to 3 queries.
 
@@ -99,3 +101,31 @@ Notes:
 ### Rejected
 
 - **Board list picked apart by Postgres (part of fix 7).** On a quieter computer the median went from 20.7 to 23.1 ms, and the repeats disagreed. Postgres has to read the same large boards to build the outline, so the work moved instead of going away.
+
+## Second look
+
+Profiled again after all eight fixes, asking what large speedup could still be missing. **None found.** What is left, and why it is not proposed:
+
+| Finding | Evidence | Why not |
+|---|---|---|
+| Starting Node is most of a board save with changed visuals | 60 ms of about 100 ms | A checker that stays running would save it, but needs restart, time-out and shutdown handling. Worth it if saves ever feel slow |
+| Highlighting registers its languages again for each answer drawn | 29 of 384 ms when opening a 40-message chat; about 1 ms per token | At most 8% of opening a chat |
+| The board list decodes whole boards | 0.8 of 1.9 s in the profile, **later** size only | Tried in fix 7 and rejected |
+| Text matching while an answer arrives | 191 of 486 ms | This is the test tool looking for text, not the app |
+
+Not profiled, seen in the code: sharing a board (`share.py`) also checks its visuals one after another. Fix 8's `validate_scenes` would fit there.
+
+## Checks at the final code
+
+At `98d59de`: ruff, format, `tsc`, oxlint (warnings only), 219 backend tests (none skipped), 339 frontend tests (6 skipped, as before), both builds, MCP type check and 8 tests pass. `ty check app` fails with the same 19 findings as before any change.
+
+Browser tests: 60 pass, 3 skipped, 2 fail. The original commit fails the same two in the same way:
+
+- "materials belong to one chat" needs Ollama, which was not running. So adding a file is not covered in the browser by these runs.
+- "the dark theme and the phone layout" expects one "New chat" link, but a saved chat can have that name too.
+
+## Risks to know
+
+- `npm run build:validator` must run after an update. With an old checker, saving a board with changed visuals fails.
+- The first maths question after a start waits about 2 s for SymPy.
+- Fix 6, and most of fix 7, show only with much more data than today.
