@@ -19,6 +19,8 @@ os.environ["DATABASE_URL"] = "postgresql+asyncpg://none@127.0.0.1:1/none"
 os.environ["DATABASE_OWNER_URL"] = ""
 
 from check_restore import spare_server
+from limit_db_user import limit
+from sqlalchemy import make_url
 
 BACKEND = Path(__file__).resolve().parents[1]
 FRONTEND = BACKEND.parent / "frontend"
@@ -76,6 +78,8 @@ def main() -> int:
         subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, env=env, check=True
         )
+        # like the real app: a user that cannot change or drop tables
+        env["DATABASE_URL"] = limit("postgres", str(make_url(url).password), url)
         if any([build.wait() for build in builds]):  # a list, so that it waits for both
             sys.exit("The frontend's parts for the backend could not be built.")
         server = subprocess.Popen([sys.executable, "-c", SERVER, api], cwd=BACKEND, env=env)
