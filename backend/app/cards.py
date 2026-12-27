@@ -2,6 +2,7 @@
 documents. The Tutor creates them through tools; the learner answers them in the page, and these
 routes check and remember the answers without another trip through the Tutor."""
 
+import asyncio
 import re
 import uuid
 from typing import Literal
@@ -17,7 +18,6 @@ from app.db import Session
 from app.exports import FORMATS, render
 from app.limits import count_request
 from app.llm import complete_structured
-from app.mathsolve import same_answer
 from app.models import Message
 from app.prompts import load_prompt
 from app.users import OWNER_ID, current_id
@@ -212,9 +212,16 @@ class CheckIn(BaseModel):
     expected: str = Field(max_length=200)
 
 
+def _same_answer(given: str, expected: str) -> bool:
+    from app.mathsolve import same_answer  # loads sympy: only when there is maths to do
+
+    return same_answer(given, expected)
+
+
 @router.post("/api/cards/check")
 async def check(body: CheckIn):
-    return {"correct": same_answer(body.answer, body.expected)}
+    # a thread: the first use takes about two seconds, and other requests must not wait for it
+    return {"correct": await asyncio.to_thread(_same_answer, body.answer, body.expected)}
 
 
 class CardsIn(BaseModel):
