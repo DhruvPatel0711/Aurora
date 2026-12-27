@@ -59,7 +59,7 @@ Passed: ruff check, ruff format, 217 backend tests, `tsc`, oxlint (warnings only
 Looked at and not proposed:
 
 - The ownership filter (`users.py`, `only_mine`) is 0.079 of 2.7 s. It keeps people's data apart; leave it alone.
-- Splitting the 1.6 MB script by page: on this computer the download is quick, and the profile points at the schema and Markdown first. Measure again after 2 and 4.
+- Splitting the 1.6 MB script by page: on this computer the download is quick, and the profile points at the schema and Markdown first. See the second look.
 
 ## Results, one fix at a time
 
@@ -111,6 +111,7 @@ Profiled again after all eight fixes, asking what large speedup could still be m
 | Starting Node is most of a board save with changed visuals | 60 ms of about 100 ms | A checker that stays running would save it, but needs restart, time-out and shutdown handling. Worth it if saves ever feel slow |
 | Highlighting registers its languages again for each answer drawn | 29 of 384 ms when opening a 40-message chat; about 1 ms per token | At most 8% of opening a chat |
 | The board list decodes whole boards | 0.8 of 1.9 s in the profile, **later** size only | Tried in fix 7 and rejected |
+| Splitting the 1.7 MB script by page | Home page LCP is 276 / 268 ms with an empty cache, 116 / 108 ms on a second visit | Could save at most about 160 ms, only on a load with an empty cache |
 | Text matching while an answer arrives | 191 of 486 ms | This is the test tool looking for text, not the app |
 
 Not profiled, seen in the code: sharing a board (`share.py`) also checks its visuals one after another. Fix 8's `validate_scenes` would fit there.
