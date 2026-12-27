@@ -123,6 +123,7 @@ cd backend; uv run ruff check .; uv run ruff format --check .; uv run ty check a
 cd frontend; npm run lint; npm run typecheck; npm test
 npm run bench   # benchmarks A to F (jsdom)
 npm run e2e     # browser tests with Playwright, using the Edge you already have (start the backend first; they use a throwaway account)
+cd backend; uv run python scripts/browser_tests.py   # the same tests with their own backend, empty database and free ports, so nothing of yours is touched
 ```
 
 The retrieval tests need Ollama running; they skip themselves otherwise.

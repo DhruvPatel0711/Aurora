@@ -3,10 +3,11 @@ import { defineConfig } from 'vitest/config'
 
 // The browser talks to Vite; /api, /ws and /health are proxied to FastAPI.
 // xfwd passes the device's address on, so the backend can tell this laptop from a phone on the Wi-Fi.
+const api = `127.0.0.1:${process.env.AURORA_API_PORT ?? 8000}` // the browser tests use a free port
 const proxy = {
-  '/api': { target: 'http://127.0.0.1:8000', xfwd: true },
-  '/health': { target: 'http://127.0.0.1:8000', xfwd: true },
-  '/ws': { target: 'ws://127.0.0.1:8000', ws: true, xfwd: true },
+  '/api': { target: `http://${api}`, xfwd: true },
+  '/health': { target: `http://${api}`, xfwd: true },
+  '/ws': { target: `ws://${api}`, ws: true, xfwd: true },
 }
 
 export default defineConfig({
