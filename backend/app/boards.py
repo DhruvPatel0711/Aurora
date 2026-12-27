@@ -11,7 +11,7 @@ from app.board_doc import BoardError, check, empty_doc, materials, scene_digests
 from app.db import Session
 from app.models import Board, BoardSnapshot, Conversation, ConversationDocument, Document
 from app.review import sync_cards
-from app.scenes import validate_scene
+from app.scenes import validate_scenes
 
 router = APIRouter()
 
@@ -106,12 +106,12 @@ async def save_board(board_id: uuid.UUID, body: SaveBoard):
         old = check(board.doc)
         # only scenes that are new or changed go through the scene checker
         before = scene_digests(old)
-        for block_id, digest in scene_digests(doc).items():
-            if before.get(block_id) != digest:
-                scene = next(b for b in doc.blocks if b.id == block_id).data["scene"]
-                report = await validate_scene(scene)
-                if not report.ok:
-                    raise HTTPException(422, f"Scene block {block_id} does not pass the checker.")
+        after = scene_digests(doc)
+        changed = [b for b in doc.blocks if b.id in after and before.get(b.id) != after[b.id]]
+        reports = await validate_scenes([b.data["scene"] for b in changed])
+        for block, report in zip(changed, reports, strict=True):
+            if not report.ok:
+                raise HTTPException(422, f"Scene block {block.id} does not pass the checker.")
         await _sync_materials(db, board.conversation_id, materials(old), materials(doc))
         await sync_cards(db, board.id, doc)
         board.doc = doc.model_dump()

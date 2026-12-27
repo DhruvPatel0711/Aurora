@@ -91,6 +91,17 @@ async def test_scene_blocks_are_checked_and_bad_ones_refused(client, board):
     assert r2.status_code == 422
 
 
+async def test_the_bad_one_of_several_changed_scenes_is_named(client, board):
+    scenes = {"s1": SCENE, "s2": {"nope": True}, "s3": SCENE}
+    url = f"/api/boards/{board['id']}"
+    doc = {"blocks": [block(i, "scene", scene=s) for i, s in scenes.items()]}
+    refused = await client.put(url, json={"version": board["version"], "doc": doc})
+    assert refused.status_code == 422 and "Scene block s2 " in refused.json()["detail"]
+    doc["blocks"][1]["data"]["scene"] = SCENE
+    saved = await client.put(url, json={"version": board["version"], "doc": doc})
+    assert saved.status_code == 200, saved.text
+
+
 async def test_material_blocks_become_the_chats_materials(client, board):
     up = await client.post(
         "/api/documents", files={"file": ("b.txt", b"Board material.", "text/plain")}

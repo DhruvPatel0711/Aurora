@@ -52,6 +52,7 @@ Passed: ruff check, ruff format, 217 backend tests, `tsc`, oxlint (warnings only
 | 5 | SymPy loads at start, though only maths needs it | `mathsolve.py:6`: 1.8 of 7.4 s of imports | About 25% of a start | Import it on first use. Expected: start about 5.6 s | Low. The first maths question takes the 1.8 s instead |
 | 6 | Python's garbage collector stops the server | Full collections of 77 to 201 ms walk about 238,000 objects, nearly all of them loaded modules. After `gc.freeze()`: 1 to 3 ms | Nearly all of the p95 above 20 ms, **later** size only | `gc.freeze()` once at start-up (`main.py`) | Low |
 | 7 | The board and visual lists read whole documents to return a few fields | `boards.py:51`, `scene_library.py:72`. JSON decoding is 1.2 of 2.7 s in the profile; Postgres sends 2.5 MB of boards that the query without `doc` does not | About 45% of the lists, **later** size only; about 1 ms now | Let Postgres pick the fields | Low to medium: SQL on JSON, needs a test that the answer is the same |
+| 8 | A board save checks its changed visuals one after another, each in its own Node process (found after fixes 1 to 7) | `boards.py:109`. Four checks in a row take 492 ms, one takes 119 ms, and starting Node alone 86 ms | About 95% of saving a board with 4 changed visuals | Send all changed visuals to one checker process | Low to medium: the checker gets a `--many` option, so it must be rebuilt together with the backend |
 
 Looked at and not proposed:
 
@@ -83,6 +84,9 @@ Each pair was measured in one sitting on 26 December 2026. The computer was slow
 | 7 | GET /api/scenes p50 (later), second pair | 78 ms (77 to 100) | 36 ms (20 to 42) | Yes |
 | 7 | GET /api/boards p50 (later), first pair | 102 ms (102 to 118) | 88 ms (46 to 89) | **No, reverted** |
 | 7 | GET /api/boards p50 (later), second pair | 94 ms (82 to 112) | 118 ms (47 to 173) | **No, reverted** |
+| 8 | Save a board, 4 visuals changed (now), first pair | 753 ms (717 to 855) | 217 ms (205 to 244) | Yes |
+| 8 | Save a board, 4 visuals changed (now), second pair | 745 ms (726 to 799) | 231 ms (205 to 274) | Yes |
+| 8 | Save a board, 1 visual changed (now), first pair | 206 ms (199 to 247) | 207 ms (202 to 215) | No change, as expected |
 
 Notes:
 
@@ -90,6 +94,7 @@ Notes:
 - **Fix 5** was measured three times in turns, on a very busy computer. An earlier pair said 17.5 s to 5.2 s; that is not used, because the computer sped up between the two. The first maths question after a start now waits for SymPy, about 2 s.
 - **Fix 6** shows only with a year of data; at today's size nothing changes. It covers what is loaded at start-up. With SymPy and the voice library loaded later, a full collection takes about 21 ms again (108 ms without the fix, about 0 ms right after start).
 - **Fix 7, visual list:** on a quieter computer the gain was small, 18.3 ms (17.7 to 20.4) to 15.4 ms (10.6 to 16.2). It shows only with a year of data.
+- **Fix 8** was measured in turns on 27 December 2026, against the commit with fixes 1 to 7.
 
 ### Rejected
 

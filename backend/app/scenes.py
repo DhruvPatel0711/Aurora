@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 import anyio
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 
 from app.config import ROOT, settings
 
@@ -52,7 +52,7 @@ class ValidationReport(BaseModel):
         return [i for i in self.issues if i.severity == "error"]
 
 
-def _run(scene_json: str, validator: Path, timeout: float) -> ValidationReport:
+def _run(scene_json: str, validator: Path, timeout: float, *flags: str) -> bytes:
     node = shutil.which("node")
     if node is None:
         raise SceneValidatorError("Node.js is needed to check scenes, but `node` was not found.")
@@ -63,7 +63,7 @@ def _run(scene_json: str, validator: Path, timeout: float) -> ValidationReport:
         )
     try:
         done = subprocess.run(  # noqa: S603 - fixed command, scene text goes in via stdin only
-            [node, str(validator)],
+            [node, str(validator), *flags],
             input=scene_json.encode("utf-8"),
             capture_output=True,
             timeout=timeout,
@@ -75,7 +75,7 @@ def _run(scene_json: str, validator: Path, timeout: float) -> ValidationReport:
         raise SceneValidatorError(
             "The scene checker crashed: " + done.stderr.decode("utf-8", "replace")[:500]
         )
-    return ValidationReport.model_validate_json(done.stdout)
+    return done.stdout
 
 
 async def validate_scene(scene: dict | str, *, validator: Path | None = None) -> ValidationReport:
@@ -87,7 +87,17 @@ async def validate_scene(scene: dict | str, *, validator: Path | None = None) ->
     )
     # A thread, because the selector event loop we must use (for psycopg) cannot spawn
     # subprocesses on Windows.
-    return await anyio.to_thread.run_sync(_run, text, path, TIMEOUT_SECONDS)
+    out = await anyio.to_thread.run_sync(_run, text, path, TIMEOUT_SECONDS)
+    return ValidationReport.model_validate_json(out)
+
+
+async def validate_scenes(scenes: list[dict]) -> list[ValidationReport]:
+    """Check several scenes in one checker process, because starting Node is most of the wait."""
+    if not scenes:
+        return []
+    path = Path(settings.validator_path) if settings.validator_path else DEFAULT_VALIDATOR
+    out = await anyio.to_thread.run_sync(_run, json.dumps(scenes), path, TIMEOUT_SECONDS, "--many")
+    return TypeAdapter(list[ValidationReport]).validate_json(out)
 
 
 def _without(node, keys: set[str]):
