@@ -122,7 +122,7 @@ At `98d59de`: ruff, format, `tsc`, oxlint (warnings only), 219 backend tests (no
 
 Browser tests: 60 pass, 3 skipped, 2 fail. The original commit fails the same two in the same way:
 
-- "materials belong to one chat" needs Ollama, which was not running. So adding a file is not covered in the browser by these runs.
+- "materials belong to one chat" needs Ollama, which the benchmark backend blocks on purpose. Run alone with Ollama allowed, at `60131b5`, it passes.
 - "the dark theme and the phone layout" expects one "New chat" link, but a saved chat can have that name too.
 
 ## Risks to know
