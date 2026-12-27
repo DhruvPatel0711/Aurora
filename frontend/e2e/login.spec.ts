@@ -5,6 +5,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 const axeSource = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
 async function violations(page: Page) {
+  // half-way through its fade, text has too little contrast
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await page.evaluate(axeSource)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return page.evaluate(async () => (await (window as any).axe.run(document, { resultTypes: ['violations'] })).violations.map((v: { id: string }) => v.id))

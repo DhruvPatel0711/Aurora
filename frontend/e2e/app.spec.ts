@@ -213,7 +213,7 @@ test('the dark theme and the phone layout both hold together', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Open the menu' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
   await page.getByRole('button', { name: 'Open the menu' }).click()
-  await expect(page.getByRole('link', { name: 'New chat' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'New chat' }).first()).toBeVisible() // another test's chat can have this name too
   await page.keyboard.press('Escape')
   await page.goto('/#/lab/dns')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
