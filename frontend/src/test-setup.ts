@@ -10,3 +10,6 @@ Object.assign(HTMLDialogElement.prototype, {
   showModal(this: HTMLDialogElement) { this.open = true },
   close(this: HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')) },
 })
+
+// jsdom 31.3 has pointer capture, but only for real pointers: it throws for the ones fireEvent makes.
+Object.assign(Element.prototype, { setPointerCapture() {}, releasePointerCapture() {} })
