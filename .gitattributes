@@ -1,0 +1,2 @@
+# types-fresh.test.ts compares these byte for byte, so Windows checkouts keep LF too
+frontend/src/engine/schema/*.generated.* text eol=lf
