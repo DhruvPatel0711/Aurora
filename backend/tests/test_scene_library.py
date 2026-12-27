@@ -51,7 +51,8 @@ async def test_saved_scenes_can_be_listed_opened_and_deleted(clean):
     scene = {**SCENE, "metadata": {**SCENE["metadata"], "title": "ZZ test listing"}}
     sid = str(await scene_library.remember(scene))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
-        assert sid in [x["id"] for x in (await c.get("/api/scenes")).json()]
+        listed = {x["id"]: x["objectives"] for x in (await c.get("/api/scenes")).json()}
+        assert listed[sid] == scene["metadata"].get("objectives", [])[:2]
         assert (await c.get(f"/api/scenes/{sid}")).json()["scene"]["metadata"][
             "title"
         ] == "ZZ test listing"

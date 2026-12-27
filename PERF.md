@@ -60,28 +60,37 @@ Looked at and not proposed:
 
 ## Results, one fix at a time
 
-Each pair was measured in one sitting on 26 December 2026, with the fixes above it already in place. The computer was slower than during the baseline, so compare the numbers within a pair only.
+Each pair was measured in one sitting on 26 December 2026. The computer was slower than during the baseline and other programs came and went, so compare the numbers within a pair only. The numbers are the median and, in brackets, the lowest and highest of five runs.
 
 | Fix | Operation | Before | After | Kept |
 |---|---|---|---|---|
 | 1 | Log in | 1,710 ms (1,547 to 1,889) | 367 ms (344 to 511) | Yes |
+| 2 | Save a board, 1 visual changed (now) | 223 ms (208 to 242) | 104 ms (97 to 111) | Yes |
+| 2 | Save a board, 4 visuals changed (now) | 821 ms (792 to 864) | 407 ms (387 to 417) | Yes |
+| 3 | Home page LCP, second visit | 180 ms (160 to 224) | 116 ms (104 to 124) | Yes |
+| 3 | Home page LCP, empty cache | 352 ms (276 to 364) | 280 ms (272 to 304) | Within the spread |
 | 4 | Slowest key to paint, 40 messages | 120 ms (112 to 128) | 32 ms (24 to 32) | Yes |
 | 4 | Slowest key to paint, 8 messages | 56 ms (48 to 64) | 24 ms (24 to 32) | Yes |
 | 4 | Page work per arriving token, 40 messages | 137 ms (133 to 139) | 85 ms (80 to 93) | Yes |
 | 4 | Page work per arriving token, 8 messages | 89 ms (85 to 90) | 76 ms (71 to 82) | Yes |
-| 6 | GET /api/scenes p95 (later) | 102.3 ms (94.0 to 116.4) | 22.3 ms (21.9 to 33.8) | Yes |
-| 6 | GET /api/boards p95 (later) | 95.2 ms (88.1 to 107.9) | 26.4 ms (23.3 to 31.2) | Yes |
-| 6 | GET /api/conversations p95 (later) | 81.8 ms (29.9 to 85.7) | 36.7 ms (27.8 to 41.9) | Yes |
+| 5 | Start the backend, first pair | 20.8 s (20.1 to 21.9) | 16.5 s (15.9 to 17.8) | Yes |
+| 5 | Start the backend, second pair | 22.5 s (20.8 to 26.6) | 18.1 s (14.9 to 18.5) | Yes |
+| 5 | Start the backend, third pair | 26.3 s (24.6 to 27.2) | 19.6 s (17.9 to 21.3) | Yes |
+| 6 | GET /api/scenes p95 (later) | 102 ms (94 to 116) | 22 ms (22 to 34) | Yes |
+| 6 | GET /api/boards p95 (later) | 95 ms (88 to 108) | 26 ms (23 to 31) | Yes |
+| 6 | GET /api/conversations p95 (later) | 82 ms (30 to 86) | 37 ms (28 to 42) | Within the spread |
+| 7 | GET /api/scenes p50 (later), first pair | 92 ms (78 to 101) | 37 ms (35 to 52) | Yes |
+| 7 | GET /api/scenes p50 (later), second pair | 78 ms (77 to 100) | 36 ms (20 to 42) | Yes |
+| 7 | GET /api/boards p50 (later), first pair | 102 ms (102 to 118) | 88 ms (46 to 89) | **No, reverted** |
+| 7 | GET /api/boards p50 (later), second pair | 94 ms (82 to 112) | 118 ms (47 to 173) | **No, reverted** |
 
-Fix 6 shows only with a year of data; at today's size nothing changes. It covers what is loaded at start-up. SymPy and the voice model load later, and with SymPy and the voice library loaded a full collection takes about 21 ms again (108 ms without the fix, about 0 ms right after start).
-| 2 | Save a board, 1 visual changed (now) | 223.3 ms (207.6 to 242.1) | 103.8 ms (97.4 to 110.5) | Yes |
-| 2 | Save a board, 4 visuals changed (now) | 821.2 ms (791.6 to 863.7) | 406.7 ms (387.1 to 416.8) | Yes |
-| 3 | Home page LCP, second visit | 180 ms (160 to 224) | 116 ms (104 to 124) | Yes |
-| 3 | Home page LCP, empty cache | 352 ms (276 to 364) | 280 ms (272 to 304) | Within the spread |
+Notes:
 
-Fixes 2 and 3 were measured against the original commit, and the script grew from 1,635 to 1,687 KB. Of three pairs, only this one had steady numbers for operations the fix does not touch. The other two ran while something else slowed the computer, so they are not used.
+- **Fixes 2 and 3** were measured against the original commit. The page's script grew from 1,635 to 1,687 KB. Of three pairs, only this one had steady numbers for operations the fix does not touch. The other two ran while something else slowed the computer, so they are not used.
+- **Fix 5** was measured three times in turns, on a very busy computer. An earlier pair said 17.5 s to 5.2 s; that is not used, because the computer sped up between the two. The first maths question after a start now waits for SymPy, about 2 s.
+- **Fix 6** shows only with a year of data; at today's size nothing changes. It covers what is loaded at start-up. With SymPy and the voice library loaded later, a full collection takes about 21 ms again (108 ms without the fix, about 0 ms right after start).
+- **Fix 7, visual list:** on a quieter computer the gain was small, 18.3 ms (17.7 to 20.4) to 15.4 ms (10.6 to 16.2). It shows only with a year of data.
 
-Not decided yet, being measured again:
+### Rejected
 
-- Fix 5: start 17.5 s to 5.2 s, but 17.5 s does not match the 7.4 s baseline.
-- Fix 7: the board list did not get faster (p50 20.7 to 23.1 ms, later); the visual list went from 18.3 to 15.4 ms.
+- **Board list picked apart by Postgres (part of fix 7).** On a quieter computer the median went from 20.7 to 23.1 ms, and the repeats disagreed. Postgres has to read the same large boards to build the outline, so the work moved instead of going away.

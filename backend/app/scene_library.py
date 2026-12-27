@@ -72,13 +72,20 @@ class SavedOut(BaseModel):
 @router.get("/api/scenes", response_model=list[SavedOut])
 async def list_saved():
     async with Session() as db:
-        rows = list(await db.scalars(select(SavedScene).order_by(SavedScene.created_at.desc())))
+        rows = await db.execute(
+            select(
+                SavedScene.id,
+                SavedScene.title,
+                SavedScene.kit,
+                SavedScene.scene["metadata"]["objectives"].label("objectives"),
+            ).order_by(SavedScene.created_at.desc())
+        )
     return [
         SavedOut(
             id=r.id,
             title=r.title,
             kit=r.kit,
-            objectives=r.scene.get("metadata", {}).get("objectives", [])[:2],
+            objectives=(r.objectives or [])[:2],
         )
         for r in rows
     ]
