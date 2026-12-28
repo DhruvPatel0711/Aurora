@@ -26,10 +26,9 @@ const useHash = () => useSyncExternalStore((fn) => { addEventListener('hashchang
 /** Aurora's mark: dawn light rising over the horizon, drawn in the text colour of the tile it sits on. */
 export function AuroraMark({ size = 18 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="4 6 24 22" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
-      <path d="M6 21a10 10 0 0 1 20 0" />
-      <path d="M10.5 21a5.5 5.5 0 0 1 11 0" />
-      <path d="M5 25h22" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12c3-3 6 3 9 0s6 3 9 0a9 9 0 0 1-18 0z" fill="currentColor" />
     </svg>
   )
 }
