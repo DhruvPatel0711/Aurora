@@ -27,7 +27,7 @@ Status pairs are used by metric cards, gauges and chips, always with the rating 
 Contrast (WCAG ratios, measured): `--ink` on `--bg` 16.1; `--muted` on `--bg` 5.4 and on `--panel` 4.9; every status colour on its `-bg` is at least 4.5 (success 4.5, information 4.6, warning 5.2, critical 5.5, neutral 4.8).
 
 ## Type
-Instrument Sans (variable, self-hosted) for the interface; Newsreader only for the large page headlines (home, profile, gallery, lab), weight 400. Body 15 px on a 1.5 line, weights 400 and 500 only: hierarchy comes from size and colour, never from bold. Three text roles: `--ink`, `--ink-2`, `--muted` (muted is at least 4.5:1 on every surface, light and dark). Labels are sentence case, no uppercase tracking. Numbers use tabular figures.
+Instrument Sans (variable, self-hosted) for the interface; Newsreader only for the large page headlines (login, home, profile, gallery, lab), weight 400. Body 15 px on a 1.5 line, weights 400 and 500 only: hierarchy comes from size and colour, never from bold. Three text roles: `--ink`, `--ink-2`, `--muted` (muted is at least 4.5:1 on every surface, light and dark). Labels are sentence case, no uppercase tracking. Numbers use tabular figures.
 
 ## Shape and space
 Radius: `--radius-sm` 6 (keycaps, tags), `--radius-md` 8 (inputs, buttons, rows), `--radius-lg` 12 (cards, scenes), `--radius-xl` 16 (the message box, the home preview). An inner radius is the outer one minus the padding between them (the 16 px message box holds 8 px buttons). Pills only for status dots, and for the exceptions below.
@@ -37,6 +37,8 @@ Space steps: 4, 8, 12, 16, 24 (`--space-1` to `--space-5`).
 - **Every asynchronous view has four states:** loading (`ui/Skeleton.tsx`: grey lines or cards in the shape of what comes), empty (`ui/EmptyState.tsx`: three tiles, what to do next, a button), error (`ui/ErrorNote.tsx`: plain words, one Retry that loads the data again, never the page), result.
 - **Lessons:** scene on top, narration beside or below, metric cards under. The current step is `aria-current="step"`. One bar holds play, the line, speed and captions; the line counts steps, not seconds, and its colour runs on while a step is read. The rest sits in the row under it.
 - **Numbers:** `ui/MetricCard.tsx`. The line of the last minute shows only where the scene keeps a history. Digits do not roll while a simulation runs. Gauges go two to a card (`ui/DualMetric.tsx`).
+- **Login and signup** (`auth/Gate.tsx`): the form on the left; on the right, from 960 px, a graph from the app that works, so people see what Aurora does before they log in. No made-up quotes or numbers, and no sign-in buttons for services Aurora does not use. A small form alone in an empty page looked unfinished (owner, 2026-12-28).
+- **Action words never break**: a short label such as "Open" keeps its width and the text beside it wraps. In a narrow card it was cut into "Ope" and "n" (owner, 2026-12-28).
 - **Things to open** (boards, visuals) are cards with a picture (`ui/BoardCard.tsx`). **Things to look up** (the library) are a table (`ui/ExpandableTable.tsx`): search, ten to a page, a row opens for the details, and on phones only the columns that matter most.
 - **Flashcards** turn over (`ui/Flashcard.tsx`); only the side you see can be reached by keyboard or read aloud.
 - **Uploads** (`ui/FileDrop.tsx`): one row per file, and a file stays there until it is dismissed. Retry is offered only when sending the same file again could work. In the message box a file is a chip.

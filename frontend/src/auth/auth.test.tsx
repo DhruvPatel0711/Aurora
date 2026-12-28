@@ -46,6 +46,8 @@ test('the first account says what it gets; a wrong password is said in plain wor
   expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password.')
   expect(onSubmit).toHaveBeenCalledWith('login', 'sam', 'nope')
   expect(screen.getByLabelText('Password')).toHaveValue('nope') // kept, to be corrected
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+  expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
 })
 
 test('deleting the account asks for the password first', async () => {

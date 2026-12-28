@@ -535,7 +535,7 @@
 .au-board-text > strong { font-weight: 500; }
 .au-board-about { color: var(--ink-2); font-size: 0.875rem; }
 .au-board-text > small { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-2); font-size: 0.8125rem; color: var(--muted); }
-.au-board-text > small span { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; color: var(--accent); }
+.au-board-text > small span { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; color: var(--accent); }
 .au-board-text > small svg { transition: transform 200ms var(--ease); }
 .au-board:active { transform: scale(0.99); }
 @media (hover: hover) and (pointer: fine) {
@@ -649,6 +649,10 @@
 
 /* log in */
 .login-form { width: min(100%, 360px); display: grid; gap: var(--space-4); }
-.login-form h1 { margin: 0; }
+.login-form h1 { margin: 0 0 var(--space-2); font-family: var(--font-display); font-weight: 400; font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
+.login-form header { margin-bottom: var(--space-2); }
 .login-form .hint { margin: 0; color: var(--muted); font-size: 0.875rem; }
-.login-form > .au-btn.link { justify-self: center; }
+.login-pass { position: relative; }
+.login-pass > .au-input { padding-right: var(--space-7); }
+.login-pass > .au-icon { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
+.login-switch { margin: 0; color: var(--muted); font-size: 0.875rem; text-align: center; }

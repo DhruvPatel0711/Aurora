@@ -23,7 +23,11 @@ function Preview({ blocks }: { blocks: BoardSummary['blocks'] }) {
   )
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+// this year goes without saying, and leaves the line room for the time
+const when = (iso: string) => {
+  const d = new Date(iso)
+  return d.toLocaleString(undefined, { year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
 
 /** Every board as a card with a little map of it. */
 export function BoardsHome() {
