@@ -69,7 +69,7 @@ function NeedRow({ need, state: s, actions, onAdd }: { need: Need; state: KeysSt
         {own && !keys.length && <div className="keys-none"><p className="hint">{s.keys.length ? 'The companies of your keys do not offer this. Add another key.' : 'Add a key first.'}</p><Button size="sm" icon={Plus} onClick={onAdd}>Add a key</Button></div>}
         {own && keys.length > 0 && (
           <div className="keys-own">
-            <Select label="Company" value={key} options={keys.map((k) => ({ id: k.id, label: k.name, note: k.host }))} onChange={pick} />
+            <Select label="Company" value={key} options={keys.map((k) => ({ id: k.id, label: k.company && k.company !== k.name ? `${k.company}, “${k.name}”` : k.name, note: k.host }))} onChange={pick} />
             <div className="au-field">
               <label htmlFor={`${id}-m`}>Model</label>
               <input id={`${id}-m`} type="text" className="au-input" value={model} maxLength={100} placeholder="As the company writes it" spellCheck={false} autoComplete="off" autoCapitalize="none" disabled={!chosen} onChange={(e) => { setModel(e.target.value); setChecked(null) }} onBlur={() => void save(key, model)}

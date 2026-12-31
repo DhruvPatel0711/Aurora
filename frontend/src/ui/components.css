@@ -661,7 +661,7 @@
 .keys { display: grid; gap: var(--space-6); }
 .keys h2, .keys h3 { margin: 0; font-weight: 500; }
 .keys .hint, .keys-privacy .hint { margin: var(--space-1) 0 0; font-size: 0.85rem; color: var(--muted); }
-.keys h2 { font-size: 1.05rem; }
+.keys h2 { font-family: var(--font-ui); font-size: 1.05rem; }
 .keys h2 + .hint { margin-bottom: var(--space-3); }
 .keys .setting-control { align-items: stretch; }
 .keys .setting-control > .au-seg { align-self: flex-start; }

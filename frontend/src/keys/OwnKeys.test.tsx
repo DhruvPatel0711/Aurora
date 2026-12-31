@@ -53,7 +53,7 @@ test('a need moves to an own key with the model Aurora uses there, and back to t
   fireEvent.click(visuals.getByRole('radio', { name: 'Your key' }))
   expect(send).not.toHaveBeenCalled() // nothing is saved before a key is chosen
   fireEvent.click(visuals.getByRole('combobox', { name: /^Company/ }))
-  fireEvent.click(visuals.getByRole('option', { name: /^Voice/ }))
+  fireEvent.click(visuals.getByRole('option', { name: /^Groq, “Voice”/ }))
   expect(send).toHaveBeenLastCalledWith('PUT', 'needs/visuals', { key_id: 'v', model: 'openai/gpt-oss-120b' })
   fireEvent.click(row('Answers').getByRole('radio', { name: 'Shared' }))
   expect(send).toHaveBeenLastCalledWith('DELETE', 'needs/answers')

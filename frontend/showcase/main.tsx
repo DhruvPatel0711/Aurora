@@ -445,7 +445,7 @@ function Page() {
       </header>
       <main>
         <h1>Component showcase</h1>
-        <p className="lead">62 components for Aurora and its two scroll bars, working, in four palettes, light and dark. “Chosen” marks the ones picked for the app. Each kind has two: the first pick, then the second. All names and numbers are samples.</p>
+        <p className="lead">63 components for Aurora and its two scroll bars, working, in four palettes, light and dark. “Chosen” marks the ones picked for the app. Each kind has two: the first pick, then the second. All names and numbers are samples.</p>
 
         <section id="styles"><h2>Styles</h2>
           <div className="grid">
