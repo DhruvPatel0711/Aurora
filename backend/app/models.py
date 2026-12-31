@@ -34,6 +34,7 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(30), unique=True)  # lower case
     password_hash: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    privacy_page: Mapped[int | None]  # the version agreed to (own_keys.PAGE); own keys need it
 
 
 class LoginTry(Base):
@@ -67,6 +68,50 @@ class ModelUse(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
+
+
+class OwnKey(Base):
+    """A person's own API key, encrypted (own_keys.py). It only ever goes to its address."""
+
+    __tablename__ = "own_keys"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, default=current_id
+    )
+    name: Mapped[str] = mapped_column(String(40))
+    address: Mapped[str] = mapped_column(String(500))
+    secret: Mapped[bytes]
+    day_limit: Mapped[int | None]  # calls in 24 hours; None is no limit
+    created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
+
+
+class OwnKeyCall(Base):
+    """One call made with an own key, kept for a day to count against its limit."""
+
+    __tablename__ = "own_key_calls"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    key_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("own_keys.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
+
+
+class NeedChoice(Base):
+    """Which own key and model answer one need (own_keys.NEEDS). No row: the shared models."""
+
+    __tablename__ = "need_choices"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, default=current_id
+    )
+    need: Mapped[str] = mapped_column(String(20), primary_key=True)
+    key_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("own_keys.id", ondelete="CASCADE"), index=True
+    )
+    model: Mapped[str] = mapped_column(String(100))
 
 
 class LoginSession(Base):
@@ -147,6 +192,7 @@ class LlmCall(Base):
     agent: Mapped[str | None] = mapped_column(String(50))
     provider: Mapped[str] = mapped_column(String(20))
     model: Mapped[str] = mapped_column(String(100))
+    own_key: Mapped[bool] = mapped_column(default=False, server_default="false")
     prompt_name: Mapped[str | None] = mapped_column(String(100))
     prompt_hash: Mapped[str | None] = mapped_column(String(16))
     input: Mapped[Any] = mapped_column(JSONB)

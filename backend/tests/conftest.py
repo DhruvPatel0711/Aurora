@@ -31,6 +31,13 @@ def _a_user_for_the_tests():
 
 
 @pytest.fixture(autouse=True)
+def _made_up_keys_use_a_file_of_their_own(monkeypatch, tmp_path):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "own_keys_file", str(tmp_path / "own-keys.key"))
+
+
+@pytest.fixture(autouse=True)
 def _signed_in(monkeypatch, request):
     """Every request is the test user's. Tests of the login itself are marked `real_login`."""
     from app import auth, chat

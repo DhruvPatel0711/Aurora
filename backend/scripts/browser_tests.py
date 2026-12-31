@@ -10,6 +10,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 from pathlib import Path
@@ -66,11 +67,12 @@ def main() -> int:
         for script in ("build:validator", "build:share")
     ]
     api, web = free_ports(2)
-    with spare_server() as address:
+    with spare_server() as address, tempfile.TemporaryDirectory() as made:
         url = address.replace("postgresql", "postgresql+asyncpg", 1) + "/postgres"
         env = {
             **os.environ,
             "DATABASE_URL": url,
+            "OWN_KEYS_FILE": str(Path(made) / "own-keys.key"),  # never the real one
             "AURORA_PYTHON": sys.executable,
             "AURORA_API_PORT": api,
             "AURORA_WEB_PORT": web,

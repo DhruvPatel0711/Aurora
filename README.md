@@ -24,9 +24,10 @@
 - **Boards.** Any chat opens as an infinite canvas (React Flow) of notes, visuals, quizzes and files, with undo, restore points and export.
 - **Learning loop.** Quizzes and practice become flashcards scheduled with FSRS; the tutor offers a short review when you open a chat.
 - **Accounts.** Each person logs in and sees only their own chats, boards, files, visuals and profile. The first account is made on the computer running the tutor; it gets whatever is already there, and controls phone access and backups. Everyone shares your model quota, so each person gets 100 model requests an hour (`QUESTIONS_PER_HOUR` in `.env`). Anyone can download all their data as one zip.
+- **Your own API keys.** Everyone can add their own keys under Personalization, "AI and keys" (Groq, Google Gemini, OpenAI, Mistral, OpenRouter, Claude, or any company that speaks the OpenAI format), and choose who answers each need: answers, visuals, helper jobs, pictures and speech. Only their own account uses them, and each key has a daily limit. The keys in `.env` answer for everyone else, and take over when an own key fails. Own keys work only after one "I agree" on the privacy page.
 - **Free-tier friendly.** Calls are paced against Groq's per-minute token limit, fall back to Gemini and then Ollama, and are logged in `llm_calls`.
 - **More than one server process.** The token count, failed logins, running answers and the queue of files to read are in Postgres, so a second backend shares them, and a file whose server stopped is read by another. Two backends on one computer were tested, not a load balancer.
-- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump, with a zip of the uploaded files, goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
+- **What leaves your computer**: to answer you, the tutor sends these to a model at Groq or Google Gemini, or first to the company of your own key: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and your learner profile. What you say into the microphone goes to Groq, or to your own company, to be written down; uploaded audio and video are transcribed on your computer. A local Ollama model sends nothing. Chats, boards, files and your profile are stored in the local Postgres database; a daily dump, with a zip of the uploaded files, goes to `backups/`. Other accounts cannot see them, but whoever runs the computer can open the database and the dumps.
 
 **Checked by** 217 backend tests, 344 frontend unit tests, 65 Playwright browser tests (with axe accessibility checks), CI on every push, and evals that run the real models (22 lesson topics, the doodle check, 60 labelled citations, planted instructions).
 
@@ -77,7 +78,9 @@ cd frontend
 npm run dev
 ```
 
-After an update, run `uv run alembic upgrade head` in `backend/` first. Then open the app on this computer and create the first account. Forgot a password? `uv run python scripts/reset_password.py USERNAME`, in `backend/`.
+After an update, run `uv run alembic upgrade head` in `backend/` first. Then open the app on this computer and create the first account. People's own API keys are encrypted (AES-256-GCM) with a key in `data/own-keys.key`, which Aurora makes when the first one is saved. That file is in no backup, on purpose: a stolen backup then opens no key. If it is lost, everyone pastes their own keys again and nothing else is lost; to move Aurora to another computer, copy it as well. Whoever runs the computer has both the file and the database, so they could read the keys. `OWN_KEYS_FILE` in `.env` puts the file somewhere else.
+
+Forgot a password? `uv run python scripts/reset_password.py USERNAME`, in `backend/`.
 
 Two optional scripts for the database, both run in `backend/`:
 
@@ -123,6 +126,7 @@ cd backend; uv run ruff check .; uv run ruff format --check .; uv run ty check a
 cd frontend; npm run lint; npm run typecheck; npm test
 npm run bench   # benchmarks A to F (jsdom)
 npm run e2e     # browser tests with Playwright, using the Edge you already have (start the backend first; they use a throwaway account)
+cd backend; uv run python scripts/spare_tests.py     # the backend tests on empty, throwaway databases
 cd backend; uv run python scripts/browser_tests.py   # the same tests with their own backend, empty database and free ports, so nothing of yours is touched
 ```
 

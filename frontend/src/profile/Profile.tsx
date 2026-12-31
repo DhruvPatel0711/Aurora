@@ -16,10 +16,12 @@ import { Usage } from './Usage'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import { Account } from '../auth/Account'
+import { useKeys } from '../keys/api'
+import { OwnKeys } from '../keys/OwnKeys'
 import { changePassword, deleteAccount, logOut, useAuth } from '../auth/auth'
 
 const LANGUAGES = ['English', 'Hindi', 'Gujarati', 'Spanish', 'French', 'German', 'Portuguese', 'Japanese'].map((name) => ({ id: name, name }))
-const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data', 'Account'] as const
+const TABS = ['Profile', 'Learning', 'Appearance', 'Voice', 'AI and keys', 'Devices and data', 'Account'] as const
 type Tab = (typeof TABS)[number]
 
 const LEVELS = ['New to it', 'Some basics', 'Comfortable', 'Advanced', 'Expert']
@@ -152,6 +154,7 @@ export function Profile() {
           )}
           {tab === 'Appearance' && <Appearance />}
           {tab === 'Voice' && <Voice />}
+          {tab === 'AI and keys' && <Keys />}
           {tab === 'Devices and data' && <Devices />}
           {tab === 'Account' && <Account username={me?.username ?? ''} onLogOut={logOut} onChangePassword={changePassword} onDelete={deleteAccount} />}
       </Tabs>
@@ -218,6 +221,12 @@ function Voice() {
   )
 }
 
+function Keys() {
+  const { state, error, load, ...actions } = useKeys()
+  if (!state) return error ? <ErrorNote message={error} plain={error} onRetry={load} /> : <SkeletonSwap loading lines={8} />
+  return <OwnKeys state={state} actions={actions} />
+}
+
 function Devices() {
   const owner = useAuth((s) => s.me?.owner ?? true) // the phone switch and backups are for whoever runs this computer
   const [dev, setDev] = useState<{ lan: boolean; addresses: string[] } | null>(null)
@@ -246,7 +255,7 @@ function Devices() {
   return (
     <>
       {error && <ErrorNote message={error} plain={error} onDismiss={() => setError(null)} />}
-      {owner && <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi open the tutor and log in. Anyone on that Wi-Fi can create an account and use up your free model quota, and passwords travel over it unencrypted, so turn this off on networks you do not trust.">
+      {owner && <Row label="Open on my phone" help="Lets phones and tablets on the same Wi-Fi open the tutor and log in. Anyone on that Wi-Fi can create an account and use up your free model quota, and passwords and API keys typed there travel over it unencrypted, so turn this off on networks you do not trust.">
         <Switch accent label="Phones and tablets can connect" checked={!!dev?.lan} disabled={!dev} onChange={(on) => void toggle(on)} />
         {dev?.lan && url && (
           <div className="phone-link">
@@ -260,7 +269,7 @@ function Devices() {
         )}
       </Row>}
       <Row label="What leaves this computer" help="Nothing else is sent to a model.">
-        <p className="data-note">To answer you, the tutor sends these to an AI model at Groq or Google Gemini: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and what it knows about you from this page. What you say into the microphone goes to Groq to be written down. A local Ollama model sends nothing. Your chats, boards, files and this page are stored only on the computer running the tutor. Other accounts cannot see them, but whoever runs that computer can open its database and backups.</p>
+        <p className="data-note">To answer you, the tutor sends these to an AI model at Groq or Google Gemini, or first to the company you chose under AI and keys: your messages and quiz answers, your pictures, passages from your files that may fit the question, the contents of a board you ask from, and what it knows about you from this page. What you say into the microphone goes to Groq, or to your own company, to be written down. A local Ollama model sends nothing. Your chats, boards, files and this page are stored only on the computer running the tutor. Other accounts cannot see them, but whoever runs that computer can open its database and backups.</p>
       </Row>
       <Row label="Model use" help={`The last seven days, ${owner ? 'everyone together' : 'your own'}. Half of the calls were faster than the typical time; 5 in 100 were slower than the slow one.`}>
         {use && <Usage rows={use} />}

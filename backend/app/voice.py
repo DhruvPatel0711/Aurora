@@ -1,11 +1,15 @@
 """Speech to text: the browser records, Groq's Whisper turns it into words."""
 
+import logging
+
 import httpx
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app.config import settings
 from app.limits import count_request
+from app.own_keys import KeyStop, chosen, hear
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 MODEL = "whisper-large-v3-turbo"
@@ -39,7 +43,8 @@ async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
 
 @router.post("/api/transcribe")
 async def transcribe_audio(file: UploadFile = File(...)) -> dict:
-    if not settings.groq_api_key:
+    own = await chosen("speech")
+    if not own and not settings.groq_api_key:
         raise HTTPException(503, "Speech recognition needs a Groq key in .env.")
     kind = (file.content_type or "").split(";")[0].strip().lower()
     if kind not in ALLOWED:
@@ -50,4 +55,12 @@ async def transcribe_audio(file: UploadFile = File(...)) -> dict:
     if not audio:
         raise HTTPException(400, "The recording is empty.")
     await count_request()
-    return {"text": await transcribe(audio, file.filename or "speech.webm", kind)}
+    name = file.filename or "speech.webm"
+    if own:
+        try:
+            return {"text": await hear(own, audio, name, kind)}
+        except KeyStop as e:  # then the shared key, as for everyone
+            log.warning("own key failed", extra={"task": "speech", "error": str(e)})
+            if not settings.groq_api_key:
+                raise HTTPException(502, f"{e} You can type instead.") from None
+    return {"text": await transcribe(audio, name, kind)}

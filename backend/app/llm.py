@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import time
+import uuid
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import cast
@@ -14,6 +15,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from pydantic import BaseModel
 from sqlalchemy import delete, func, insert, select, text, update
 
+from app import own_keys, own_net
 from app.config import settings
 from app.db import Session, engine
 from app.models import LlmCall, TokenSpend
@@ -33,6 +35,7 @@ class Route:
     reasoning: str | None = (
         None  # gpt-oss only: "low" | "medium" | "high"; fewer hidden tokens when low
     )
+    key_id: uuid.UUID | None = None  # a person's own key (own_keys.py); None: the one in .env
 
 
 # Per-task routing table: the first route is tried first, the rest are fallbacks.
@@ -80,6 +83,54 @@ ROUTES: dict[str, list[Route]] = {
 }
 
 
+def own_route(choice: own_keys.Chosen, task: str) -> Route:
+    """The route of a person's own key. The provider decides which form a scene is asked in."""
+    company = own_keys.BY_ADDRESS.get(choice.address)
+    provider = {"Groq": "groq", "Google Gemini": "gemini"}.get(company.name if company else "")
+    shared = next(
+        (r for r in ROUTES[task] if (r.provider, r.model) == (provider, choice.model)), None
+    )
+    reasoning = shared.reasoning if shared else None
+    return Route(provider or "other", choice.model, reasoning, choice.key_id)
+
+
+async def own_model(route: Route) -> BaseChatModel:
+    """The model for one call with a person's own key, which is counted here."""
+    assert route.key_id is not None
+    key = await own_keys.take(route.key_id)
+    if route.provider == "gemini":  # its own library, as with the shared key; its address is fixed
+        return _gemini(route.model, key.secret)
+    return own_net.chat_model(key.address, key.secret, route.model, route.reasoning)
+
+
+async def model_for(route: Route, build: Callable[[Route], BaseChatModel] | None):
+    return await own_model(route) if route.key_id else (build or build_model)(route)
+
+
+async def routes_for(task: str) -> list[tuple[int, Route]]:
+    """The person's own choice first, then the shared routes, as for everyone."""
+    need = own_keys.NEED_OF.get(task)
+    choice = await own_keys.chosen(need) if need else None
+    return awake_routes(task, own_route(choice, task) if choice else None)
+
+
+def failure(route: Route, e: Exception) -> tuple[str, str]:
+    """(what to route by, what to keep and show). They differ for an own key: a company's message
+    can repeat part of the key, and it would go into the log, the export and the page."""
+    raw = f"{type(e).__name__}: {e}"[:2000]
+    if route.key_id is None:
+        return raw, raw
+    return raw, f"KeyStop: {own_net.what_went_wrong(e, 'Your own key', route.model)}"
+
+
+def _gemini(model: str, key: str) -> BaseChatModel:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    # thinking_budget=0: Gemini 3.5 otherwise spends hundreds of hidden tokens (6-80 s)
+    # even on trivial chat. Lesson planning in M4 can raise it per task.
+    return ChatGoogleGenerativeAI(model=model, google_api_key=key, max_retries=0, thinking_budget=0)
+
+
 def build_model(route: Route) -> BaseChatModel:
     """Create the chat model; raises if the provider is not configured."""
     if route.provider == "groq":
@@ -92,16 +143,7 @@ def build_model(route: Route) -> BaseChatModel:
     if route.provider == "gemini":
         if not settings.gemini_api_key:
             raise RuntimeError("GEMINI_API_KEY is not set")
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        # thinking_budget=0: Gemini 3.5 otherwise spends hundreds of hidden tokens (6-80 s)
-        # even on trivial chat. Lesson planning in M4 can raise it per task.
-        return ChatGoogleGenerativeAI(
-            model=route.model,
-            google_api_key=settings.gemini_api_key,
-            max_retries=0,
-            thinking_budget=0,
-        )
+        return _gemini(route.model, settings.gemini_api_key)
     if route.provider == "ollama":
         from langchain_ollama import ChatOllama
 
@@ -160,7 +202,7 @@ _budgets: dict[str, MinuteBudget] = {}
 
 
 def budget_for(route: Route) -> MinuteBudget | None:
-    if route.provider != "groq":
+    if route.provider != "groq" or route.key_id:  # an own key has its own quota, unknown to us
         return None
     return _budgets.setdefault(route.model, MinuteBudget(route.model, GROQ_TOKENS_PER_MINUTE))
 
@@ -203,10 +245,10 @@ DOWN_REST = 60.0  # and after a timeout or a server error, which often pass quic
 _resting: dict[Route, float] = {}
 
 
-def awake_routes(task: str) -> list[tuple[int, Route]]:
+def awake_routes(task: str, own: Route | None = None) -> list[tuple[int, Route]]:
     """The routes to try, without those that just failed: a silent provider costs 45 to 90 seconds
     on every call. When all of them are resting, all are tried."""
-    routes = list(enumerate(ROUTES[task]))
+    routes = list(enumerate([*([own] if own else []), *ROUTES[task]]))
     now = time.monotonic()
     return [(i, r) for i, r in routes if _resting.get(r, 0) <= now] or routes
 
@@ -216,10 +258,19 @@ def rest_if_down(route: Route, error: str) -> None:
     refused request says nothing about the next call, so those do not count."""
     if short_wait(error) is not None or error.startswith("ValueError"):  # ours: a bad answer
         return
-    if "429" in error:
+    # an own key that is wrong, used up or gone stays so until its owner changes it: see wake
+    if route.key_id and re.search(r"KeyStop|\b40[134]\b|API key", error):
+        _resting[route] = time.monotonic() + DAILY_REST
+    elif "429" in error:
         _resting[route] = time.monotonic() + DAILY_REST
     elif re.search(r"Timeout|Connect|InternalServerError|ServiceUnavailable|\b50[234]\b", error):
         _resting[route] = time.monotonic() + DOWN_REST
+
+
+def wake(key_id: uuid.UUID) -> None:
+    """Its owner changed something about this key: try it again at once."""
+    for route in [r for r in _resting if r.key_id == key_id]:
+        del _resting[route]
 
 
 @dataclass
@@ -270,19 +321,20 @@ async def stream_chat(
     The complete reply (including tool calls) ends up in `result.message`.
     """
     log_input = _describe(messages)
-    attempts = awake_routes(task)
+    attempts = await routes_for(task)
     retried: list[int] = []  # routes waited for; each may wait MAX_WAITS times
     while attempts:
         i, route = attempts.pop(0)
         start = time.perf_counter()
         full: AIMessageChunk | None = None
+        cause: str | None = None
         error: str | None = None
         entry: int | None = None
         try:
             budget = budget_for(route)
             if budget:
                 entry = await budget.reserve(estimate_tokens(task, messages, tools))
-            model = (build or build_model)(route)
+            model = await model_for(route, build)
             if tools:
                 model = model.bind_tools(tools)
             stream = model.astream(messages).__aiter__()
@@ -304,9 +356,9 @@ async def stream_chat(
                     yield text
             await settle(entry, full)
         except Exception as e:  # noqa: BLE001 - any provider failure triggers fallback
-            error = f"{type(e).__name__}: {e}"[:2000]
+            cause, error = failure(route, e)
             result.errors.append(f"{route.provider}/{route.model}: {error}")
-            rest_if_down(route, error)
+            rest_if_down(route, cause)
             if result.route is not None:  # failed mid-stream: cannot switch silently
                 await _log(
                     task,
@@ -321,6 +373,8 @@ async def stream_chat(
                     i > 0,
                     error,
                 )
+                if route.key_id:
+                    raise RuntimeError(error) from None
                 raise
         await _log(
             task,
@@ -338,7 +392,7 @@ async def stream_chat(
         if result.route is not None:
             result.message = full
             return
-        wait = short_wait(error)
+        wait = short_wait(cause)
         if wait is not None and retried.count(i) < MAX_WAITS:
             # a per-minute limit that frees up within seconds: waiting beats a slower, weaker model
             retried.append(i)
@@ -365,13 +419,14 @@ async def complete_structured[T: BaseModel](
     """
     log_input = [{"role": m.type, "content": m.content} for m in messages]
     errors: list[str] = []
-    attempts = awake_routes(task)
+    attempts = await routes_for(task)
     retried: list[int] = []  # routes waited for; each may wait MAX_WAITS times
     while attempts:
         i, route = attempts.pop(0)
         start = time.perf_counter()
         raw = None
         parsed: T | None = None
+        cause: str | None = None
         error: str | None = None
         entry: int | None = None
         try:
@@ -380,7 +435,7 @@ async def complete_structured[T: BaseModel](
             if budget:
                 shape = wanted.model_json_schema() if isinstance(wanted, type) else wanted
                 entry = await budget.reserve(estimate_tokens(task, messages, shape))
-            model = (build or build_model)(route).with_structured_output(
+            model = (await model_for(route, build)).with_structured_output(
                 wanted,  # ty: ignore[invalid-argument-type]
                 method="json_schema",
                 include_raw=True,
@@ -394,9 +449,9 @@ async def complete_structured[T: BaseModel](
                 raise ValueError(f"unparseable output: {out.get('parsing_error')}")
             parsed = out["parsed"]
         except Exception as e:  # noqa: BLE001 - any provider failure triggers fallback
-            error = f"{type(e).__name__}: {e}"[:2000]
+            cause, error = failure(route, e)
             errors.append(f"{route.provider}/{route.model}: {error}")
-            rest_if_down(route, error)
+            rest_if_down(route, cause)
         await _log(
             task, agent, route, prompt_name, prompt_hash, log_input,
             _dump(parsed),
@@ -404,7 +459,7 @@ async def complete_structured[T: BaseModel](
         )  # fmt: skip
         if parsed is not None:
             return parsed, route, i > 0
-        wait = short_wait(error)
+        wait = short_wait(cause)
         if wait is not None and retried.count(i) < MAX_WAITS:
             retried.append(i)
             await asyncio.sleep(wait)
@@ -456,6 +511,7 @@ async def _log(
                 tokens_in=usage.get("input_tokens"),
                 tokens_out=usage.get("output_tokens"),
                 latency_ms=int((time.perf_counter() - start) * 1000),
+                own_key=route.key_id is not None,
                 fallback_used=fallback_used,
                 error=error,
             )

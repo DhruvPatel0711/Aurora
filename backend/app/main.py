@@ -20,6 +20,7 @@ from app.config import settings
 from app.devices import router as devices_router
 from app.documents import router as documents_router
 from app.guard import same_machine_only
+from app.own_keys import router as own_keys_router
 from app.profile import router as profile_router
 from app.rag import jobs
 from app.review import router as review_router
@@ -81,6 +82,7 @@ app.include_router(documents_router)
 app.include_router(voice_router)
 app.include_router(tts_router)
 app.include_router(profile_router)
+app.include_router(own_keys_router)
 app.include_router(devices_router)
 
 

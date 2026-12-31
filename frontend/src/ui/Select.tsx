@@ -3,7 +3,7 @@ import { Fragment, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { cx } from './cx'
 import { NO_BOARD, useDismiss, useList, usePopup } from './popup'
 
-export type Option = { id: string; label: string; group?: string; disabled?: boolean }
+export type Option = { id: string; label: string; note?: string; group?: string; disabled?: boolean }
 /** One choice from a list: arrow keys, Home, End, or type the first letter. `hideLabel` keeps the name for screen readers only. */
 export function Select({ id: buttonId, label, options, value, onChange, disabled, hideLabel, inline, tickFirst, title }: { id?: string; label: string; options: Option[]; value: string; onChange: (id: string) => void; disabled?: boolean; hideLabel?: boolean; inline?: boolean; tickFirst?: boolean; title?: string }) {
   const id = useId()
@@ -42,7 +42,7 @@ export function Select({ id: buttonId, label, options, value, onChange, disabled
             <Fragment key={k}>
               {o.group && o.group !== options[k - 1]?.group && <div className="au-list-head" role="presentation">{o.group}</div>}
               <div id={`${id}-${k}`} role="option" className="au-row" data-row={o.disabled ? undefined : ''} aria-selected={o.id === value} aria-disabled={o.disabled || undefined} onPointerMove={() => i >= 0 && list.hover(i)} onClick={() => i >= 0 && pick(i)}>
-                <span className="au-row-text">{o.label}</span>{o.id === value && <Check size={15} aria-hidden="true" />}
+                <span className="au-row-text">{o.label}{o.note && <small>{o.note}</small>}</span>{o.id === value && <Check size={15} aria-hidden="true" />}
               </div>
             </Fragment>
           )

@@ -24,8 +24,9 @@ router = APIRouter()
 TABLES = (
     m.Conversation, m.Message, m.Board, m.BoardSnapshot, m.Flashcard, m.Document,
     m.ConversationDocument, m.Chunk, m.SavedScene, m.LearnerProfile, m.Observation, m.LlmCall,
+    m.OwnKey, m.OwnKeyCall, m.NeedChoice,
 )  # fmt: skip
-SKIP = {"embedding", "tsv", "stored_path"}  # numbers made from the text, and a path on this disk
+SKIP = {"embedding", "tsv", "stored_path", "secret"}  # made from the text, a path here, a key
 
 README = """Everything Aurora keeps about you.
 
@@ -35,7 +36,8 @@ data/    one JSON file per table: chats and messages (pictures as base64), board
 files/   the files you uploaded
 made/    the files the tutor made for you
 
-Left out: your password (only a hash of it exists) and your login sessions; the search index made
+Left out: your password (only a hash of it exists), your login sessions and your own API keys
+(only their names, addresses and limits are here); the search index made
 from your files; and the tutor's working memory of each chat, which repeats the messages.
 """
 
@@ -45,7 +47,8 @@ async def _tables() -> dict[str, list[dict]]:
     async with Session() as db:
         user = await db.get(m.User, current_id())
         assert user is not None
-        out["account"] = [{"username": user.username, "created_at": user.created_at}]
+        account = ("username", "created_at", "privacy_page")
+        out["account"] = [{k: getattr(user, k) for k in account}]
         for model in TABLES:
             # columns of the model, not of its table: only those are narrowed to this person
             wanted = [c for c in model.__mapper__.column_attrs if c.key not in SKIP]

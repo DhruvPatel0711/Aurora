@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app import memory
 from app.db import Session
@@ -174,8 +174,8 @@ class ModelUseOut(BaseModel):
 
 @router.get("/api/usage", response_model=list[ModelUseOut])
 async def usage():
-    """The last seven days of model calls, busiest model first: everyone's for the owner, who
-    pays for the quota; otherwise your own."""
+    """The last seven days of model calls, busiest model first: everyone's with the shared keys for
+    the owner, who pays for that quota; otherwise your own."""
     worked = LlmCall.error.is_(None)
 
     def under(part: float):
@@ -199,6 +199,8 @@ async def usage():
     )
     if (user := current_id()) != OWNER_ID:
         query = query.where(LlmCall.user_id == user)
+    else:  # what others do with their own keys is theirs
+        query = query.where(or_(LlmCall.own_key.is_(False), LlmCall.user_id == user))
     async with Session() as db:
         rows = (await db.execute(query)).mappings().all()
     whole = ("typical_ms", "slow_ms")

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import axe from 'axe-core'
 import { Profile } from './Profile'
 import { band } from './api'
+import { KEYS } from '../keys/sample'
 import type { ModelUse, Profile as Data } from './api'
 
 const data: Data = {
@@ -25,6 +26,7 @@ function mockApi() {
     if (init?.method === 'DELETE' && url.includes('/misconceptions/')) return { ok: true, json: async () => ({ ...data, misconceptions: [] }) }
     if (init?.method === 'DELETE') return { ok: true, json: async () => ({ ...data, topics: [] }) }
     if (init?.method === 'PUT' && url.endsWith('/api/profile')) return { ok: true, json: async () => JSON.parse(String(init.body)) && { ...data, ...JSON.parse(String(init.body)) } }
+    if (url === '/api/keys') return { ok: true, json: async () => KEYS }
     if (url === '/api/usage') return { ok: true, json: async () => use }
     if (/devices|backups/.test(url)) return { ok: true, json: async () => ({ lan: false, addresses: [], count: 0, last: null }) }
     return { ok: true, json: async () => data }
@@ -77,8 +79,9 @@ test('mastery bands use words, and every tab has no automatic accessibility viol
   mockApi()
   const { container } = render(<Profile />)
   await screen.findByLabelText('What should the tutor call you?')
-  for (const tab of ['Profile', 'Learning', 'Appearance', 'Voice', 'Devices and data']) {
+  for (const tab of ['Profile', 'Learning', 'Appearance', 'Voice', 'AI and keys', 'Devices and data']) {
     open(tab)
+    if (tab === 'AI and keys') await screen.findByText('Your keys')
     const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
     expect(r.violations.map((v) => `${tab} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
   }

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     questions_per_hour: int = 100
     groq_api_key: str = ""
     gemini_api_key: str = ""
+    # The file that encrypts people's own API keys; empty means data/own-keys.key (see own_keys.py).
+    own_keys_file: str = ""
     ollama_base_url: str = "http://localhost:11434"
     # Where the built scene checker is; empty means frontend/dist-validator/validate-scene.mjs.
     validator_path: str = ""

@@ -31,7 +31,10 @@ from app.models import (
     LlmCall,
     LoginSession,
     Message,
+    NeedChoice,
     Observation,
+    OwnKey,
+    OwnKeyCall,
     SavedScene,
     User,
 )
@@ -437,6 +440,13 @@ async def test_the_export_has_everything_of_one_person_and_nothing_of_another(
     call = {"task": "t", "provider": "p", "model": "m", "input": "annasecret", "latency_ms": 1}
     async with Session() as db:
         db.add(LlmCall(user_id=anna.id, **call))
+        key = OwnKey(
+            id=uuid.uuid4(), user_id=anna.id, name="annasecret", address="https://a", secret=b"shut"
+        )
+        db.add(key)
+        await db.flush()
+        db.add(OwnKeyCall(key_id=key.id))
+        db.add(NeedChoice(user_id=anna.id, need="answers", key_id=key.id, model="m"))
         await db.commit()
 
     async def export(who):
@@ -458,6 +468,7 @@ async def test_the_export_has_everything_of_one_person_and_nothing_of_another(
     async with Session() as db:
         stored = (await db.get(User, anna.id)).password_hash
     assert not any(stored in text or "embedding" in text for text in hers.values())
+    assert "shut" not in hers["data/own_keys.json"]
 
 
 def test_a_new_table_is_exported_or_left_out_on_purpose():

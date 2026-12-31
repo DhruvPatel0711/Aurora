@@ -656,3 +656,55 @@
 .login-pass > .au-input { padding-right: var(--space-7); }
 .login-pass > .au-icon { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
 .login-switch { margin: 0; color: var(--muted); font-size: 0.875rem; text-align: center; }
+
+/* own keys: who answers each need, the keys, and the privacy page */
+.keys { display: grid; gap: var(--space-6); }
+.keys h2, .keys h3 { margin: 0; font-weight: 500; }
+.keys .hint, .keys-privacy .hint { margin: var(--space-1) 0 0; font-size: 0.85rem; color: var(--muted); }
+.keys h2 { font-size: 1.05rem; }
+.keys h2 + .hint { margin-bottom: var(--space-3); }
+.keys .setting-control { align-items: stretch; }
+.keys .setting-control > .au-seg { align-self: flex-start; }
+.keys-own, .keys-form { display: grid; gap: var(--space-3); min-width: 0; }
+.keys-form { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.keys-form p { margin: 0; overflow-wrap: anywhere; }
+.keys-form p:empty { display: none; }
+.keys :is(.au-field, .keys-check) small { font-size: 0.8125rem; color: var(--muted); }
+.keys-said { display: grid; gap: var(--space-2); }
+.keys-check, .keys-none, .keys-agreed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.keys-agreed { justify-content: space-between; margin-top: var(--space-2); }
+.keys-agreed p { flex: 1 1 260px; margin: 0; }
+.keys-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.keys-note { display: flex; align-items: flex-start; gap: 6px; font-size: 0.85rem; color: var(--warning); overflow-wrap: anywhere; }
+.keys-note.good { color: var(--success); }
+.keys-note svg { flex: none; margin-top: 3px; }
+.keys-wrong { margin: 0; font-size: 0.85rem; color: var(--critical); overflow-wrap: anywhere; }
+.keys-list { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.keys-list > li { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.keys-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.keys-row > svg { flex: none; color: var(--muted); }
+.keys-name { display: grid; flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.keys-name strong, .keys-folds strong { font-weight: 500; }
+.keys-name small { font-size: 0.8125rem; color: var(--muted); }
+.keys-row > .au-field { width: 168px; }
+.keys-acts { display: flex; gap: var(--space-2); }
+.au-row-text > small { display: block; font-size: 0.8125rem; color: var(--muted); }
+.keys-privacy { max-width: 640px; }
+.keys-privacy h3 { margin: 0; font-size: 1rem; font-weight: 500; }
+.keys-privacy .au-dialog-head h2:focus { outline: none; }
+.keys-folds { display: grid; gap: var(--space-2); }
+.keys-folds details { border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.keys-folds summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); cursor: pointer; list-style: none; user-select: none; touch-action: manipulation; }
+.keys-folds summary::-webkit-details-marker { display: none; }
+.keys-folds summary > svg { flex: none; color: var(--muted); transition: transform 160ms var(--ease); }
+.keys-folds details[open] > summary > svg { transform: rotate(180deg); }
+.keys-folds summary:active { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) { .keys-folds summary:hover { background: var(--raised); } }
+.keys-folds small { display: block; font-size: 0.85rem; color: var(--ink-2); }
+.keys-folds ul { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-1) var(--space-4) var(--space-4); list-style: none; }
+.keys-folds li { display: flex; gap: var(--space-2); }
+.keys-folds li > svg { flex: none; margin-top: 3px; color: var(--warning); }
+.keys-rules { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0; }
+.keys-rules a { color: var(--accent-2); text-underline-offset: 2px; }
+@media (pointer: coarse) { .keys-rules a { display: inline-flex; align-items: center; min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .keys-folds summary > svg { transition: none; } }

@@ -19,6 +19,9 @@ import { EmptyState } from '../src/ui/EmptyState'
 import { ErrorNote } from '../src/ui/ErrorNote'
 import { Account } from '../src/auth/Account'
 import { Usage } from '../src/profile/Usage'
+import type { Actions, KeysState, Need } from '../src/keys/api'
+import { OwnKeys } from '../src/keys/OwnKeys'
+import { KEYS } from '../src/keys/sample'
 import { LoginForm } from '../src/auth/LoginForm'
 import { ExpandableTable } from '../src/ui/ExpandableTable'
 import { FileDrop, UploadRows, type Upload } from '../src/ui/FileDrop'
@@ -47,6 +50,27 @@ function Demo({ n, name, use, from, wide, children }: { n: number | string; name
 
 const sampleOk = () => new Promise<null>((done) => { setTimeout(() => done(null), 500) })
 const sampleLogin = (_mode: string, _name: string, password: string) => new Promise<string | null>((done) => { setTimeout(() => done(password === 'letmein12' ? null : 'Wrong username or password.'), 500) })
+
+/* ---------- own keys: a pretend server, so everything on the card can be tried ---------- */
+const COMPANIES = [...KEYS.companies, { name: 'Mistral', rules: 'https://legal.mistral.ai/terms/privacy-policy', speech: true }, { name: 'OpenRouter', rules: 'https://openrouter.ai/docs/guides/privacy/data-collection', speech: true }, { name: 'Claude', rules: 'https://www.anthropic.com/legal/commercial-terms', speech: false }]
+function KeysDemo({ start }: { start: KeysState }) {
+  const [state, setState] = useState<KeysState>({ ...start, companies: COMPANIES })
+  const send: Actions['send'] = async (method, path, body) => {
+    await sampleOk()
+    const [what, id, part] = path.split('/')
+    const b = (body ?? {}) as { page: number | null; key_id: string; model: string; name?: string; company: string; address?: string; day_limit: number | null }
+    if (id === 'agreement') setState({ ...state, agreed: b.page !== null })
+    else if (what === 'needs') { const choices = { ...state.choices }; if (method === 'DELETE') delete choices[id as Need]; else choices[id as Need] = { key_id: b.key_id, model: b.model }; setState({ ...state, choices }) }
+    else if (method === 'POST') {
+      const name = b.name || b.company
+      if (state.keys.some((k) => k.name === name)) return `You already have a key named ${name}. Replace it, or choose another name.`
+      setState({ ...state, keys: [...state.keys, { id: name, name, company: b.company === 'Other' ? null : b.company, host: b.address ? b.address.replace(/^https:\/\/|\/.*$/g, '') : `api.${b.company.toLowerCase().replace(/ /g, '-')}.example`, day_limit: 100, used: 0, readable: true }] })
+    } else if (method === 'DELETE') setState({ ...state, keys: state.keys.filter((k) => k.id !== id), choices: Object.fromEntries(Object.entries(state.choices).filter(([, c]) => c.key_id !== id)) })
+    else setState({ ...state, keys: state.keys.map((k) => (k.id !== id ? k : part === 'limit' ? { ...k, day_limit: b.day_limit } : { ...k, readable: true })) })
+    return null
+  }
+  return <OwnKeys state={state} actions={{ send, check: async (need) => { await sampleOk(); return need === 'speech' ? { good: false, text: 'Voice did not accept the key (401).' } : { good: true, text: "It answers, and it can use Aurora's tools." } } }} />
+}
 
 /* ---------- chat ---------- */
 const CHATS: Chat[] = [
@@ -513,6 +537,8 @@ function Page() {
             { model: 'gemini-3.5-flash', calls: 96, failed: 4, tokens: 188200, typical_ms: 3900, slow_ms: 12100 },
             { model: 'qwen3:4b', calls: 2, failed: 2, tokens: 0, typical_ms: null, slow_ms: null },
           ]} /></Demo>
+          <Demo n={34} name="AI and keys" use="Who answers each need, your own keys, and the privacy page. Nothing typed here is sent" wide><KeysDemo start={KEYS} /></Demo>
+          <Demo n="34b" name="AI and keys, before the first key" use="“Add a key” leads through the privacy page once" wide><KeysDemo start={{ ...KEYS, agreed: false, keys: [], choices: {} }} /></Demo>
         </div></section>
       </main>
       <Toaster />

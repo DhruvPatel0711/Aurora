@@ -53,7 +53,9 @@ def only_mine(state: ORMExecuteState) -> None:
     from app import models as m
 
     direct = (m.Conversation, m.Document, m.Observation, m.SavedScene, m.LearnerProfile)
+    direct += (m.OwnKey, m.NeedChoice)
     by_parent = (m.Message, m.Board, m.ConversationDocument, m.BoardSnapshot, m.Flashcard, m.Chunk)
+    by_parent += (m.OwnKeyCall,)
     user = _user.get()
     if user is None:
         if any(mapper.class_ in direct + by_parent for mapper in state.all_mappers):
@@ -63,8 +65,10 @@ def only_mine(state: ORMExecuteState) -> None:
     conversations = m.Conversation.__table__
     documents = m.Document.__table__
     boards = m.Board.__table__
+    own_keys = m.OwnKey.__table__
     my_chats = select(conversations.c.id).where(conversations.c.user_id == user)
     my_files = select(documents.c.id).where(documents.c.user_id == user)
+    my_keys = select(own_keys.c.id).where(own_keys.c.user_id == user)
     my_boards = select(boards.c.id).where(boards.c.conversation_id.in_(my_chats))
     rules = [(model, model.user_id == user) for model in direct] + [
         (m.Message, m.Message.conversation_id.in_(my_chats)),
@@ -77,6 +81,7 @@ def only_mine(state: ORMExecuteState) -> None:
         (m.BoardSnapshot, m.BoardSnapshot.board_id.in_(my_boards)),
         (m.Flashcard, m.Flashcard.board_id.in_(my_boards)),
         (m.Chunk, m.Chunk.document_id.in_(my_files)),
+        (m.OwnKeyCall, m.OwnKeyCall.key_id.in_(my_keys)),
     ]
     state.statement = state.statement.options(
         *(with_loader_criteria(model, rule, include_aliases=True) for model, rule in rules)
